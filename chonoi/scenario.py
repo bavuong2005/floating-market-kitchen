@@ -5,7 +5,9 @@ v1.1 (TV6, T242): khối `day` (mode day), `gather.monsters[]`, `gather.fish[].a
 v1.2 (TV3, TICKET-03): `quan.stock` mảng cá thể {id, kind, fresh}; `customers[].reserved` mảng id cá thể
 (trỏ kho, còn tươi, không dùng chung, đủ công thức); thiếu reserved -> tự cấp tươi nhất trước theo
 (order_tick, id_key(table_id)); kho đếm v1.0/v1.1 vẫn hợp lệ ở mode quan.
-v3 (US2.7): `day.commitments.accept` — mảng id thẻ đơn chọn tay, thay chính sách auto_accept của headless.
+v3 (US2.7): `day.commitments.accept` — object theo Ngày `{"1": ["O1"], "2": ["O5"]}`: mảng id thẻ chọn
+tay cho từng Ngày, thay chính sách auto_accept của headless (bảng đơn phụ thuộc ngày và uy tín nên không
+dùng một danh sách phẳng cho mọi Ngày).
 
 KHUNG: kiểm cú pháp, id trùng, bộ đếm âm, khoang vượt sức chứa, trường lạ.
 quan (Commit 1 — TV3): kiểm mâu thuẫn mức luật theo PRD-0 mục D: khách reserved vượt kho,
@@ -185,20 +187,51 @@ def _num(v):
 
 
 def _validate_day_commitments(c, tuning):
-    """`day.commitments` (v3, US2.7): chỉ `accept` — mảng id thẻ chọn tay, thay chính sách headless.
+    """`day.commitments` (v3, US2.7): `accept` theo Ngày — dict {chuỗi Ngày: mảng id thẻ}.
+
+    Bảng đơn phụ thuộc `(ngày, uy tín)` nên một danh sách phẳng dùng cho mọi Ngày sẽ vỡ khi uy tín đổi
+    hạng (review bước 2, MAJOR-1); vì vậy `accept` phải khóa theo Ngày. `{"1": []}` nghĩa là Ngày 1
+    KHÔNG nhận đơn nào — khác với không khai khóa (rơi xuống `auto_accept` của headless).
 
     Chỉ hợp lệ khi ruleset đã gắn khối `commitments` vào tuning (v3); contract/v2 từ chối để scenario
-    v2 không âm thầm mang dữ liệu v3.
+    v2 không âm thầm mang dữ liệu v3. Id phải có trong catalog và số id mỗi Ngày ≤ `max_commitments`
+    (lỗi đầu vào chặn TRƯỚC khi ghi đầu ra).
     """
-    if not isinstance(tuning.get("commitments"), dict):
+    cfg = tuning.get("commitments")
+    if not isinstance(cfg, dict):
         raise BadInput("day.commitments chỉ dùng với ruleset cho-noi-v3")
     if not isinstance(c, dict) or set(c) - {"accept"}:
         raise BadInput("day.commitments chỉ có khóa 'accept'")
-    acc = c.get("accept", [])
-    if not isinstance(acc, list) or any(not isinstance(x, str) or not x for x in acc):
-        raise BadInput("day.commitments.accept phải là mảng id chuỗi khác rỗng")
-    if len(acc) != len(set(acc)):
-        raise BadInput("day.commitments.accept có id trùng")
+    if "accept" not in c:
+        return
+    acc = c["accept"]
+    if isinstance(acc, list):
+        raise BadInput("day.commitments.accept phải là object theo Ngày, ví dụ "
+                       '{"1": ["O1"], "2": ["O5"]} — bảng đơn phụ thuộc (ngày, uy tín) nên không dùng '
+                       "một danh sách phẳng cho mọi Ngày")
+    if not isinstance(acc, dict):
+        raise BadInput(f"day.commitments.accept phải là object theo Ngày (nhận {type(acc).__name__})")
+    catalog = {card["id"] for card in cfg["catalog"]}
+    limit = cfg["max_commitments"]
+    for key, ids in acc.items():
+        _day_key(key)
+        if not isinstance(ids, list) or any(not isinstance(x, str) or not x for x in ids):
+            raise BadInput(f"day.commitments.accept[{key!r}] phải là mảng id chuỗi khác rỗng")
+        if len(ids) != len(set(ids)):
+            raise BadInput(f"day.commitments.accept[{key!r}] có id trùng")
+        if len(ids) > limit:
+            raise BadInput(f"day.commitments.accept[{key!r}] có {len(ids)} đơn, "
+                           f"vượt max_commitments {limit}")
+        unknown = sorted(set(ids) - catalog)
+        if unknown:
+            raise BadInput(f"day.commitments.accept[{key!r}]: đơn không có trong catalog: {', '.join(unknown)}")
+
+
+def _day_key(key):
+    """Khóa `accept` phải là chuỗi số Ngày 1–5, không có số 0 đứng đầu (tránh '1' và '01' trùng Ngày)."""
+    ok = (isinstance(key, str) and key.isdigit() and key == str(int(key)) and 1 <= int(key) <= 5)
+    if not ok:
+        raise BadInput(f"day.commitments.accept: khóa phải là chuỗi số Ngày 1–5, nhận {key!r}")
 
 
 def _nonneg_int(name, v):

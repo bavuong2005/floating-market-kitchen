@@ -7,6 +7,11 @@ Mọi số cân bằng (kích thước bảng, tỉ lệ cọc/phạt, hạng th
 `commitments` của `chonoi/live-features-v3.json` — không hard-code trong luật (AGENTS.md).
 
 Cọc cộng vào ví ở `DaySim.accept_commitment` (bước 2); công/trượt là việc của ca tối (bước 5).
+
+GHI CHÚ DỮ LIỆU (review bước 2, MINOR-2): với `board_size` 3 và thứ tự hạng cao trước, catalog hiện tại
+chỉ để lộ `O1,O2,O3` ở Ngày 1 và `O4` không bao giờ lên bảng (bị các thẻ hạng 2 cùng Ngày 2 đẩy ra).
+Đây là vấn đề CÂN BẰNG DỮ LIỆU cần playtest (`board_size`/catalog), KHÔNG phải lỗi luật — đừng sửa
+thứ tự sắp xếp trong code để "chữa".
 """
 
 import math

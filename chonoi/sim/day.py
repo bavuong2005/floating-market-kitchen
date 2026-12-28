@@ -109,7 +109,9 @@ class DaySim:
         self.board = []
         self.commitments = []
         ov = block.get("commitments")
-        self.accept_override = list(ov.get("accept") or []) if isinstance(ov, dict) else []
+        # Override theo Ngày: {"1": ["O1"], "2": ["O5"]} (review bước 2, MAJOR-1). Không khai Ngày nào thì
+        # Ngày đó rơi xuống `auto_accept`; khai mảng rỗng thì Ngày đó KHÔNG nhận đơn nào.
+        self.accept_override = dict(ov.get("accept") or {}) if isinstance(ov, dict) else {}
         self._pending = []
         self._start_day(1, self._pending)  # sự kiện tick 0, runner lấy qua initial_events()
 
@@ -189,7 +191,7 @@ class DaySim:
         raise BadInput(f"đơn không có trên bảng: {card_id}")
 
     def _open_board(self, out):
-        """Dựng bảng đầu Ngày rồi nhận theo scenario hoặc chính sách headless (US2.7)."""
+        """Dựng bảng đầu Ngày rồi nhận theo scenario (theo Ngày) hoặc chính sách headless (US2.7)."""
         cfg = self.commitments_cfg
         self.board, self.commitments = [], []
         if not cfg:
@@ -197,13 +199,18 @@ class DaySim:
         self.board = [make_commitment(cfg, card, self.tuning["menu"])
                       for card in build_board(cfg, self.day, self.state.reputation)]
         self._emit(out, "commitment_offered", {"board": copy.deepcopy(self.board)})
-        if self.accept_override:  # scenario chọn tay thay chính sách mặc định
-            picks = self.accept_override
+        key = str(self.day)
+        if key in self.accept_override:  # scenario chọn tay cho Ngày này (mảng rỗng = không nhận)
+            picks = list(self.accept_override[key])
         elif cfg.get("auto_accept"):  # chỉ headless đặt cờ này
             picks = [card["id"] for card in self.board[:cfg["max_commitments"]]]
         else:
             picks = []
+        board_ids = [card["id"] for card in self.board]
         for card_id in picks:
+            if card_id not in board_ids:  # bảng đổi theo uy tín -> nêu rõ Ngày và bảng thật
+                raise BadInput(f"day.commitments.accept: đơn {card_id} không có trên bảng Ngày {self.day} "
+                               f"({', '.join(board_ids) or 'bảng rỗng'})")
             for name, data in self.accept_commitment(card_id):
                 self._emit(out, name, data)
 

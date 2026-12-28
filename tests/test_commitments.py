@@ -1,11 +1,11 @@
 """Sổ đơn buổi sáng (spec 005, US2): bảng thuần hàm bất kể seed, sổ cọc–phạt, chính sách headless.
 
 Phủ Test #3 (`test_commitment_board_deterministic`) và nửa "nhận đơn" của Test #4
-(`test_commitment_ledger`) của spec, cộng phần chính sách headless + scenario override của plan
-bước 2 (2.7). Nửa "giao/trượt" của Test #4 thuộc ca tối (bước 5) nên chưa có ở đây.
+(`test_commitment_ledger`) của spec, cộng phần chính sách headless + scenario override THEO NGÀY của
+plan bước 2 (2.7). Nửa "giao/trượt" của Test #4 thuộc ca tối (bước 5) nên chưa có ở đây.
 
-Mọi số kỳ vọng tính lại từ dữ liệu (`commitments` trong `live-features-v3.json` + `tuning.menu`),
-không hard-code — luật đổi số thì test vẫn đúng nghĩa.
+Số kỳ vọng về tiền tính lại từ dữ liệu (`commitments` trong `live-features-v3.json` + `tuning.menu`);
+id thẻ lấy từ catalog của chính dữ liệu đó (fixture), không phải hằng số rời.
 """
 
 import copy
@@ -28,6 +28,29 @@ V3 = VERSION_V3
 # Ca sáng đóng ngay ở tick 0 bằng `interact` tại bến (mẫu của tests/test_day_mode.py).
 FAST = {"gather": {"hold": ["ca_loc", "bong_sung", "bong_sung"], "random_fish": False},
         "quan": {"time_left_ticks": 1}}
+
+
+def fast_scenario(**day):
+    """FAST + khối `day` (uy tín, override nhận đơn): ca sáng đóng tick 0, ca tối 1 tick."""
+    sc = copy.deepcopy(FAST)
+    if day:
+        sc["day"] = day
+    return sc
+
+
+def fast_frames(days):
+    """Frame chạy nhanh `days` Ngày: `interact` đóng ca sáng, `shop_done` đóng Shop (mỗi Ngày 3 tick).
+
+    Nút là CẠNH LÊN nên phải nhả nút giữa hai Ngày, nếu không Ngày sau không có cạnh và lượt chạy
+    dừng ở `tick_limit`.
+    """
+    fr, tick = [], 0
+    for _ in range(days):
+        fr.append({"tick": tick, "interact": True, "shop_done": False})
+        fr.append({"tick": tick + 1, "interact": False})
+        fr.append({"tick": tick + 2, "shop_done": True})
+        tick += 3
+    return {"frames": fr}
 
 
 def ledger(config, menu, card_id):
@@ -103,8 +126,8 @@ class BoardTests(unittest.TestCase):
     def test_reputation_unlocks_higher_tiers(self):
         """US6.1/AC#3: uy tín cao phải mở đơn hạng cao hơn trong bảng THẬT (`board_size` 3).
 
-        Ngày 1 mọi uy tín vẫn ra `O1,O2,O3` chỉ vì catalog chưa có thẻ hạng 2/3 từ Ngày 1 — đó là hạn
-        chế dữ liệu, không phải hành vi cần ghim; từ Ngày 2 uy tín đổi được bảng.
+        Ngày 1 chỉ kiểm TÍNH CHẤT (thẻ trả về hợp lệ), không ghim danh sách: catalog có thể thêm thẻ
+        hạng cao `from_day: 1` mà hành vi vẫn đúng (review bước 2, MINOR-3).
         """
         def board(day, reputation):
             return [c["id"] for c in build_board(self.cfg, day, reputation)]
@@ -124,10 +147,16 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(top[0]["tier"], 3)
         # Cùng Ngày 4 nhưng uy tín 4.0 (dưới ngưỡng 4.2): chưa có hạng 3.
         self.assertNotIn("O8", board(4, 4.0))
-        # Ngày 1: chưa có thẻ hạng cao trong catalog nên mọi uy tín ra cùng bảng hạng 1.
+        # Ngày 1: chỉ kiểm tính chất — mọi thẻ hợp lệ và bảng dài đúng luật US2.1/US2.6.
         for reputation in (0.0, 3.0, 4.2, 5.0):
             with self.subTest(day=1, reputation=reputation):
-                self.assertEqual(board(1, reputation), ["O1", "O2", "O3"])
+                cards = build_board(self.cfg, 1, reputation)
+                eligible = [c for c in self.cfg["catalog"]
+                            if c["from_day"] <= 1 and reputation >= tier_min_rep(self.cfg, c["tier"])]
+                self.assertEqual(len(cards), min(self.cfg["board_size"], len(eligible)))
+                for card in cards:
+                    self.assertLessEqual(card["from_day"], 1)
+                    self.assertGreaterEqual(reputation, tier_min_rep(self.cfg, card["tier"]))
 
     def test_make_commitment_ledger_fields(self):
         card = next(c for c in self.cfg["catalog"] if c["id"] == "O2")
@@ -151,8 +180,8 @@ class LedgerTests(unittest.TestCase):
         self.tuning = apply_v3(contract["tuning"], load_features(V3))
         self.cfg = self.tuning["commitments"]
 
-    def _sim(self, scenario=None):
-        return DaySim(self.tuning, scenario or {}, Streams(1), IdAllocator())
+    def _sim(self, scenario=None, days=1):
+        return DaySim(self.tuning, scenario or {}, Streams(1), IdAllocator(), days=days)
 
     def test_accept_adds_deposit_to_money_and_earned(self):
         sim = self._sim()
@@ -222,12 +251,44 @@ class LedgerTests(unittest.TestCase):
         self.assertIn("commitment_offered", names)
         self.assertNotIn("commitment_accepted", names)
 
-    def test_scenario_accept_list(self):
-        sim = self._sim({"day": {"commitments": {"accept": ["O3", "O1"]}}})
+    def test_scenario_accept_keyed_by_day(self):
+        """US2.7: `accept` khóa theo Ngày — Ngày 1 nhận theo khóa "1", Ngày 2 theo khóa "2"."""
+        sim = self._sim({"day": {"commitments": {"accept": {"1": ["O3", "O1"]}}}})
         self.assertEqual([c["id"] for c in sim.commitments], ["O3", "O1"])
         _, d3, _ = ledger(self.cfg, self.tuning["menu"], "O3")
         _, d1, _ = ledger(self.cfg, self.tuning["menu"], "O1")
         self.assertEqual(sim.money, d3 + d1)
+
+    def test_scenario_accept_for_other_day_does_not_apply(self):
+        """Khóa của Ngày khác không được dùng cho Ngày 1 (đúng lỗi MAJOR-1 của review bước 2)."""
+        sim = self._sim({"day": {"commitments": {"accept": {"2": ["O5"]}}}})
+        self.assertEqual(sim.commitments, [])
+        self.assertEqual((sim.money, sim.earned), (0, 0))
+
+    def test_multi_day_board_follows_reputation_and_deposits_accumulate(self):
+        """MINOR-4: đường `_start_day` Ngày 2+ (nơi chứa MAJOR-1) — bảng đổi theo uy tín, cọc cộng dồn."""
+        sim = self._sim({"gather": dict(FAST["gather"]), "quan": {"time_left_ticks": 1},
+                         "day": {"reputation": 3.0}}, days=2)
+        day1 = [c["id"] for c in sim.board]
+        self.assertEqual(day1, ["O1", "O2", "O3"])
+        sim.accept_commitment("O1")
+        _, d1, _ = ledger(self.cfg, self.tuning["menu"], "O1")
+        self.assertEqual((sim.money, sim.earned), (d1, d1))
+        sim.step(InputState((0.0, 0.0), {}, {"interact"}))  # ca sáng đóng -> quan
+        self.assertEqual(sim.phase, "quan")
+        sim.child.reputation = 3.6  # quán phục vụ tốt; quan_end chép uy tín vào DayState
+        sim.step(InputState((0.0, 0.0), {}, set()))  # quan_end -> shop
+        self.assertEqual((sim.phase, sim.state.reputation), ("shop", 3.6))
+        rows = sim.step(InputState((0.0, 0.0), {}, {"shop_done"}))  # shop_end -> Ngày 2
+        self.assertEqual((sim.day, sim.phase), (2, "gather"))
+        self.assertEqual([row[0] for row in rows if row[0] == "commitment_offered"], ["commitment_offered"])
+        day2 = [c["id"] for c in sim.board]
+        self.assertNotEqual(day2, day1)
+        self.assertEqual(day2[0], "O5")  # uy tín 3.6 mở hạng 2
+        self.assertEqual(sim.commitments, [])  # sổ đơn reset mỗi Ngày
+        sim.accept_commitment("O5")
+        _, d5, _ = ledger(self.cfg, self.tuning["menu"], "O5")
+        self.assertEqual((sim.money, sim.earned), (d1 + d5, d1 + d5))
 
     def test_v2_tuning_has_empty_board(self):
         v2 = apply_vision(load_contract()["tuning"], load_features(VERSION))
@@ -280,7 +341,7 @@ class HeadlessPolicyTests(unittest.TestCase):
 
     def test_scenario_accept_overrides_policy(self):
         with Workdir() as w:
-            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": ["O3"]}}})
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": {"1": ["O3"]}}}})
             rc, err, out = _run(w, "override", ["--mode", "day", "--ruleset", V3, "--seed", "1",
                                                 "--days", "1", "--ticks", "1", "--scenario", sc])
             self.assertEqual(rc, 0, err)
@@ -288,20 +349,99 @@ class HeadlessPolicyTests(unittest.TestCase):
         self.assertEqual([e["data"]["id"] for e in events(rows, "commitment_accepted")], ["O3"])
         self.assertEqual(snapshots(rows)[0]["money"], ledger(self.cfg, self.menu, "O3")[1])
 
+    def test_scenario_accept_empty_list_means_no_accept(self):
+        """MINOR-1: `{"1": []}` là "Ngày 1 không nhận đơn nào", KHÔNG được rơi xuống auto_accept."""
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": {"1": []}}}})
+            rc, err, out = _run(w, "empty", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                             "--days", "1", "--ticks", "1", "--scenario", sc])
+            self.assertEqual(rc, 0, err)
+            rows = read_jsonl(out)
+        self.assertEqual(events(rows, "commitment_accepted"), [])
+        self.assertEqual(snapshots(rows)[0]["money"], 0)
+        self.assertTrue(events(rows, "commitment_offered"), "bảng vẫn phải được phát")
+
+    def test_scenario_accept_flat_list_exits_2_with_hint(self):
+        """MAJOR-1: danh sách phẳng dùng chung mọi Ngày bị từ chối, thông điệp chỉ cách khai theo Ngày."""
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": ["O1"]}}})
+            rc, err, out = _run(w, "flat", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                            "--days", "1", "--ticks", "1", "--scenario", sc])
+            self.assertEqual(rc, 2, err)
+            self.assertIn("theo Ngày", err)
+            self.assertFalse(os.path.exists(out), "lỗi đầu vào phải chặn TRƯỚC khi ghi đầu ra")
+
+    def test_scenario_accept_over_max_commitments_exits_2(self):
+        """MINOR-1: vượt `max_commitments` là lỗi đầu vào, chặn ở validate chứ không chết lúc chạy."""
+        limit = self.cfg["max_commitments"]
+        ids = [c["id"] for c in self.cfg["catalog"][:limit + 1]]
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": {"1": ids}}}})
+            rc, err, out = _run(w, "over", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                            "--days", "1", "--ticks", "1", "--scenario", sc])
+            self.assertEqual(rc, 2, err)
+            self.assertIn("max_commitments", err)
+            self.assertFalse(os.path.exists(out))
+
     def test_scenario_accept_unknown_id_exits_2(self):
         with Workdir() as w:
-            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": ["O99"]}}})
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": {"1": ["O99"]}}}})
             rc, err, _ = _run(w, "bad", ["--mode", "day", "--ruleset", V3, "--seed", "1",
                                          "--days", "1", "--ticks", "1", "--scenario", sc])
         self.assertEqual(rc, 2, err)
+        self.assertIn("catalog", err)
 
     def test_commitments_scenario_rejected_without_v3(self):
+        """`day.commitments` chỉ có nghĩa ở v3: contract và v2 đều từ chối, thông điệp nêu ruleset."""
         with Workdir() as w:
-            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": ["O1"]}}})
-            rc, err, _ = _run(w, "v2", ["--mode", "day", "--seed", "1", "--days", "1",
-                                        "--ticks", "1", "--scenario", sc])
-        self.assertEqual(rc, 2, err)
-        self.assertIn(V3, err)
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": {"1": ["O1"]}}}})
+            for label, extra in (("contract", []), ("v2", ["--ruleset", VERSION])):
+                with self.subTest(ruleset=label):
+                    rc, err, out = _run(w, label, ["--mode", "day", "--seed", "1", "--days", "1",
+                                                   "--ticks", "1", "--scenario", sc, *extra])
+                    self.assertEqual(rc, 2, err)
+                    self.assertIn(V3, err)
+                    self.assertFalse(os.path.exists(out))
+
+    def test_multi_day_accept_by_day_and_high_reputation(self):
+        """MAJOR-1 repro: `--days 3`, uy tín 4.3, accept theo Ngày -> exit 0, đủ 3 Ngày, không vỡ giữa lượt.
+
+        Ngày 1 chỉ có thẻ hạng 1 trong catalog nên nhận O1; Ngày 2 uy tín 4.3 mở hạng 2 nên nhận O5;
+        Ngày 3 không khai khóa -> rơi xuống chính sách `auto_accept` của headless.
+        """
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), fast_scenario(
+                reputation=4.3, commitments={"accept": {"1": ["O1"], "2": ["O5"]}}))
+            inp = write_json(w.path("i.json"), fast_frames(3))
+            rc, err, out = _run(w, "days3", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                             "--days", "3", "--ticks", "10", "--scenario", sc,
+                                             "--inputs", inp])
+            self.assertEqual(rc, 0, err)
+            rows = read_jsonl(out)
+        self.assertEqual([e["day"] for e in events(rows, "commitment_offered")], [1, 2, 3])
+        accepted = [(e["day"], e["data"]["id"]) for e in events(rows, "commitment_accepted")]
+        self.assertEqual(accepted[:2], [(1, "O1"), (2, "O5")])
+        self.assertEqual(len([a for a in accepted if a[0] == 3]), self.cfg["max_commitments"])
+        end = rows[-1]
+        self.assertEqual((end["reason"], end["days_completed"]), ("days_complete", 3))
+
+    def test_multi_day_accept_by_day_two_days(self):
+        """MINOR-4: `--days 2` với `accept` theo Ngày — Ngày 2 dùng khóa "2", không lặp khóa "1"."""
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), fast_scenario(
+                reputation=3.6, commitments={"accept": {"1": ["O1"], "2": ["O5"]}}))
+            inp = write_json(w.path("i.json"), fast_frames(2))
+            rc, err, out = _run(w, "days2", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                             "--days", "2", "--ticks", "8", "--scenario", sc,
+                                             "--inputs", inp])
+            self.assertEqual(rc, 0, err)
+            rows = read_jsonl(out)
+        accepted = [(e["day"], e["data"]["id"]) for e in events(rows, "commitment_accepted")]
+        self.assertEqual(accepted, [(1, "O1"), (2, "O5")])
+        deposits = sum(ledger(self.cfg, self.menu, cid)[1] for cid in ("O1", "O5"))
+        end = rows[-1]
+        self.assertEqual((end["reason"], end["days_completed"]), ("days_complete", 2))
+        self.assertEqual((end["money"], end["earned"]), (deposits, deposits))
 
     def test_v2_day_has_no_commitment_events_or_fields(self):
         with Workdir() as w:
