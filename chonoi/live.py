@@ -86,7 +86,8 @@ class LiveGame:
         self.waiting_for_start = True
         self.run_id = 0
         self.selected_route = "shore" if mode == "day" and "shore" in tuning.get("gather", {}).get("route_choices", {}) else None
-        self.save_store = CheckpointStore(save_path, fingerprint([tuning, features, days, version])) if save_path and mode == "day" else None
+        self.save_store = CheckpointStore(save_path, fingerprint([tuning, features, days, version]),
+                                          self.features.get("ruleset_version", "contract")) if save_path and mode == "day" else None
         self.save_error = None
         self.saved_campaign = None
         self.owner = None

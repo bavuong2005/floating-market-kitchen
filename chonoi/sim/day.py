@@ -24,6 +24,7 @@ import copy
 import inspect
 
 from ..errors import BadInput
+from ..rulesets import VERSION_V3
 from .gather import GatherSim
 from .quan import QuanSim
 from .shop import ShopSim, upgrade_entry
@@ -75,12 +76,15 @@ class DayState:
 
 class DaySim:
     mode = "day"
+    # Thuộc tính LỚP: hồ sơ checkpoint cũ (chưa có khóa này) vẫn đọc được, không AttributeError.
+    ruleset_version = None
 
     def __init__(self, tuning, scenario, streams, ids, days=1, version=None):
         miss = missing_day_keys(tuning)
         if miss:
             raise BadInput(f"contract chưa có khóa {', '.join(miss)} (chờ TV1)")
         self.tuning = tuning
+        self.ruleset_version = tuning.get("ruleset_version")
         self.streams = streams
         self.ids = ids
         self.days = days
@@ -131,7 +135,13 @@ class DaySim:
              "active_upgrades": dict(sorted(self.state.active_upgrades.items())),
              "days_completed": self.state.days_completed}
         s.update(self.child.snapshot())
+        if self.ruleset_version == VERSION_V3:
+            s.update(self._snapshot_v3())
         return s
+
+    def _snapshot_v3(self) -> dict:
+        """Trường snapshot CHỈ của v3 (bước 1: chưa có trường nào; `board`/`commitments`/`market` ở bước 2/4)."""
+        return {}
 
     def step(self, inp):
         """Một bước gameplay; trả [(name, data, phase, day)]."""

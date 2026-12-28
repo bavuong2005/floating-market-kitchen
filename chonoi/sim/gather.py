@@ -24,6 +24,7 @@ import math
 
 from ..ids import id_key, sort_by_id
 from ..inventory import hold_to_items
+from ..rulesets import VERSION_V3
 from .freshness import (
     build_hold_items,
     decay_hold,
@@ -45,11 +46,14 @@ AXES = ("x", "d")
 class GatherSim:
     mode = "gather"
     phase = "gather"
+    # Thuộc tính LỚP: hồ sơ checkpoint cũ (chưa có khóa này) vẫn đọc được, không AttributeError.
+    ruleset_version = None
 
     def __init__(self, tuning, scenario, streams, ids, day: int = 1, active_upgrades=None,
                  item_ids=None, contract_version=None):
         t = self._apply_active_upgrades(tuning["gather"], tuning.get("shop"), active_upgrades)
         self.t = t
+        self.ruleset_version = tuning.get("ruleset_version")
         self.day = max(1, int(day))
         self.active_upgrades = dict(active_upgrades or {})
         self.rng = streams
@@ -133,7 +137,7 @@ class GatherSim:
 
     def snapshot(self) -> dict:
         hold_view = serialize_hold(self.hold) if self._freshness is not None else list(self.hold)
-        return {
+        s = {
             "player": {"pos": self.pos, "vel": self.vel, "heading_deg": self.heading,
                        "oxygen_ticks": self.oxygen_ticks, "oxygen_max_ticks": self.oxygen_max,
                        "hp": self.hp, "hp_max": self.t["hp_max"], "zero_oxy_ticks": self.zero_oxy_ticks,
@@ -151,6 +155,13 @@ class GatherSim:
             "monsters": serialize_monsters(self.monsters),
             **({"tide": self.tide, "flood": self.phase_tick % self.tide["cycle"] < self.tide["flood_ticks"]} if hasattr(self, "tide") else {}),
         }
+        if self.ruleset_version == VERSION_V3:
+            s.update(self._snapshot_v3())
+        return s
+
+    def _snapshot_v3(self) -> dict:
+        """Trường snapshot CHỈ của v3 (bước 1: chưa có trường nào; chỗ điền ở bước 2/3)."""
+        return {}
 
     # --- một bước ---------------------------------------------------------------
     def step(self, inp):

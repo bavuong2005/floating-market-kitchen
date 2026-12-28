@@ -16,6 +16,7 @@ import math
 
 from ..errors import BadInput
 from ..ids import id_key, sort_by_id
+from ..rulesets import VERSION_V3
 from .ramp import ramp_velocity
 
 TICK = 60.0
@@ -27,6 +28,8 @@ class QuanSim:
 
     mode = "quan"
     phase = "quan"
+    # Thuộc tính LỚP: hồ sơ checkpoint cũ (chưa có khóa này) vẫn đọc được, không AttributeError.
+    ruleset_version = None
 
     def __init__(self, tuning, scenario, streams, ids, inventory=None, plan_dishes=None, order_style=None,
                  day=1, active_upgrades=None):
@@ -34,6 +37,7 @@ class QuanSim:
         self.t = t
         self.menu = tuning["menu"]
         self.vision = tuning.get("vision")
+        self.ruleset_version = tuning.get("ruleset_version")
         self.day_number = day
         self.active_upgrades = dict(active_upgrades or {})
         self.guests_seen = set()
@@ -177,7 +181,7 @@ class QuanSim:
                 customers.append(c)
         else:
             customers = sort_by_id(self.customers)
-        return {
+        s = {
             "player": {"pos": self.pos},
             "can_close_early": self.can_close_early(),
             **({"boat": {**self.tide, "delivered": len(self.boat_tray)}} if hasattr(self, "boat_tray") else {}),
@@ -191,6 +195,13 @@ class QuanSim:
                        for tb in self.tables],
             "customers": customers,
         }
+        if self.ruleset_version == VERSION_V3:
+            s.update(self._snapshot_v3())
+        return s
+
+    def _snapshot_v3(self) -> dict:
+        """Trường snapshot CHỈ của v3 (bước 1: chưa có trường nào; `customer_type` chèn ở bước 5)."""
+        return {}
 
     # Vòng tick chọn bếp/bàn và đơn hợp lệ trước khi gọi các hàm này.
     # Mỗi thao tác trả (tên sự kiện, dữ liệu) hoặc None nếu không thực hiện được.
