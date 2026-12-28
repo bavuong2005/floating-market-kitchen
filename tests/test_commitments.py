@@ -391,6 +391,23 @@ class HeadlessPolicyTests(unittest.TestCase):
         self.assertEqual(rc, 2, err)
         self.assertIn("catalog", err)
 
+    def test_scenario_accept_from_day_after_the_day_exits_2_before_writing(self):
+        """MINOR-A: id có trong catalog nhưng `from_day` sau Ngày khai phải chặn ở validate.
+
+        Ca thật: `accept {"3": ["O8"]}` (O8 `from_day: 4`) từng exit 2 GIỮA lượt và để lại tệp ra dở
+        dang; giờ phải exit 2 trước khi ghi byte nào.
+        """
+        late = next(c for c in self.cfg["catalog"] if c["from_day"] > 1)
+        day = late["from_day"] - 1
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": {str(day): [late["id"]]}}}})
+            rc, err, out = _run(w, "early", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                             "--days", "3", "--ticks", "10", "--scenario", sc])
+            self.assertEqual(rc, 2, err)
+            self.assertIn(late["id"], err)
+            self.assertIn("from_day", err)
+            self.assertFalse(os.path.exists(out), "lỗi đầu vào phải chặn TRƯỚC khi ghi đầu ra")
+
     def test_commitments_scenario_rejected_without_v3(self):
         """`day.commitments` chỉ có nghĩa ở v3: contract và v2 đều từ chối, thông điệp nêu ruleset."""
         with Workdir() as w:

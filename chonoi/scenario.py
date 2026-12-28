@@ -194,8 +194,12 @@ def _validate_day_commitments(c, tuning):
     KHÔNG nhận đơn nào — khác với không khai khóa (rơi xuống `auto_accept` của headless).
 
     Chỉ hợp lệ khi ruleset đã gắn khối `commitments` vào tuning (v3); contract/v2 từ chối để scenario
-    v2 không âm thầm mang dữ liệu v3. Id phải có trong catalog và số id mỗi Ngày ≤ `max_commitments`
-    (lỗi đầu vào chặn TRƯỚC khi ghi đầu ra).
+    v2 không âm thầm mang dữ liệu v3. Id phải có trong catalog, `from_day ≤ Ngày` khai, và số id mỗi
+    Ngày ≤ `max_commitments` — mọi lỗi đầu vào chặn TRƯỚC khi ghi đầu ra (review bước 2, MINOR-A).
+
+    Kiểm tĩnh được đúng phần độc lập với lúc chạy: `from_day` và catalog. `min_reputation` thì không —
+    uy tín chỉ biết lúc chạy — nên id đúng catalog nhưng chưa đủ uy tín vẫn báo lỗi ở đầu Ngày đó,
+    với thông điệp nêu Ngày và bảng thật.
     """
     cfg = tuning.get("commitments")
     if not isinstance(cfg, dict):
@@ -211,10 +215,10 @@ def _validate_day_commitments(c, tuning):
                        "một danh sách phẳng cho mọi Ngày")
     if not isinstance(acc, dict):
         raise BadInput(f"day.commitments.accept phải là object theo Ngày (nhận {type(acc).__name__})")
-    catalog = {card["id"] for card in cfg["catalog"]}
+    catalog = {card["id"]: card for card in cfg["catalog"]}
     limit = cfg["max_commitments"]
     for key, ids in acc.items():
-        _day_key(key)
+        day = _day_key(key)
         if not isinstance(ids, list) or any(not isinstance(x, str) or not x for x in ids):
             raise BadInput(f"day.commitments.accept[{key!r}] phải là mảng id chuỗi khác rỗng")
         if len(ids) != len(set(ids)):
@@ -222,9 +226,13 @@ def _validate_day_commitments(c, tuning):
         if len(ids) > limit:
             raise BadInput(f"day.commitments.accept[{key!r}] có {len(ids)} đơn, "
                            f"vượt max_commitments {limit}")
-        unknown = sorted(set(ids) - catalog)
+        unknown = sorted(set(ids) - set(catalog))
         if unknown:
             raise BadInput(f"day.commitments.accept[{key!r}]: đơn không có trong catalog: {', '.join(unknown)}")
+        early = [i for i in ids if catalog[i]["from_day"] > day]
+        if early:
+            detail = ", ".join(f"{i} (from_day {catalog[i]['from_day']})" for i in early)
+            raise BadInput(f"day.commitments.accept[{key!r}]: đơn chưa mở ở Ngày {day}: {detail}")
 
 
 def _day_key(key):
@@ -232,6 +240,7 @@ def _day_key(key):
     ok = (isinstance(key, str) and key.isdigit() and key == str(int(key)) and 1 <= int(key) <= 5)
     if not ok:
         raise BadInput(f"day.commitments.accept: khóa phải là chuỗi số Ngày 1–5, nhận {key!r}")
+    return int(key)
 
 
 def _nonneg_int(name, v):
