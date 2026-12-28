@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feat/gameplay-v3` (chưa tạo) · thư mục `specs/005-gameplay-v3/`
 **Created**: 2026-12-28 · **Status**: Draft v2 (đã sửa theo [tổng hợp review chéo](../../docs/design/spec-review-summary.md))
-**Input**: [Đối chiếu hai thiết kế](../../docs/design/cross-review.md) · [Alpha](../../game-cho-noi-design-alpha/docs/design/gameplay-alpha.md) · [Beta](../../game-cho-noi-design-beta/docs/design/gameplay-beta.md)
+**Input**: [Đối chiếu hai thiết kế](../../docs/design/cross-review.md) · [Alpha](../../docs/design/gameplay-alpha.md) · [Beta](../../docs/design/gameplay-beta.md)
 **Phụ thuộc**: `game.contract.json` và ruleset `cho-noi-v2` **giữ nguyên từng byte**. Gameplay mới chỉ chạy dưới `cho-noi-v3`.
 
 > Mọi số dưới đây là **giả thuyết khởi điểm**: phải nằm trong dữ liệu (`chonoi/live-features-v3.json`), tinh chỉnh sau playtest, không hard-code trong luật. 60 tick/s. Ca sáng và ca tối đều 180 s = 10 800 tick.

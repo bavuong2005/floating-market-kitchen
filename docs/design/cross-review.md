@@ -1,7 +1,7 @@
 # Cross-review — hai thiết kế gameplay (Alpha vs Beta)
 
 Ngày 28/12/2026. Người đối chiếu: V-LLM (người soạn brief). Nguồn:
-[Alpha](../../game-cho-noi-design-alpha/docs/design/gameplay-alpha.md) · [Beta](../../game-cho-noi-design-beta/docs/design/gameplay-beta.md)
+[Alpha](gameplay-alpha.md) · [Beta](gameplay-beta.md)
 
 Hai designer làm độc lập, cùng brief, không thấy bài nhau. Mọi khẳng định kỹ thuật dưới đây đã được tôi **kiểm chứng lại bằng code trong repo chính**, không chép nguyên văn.
 
