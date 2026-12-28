@@ -1,6 +1,6 @@
 {
-  "commit": "0a258a745777339dd6252c9d9314f5c47fd41fb3",
-  "generated_at": "2026-12-28T17:11:02+00:00",
+  "commit": "bdc4ba63d5bdbfe2c63496f863bc118047e13f57",
+  "generated_at": "2026-12-28T20:33:27+00:00",
   "cases": [
     {
       "file": "v3/day.jsonl",
@@ -41,8 +41,8 @@
         "--ruleset",
         "cho-noi-v3"
       ],
-      "sha256": "8fd88cbed578c7ba9497ec52fc99086f4f356e3359ba6cb92bf113dc4e6ac1dd",
-      "bytes": 114988
+      "sha256": "6da4d3da9e43058ee59d98f63cc6a4400de24b0a5921b1bf73a1e27a2c431da8",
+      "bytes": 120351
     },
     {
       "file": "v3/quan.jsonl",
