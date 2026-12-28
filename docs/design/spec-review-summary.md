@@ -1,8 +1,8 @@
 # Tổng hợp review spec `005-gameplay-v3`
 
 Ngày 28/12/2026. Người phân xử: V-LLM. Nguồn:
-[Review A](../../game-cho-noi-spec-review-a/docs/design/spec-review-a.md) · [Review B](../../game-cho-noi-spec-review-b/docs/design/spec-review-b.md) ·
-[Rebuttal A](../../game-cho-noi-spec-review-a/docs/design/spec-review-a-rebuttal.md) · [Rebuttal B](../../game-cho-noi-spec-review-b/docs/design/spec-review-b-rebuttal.md)
+[Review A](spec-review-a.md) · [Review B](spec-review-b.md) ·
+[Rebuttal A](spec-review-a-rebuttal.md) · [Rebuttal B](spec-review-b-rebuttal.md)
 
 Hai reviewer làm độc lập, rồi đọc bài nhau và phản hồi. Tổng: **A 3 BLOCKER / 9 MAJOR / 7 MINOR**, **B 4 BLOCKER / 15 MAJOR / 10 MINOR**. Mọi điểm dưới đây đã được tôi **kiểm chứng lại bằng code**, không chép nguyên văn.
 
