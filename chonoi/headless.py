@@ -18,7 +18,7 @@ from .inventory import menu_kinds, read_inventory
 from .runner import run
 from .scenario import load_scenario
 from .sim.day import missing_day_keys
-from .rulesets import VERSION, apply_vision, load_features
+from .rulesets import VERSION, VERSION_V3, apply_v3, apply_vision, load_features
 
 
 class _Parser(argparse.ArgumentParser):
@@ -45,7 +45,7 @@ def main(argv=None) -> int:
     p.add_argument("--ticks", required=True, type=_int("ticks"))
     p.add_argument("--out", required=True)
     p.add_argument("--scenario")
-    p.add_argument("--ruleset", choices=("contract", VERSION), default="contract")
+    p.add_argument("--ruleset", choices=("contract", VERSION, VERSION_V3), default="contract")
     p.add_argument("--inputs")
     p.add_argument("--inventory")
     p.add_argument("--inventory-out", dest="inventory_out")
@@ -75,7 +75,9 @@ def main(argv=None) -> int:
         contract = load_contract(os.environ.get("CHONOI_CONTRACT") or DEFAULT_PATH)
         tuning = contract["tuning"]
         if a.ruleset == VERSION:
-            tuning = apply_vision(tuning, load_features())
+            tuning = apply_vision(tuning, load_features(VERSION))
+        elif a.ruleset == VERSION_V3:
+            tuning = apply_v3(tuning, load_features(VERSION_V3))
         if a.mode == "day":
             miss = missing_day_keys(tuning)
             if miss:
