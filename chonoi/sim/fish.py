@@ -145,6 +145,22 @@ def alert_fish(fish, player, config):
         item["vision_speed"] = config["dash_speed"] if state == "dash" else config["calm_speed"]
 
 
+def day1_behaviors(behaviors, mult):
+    """Bộ tham số hành vi cho Ngày 1 (spec 005, US3.8): `warning_ticks`/`calm_ticks` nhân `mult`.
+
+    Ngày 1 dạy vòng lặp nên cá kiên nhẫn hơn. Trả dict MỚI — dữ liệu gốc trong `tuning` không đổi.
+    Tick là số nguyên nên cắt phần thập phân: `ca_loc.calm_ticks` 45 × 1.5 = 67.5 → 67.
+    """
+    m = float(mult)
+    out = {}
+    for kind, cfg in behaviors.items():
+        scaled = dict(cfg)
+        for key in ("warning_ticks", "calm_ticks"):
+            scaled[key] = int(cfg[key] * m)
+        out[kind] = scaled
+    return out
+
+
 def alert_fish_v3(fish, player, moving, behaviors, fish_speed):
     """Chuỗi `calm → warning → flee → calm` của cho-noi-v3 (spec 005, US3.1–US3.4, US3.9).
 

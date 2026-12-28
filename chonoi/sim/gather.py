@@ -35,7 +35,7 @@ from .freshness import (
     should_use_freshness,
 )
 from .monsters import build_monsters, serialize_monsters, step_monsters
-from .fish import alert_fish, alert_fish_v3, initial_schools, spawn_if_due, swim
+from .fish import alert_fish, alert_fish_v3, day1_behaviors, initial_schools, spawn_if_due, swim
 from .ramp import ramp_velocity
 from .shop import upgrade_entry
 
@@ -55,6 +55,12 @@ class GatherSim:
         self.t = t
         self.ruleset_version = tuning.get("ruleset_version")
         self.day = max(1, int(day))
+        if self.ruleset_version == VERSION_V3 and self.day == 1:
+            # US3.8: Ngày 1 dạy vòng lặp bằng `warning_ticks`/`calm_ticks` dài hơn. Chỉ Ngày 1, chỉ
+            # trên bản sao `self.t` — dữ liệu gốc trong `tuning` không đổi (`day1_behaviors` trả dict mới).
+            mult = float(t.get("strike", {}).get("day1_patience_mult", 1.0))
+            if mult != 1.0:
+                t["fish_behavior"] = day1_behaviors(t["fish_behavior"], mult)
         self.active_upgrades = dict(active_upgrades or {})
         self.rng = streams
         self.ids = ids
@@ -387,11 +393,13 @@ class GatherSim:
         """Bắt cá kiểu v3 (spec 005, US3.5–US3.7): CHỈ cá `calm` mới bắt được.
 
         Bấm khi cá `warning`/`flee`, hoặc không có cá trong tầm -> `strike_miss`, rồi xua cá trúng +
-        mọi cá trong `noise_radius` vào `flee` (`noise_flee_ticks`) và phát `fish_fled`. Không mất
-        hàng đã có. v3 KHÔNG phát `catch_missed` cũ (R3: mỗi lần bấm chỉ một loại sự kiện trượt).
+        mọi cá trong `noise_radius` vào `flee` và phát `fish_fled`. Cá TRÚNG chạy `flee_ticks` của
+        loài, cá bị xua chạy `noise_flee_ticks` (US3.6). Không mất hàng đã có. v3 KHÔNG phát
+        `catch_missed` cũ (R3: mỗi lần bấm chỉ một loại sự kiện trượt).
         """
         fish = self._nearest_in_radius(self.fish, self.t["catch_radius"])
         strike = self.t["strike"]
+        behaviors = self.t["fish_behavior"]
         if fish is None or fish.get("behavior", "calm") != "calm":
             events.append(("strike_miss", {
                 "reason": "not_calm" if fish is not None else "no_target",
@@ -399,11 +407,19 @@ class GatherSim:
                 **({"fish_id": fish["id"]} if fish is not None else {}),
             }))
             for other in sort_by_id(self.fish):
-                if other is fish or math.dist(other["pos"], self.pos) <= strike["noise_radius"]:
-                    if other.get("behavior") != "flee":
-                        other["behavior"] = "flee"
-                        other["behavior_ticks"] = int(strike["noise_flee_ticks"])
-                        events.append(("fish_fled", {"fish_id": other["id"]}))
+                if other is fish:
+                    # US3.6: cá TRÚNG đòn chạy theo `flee_ticks` của LOÀI; chỉ cá bị xua (hàng xóm
+                    # trong `noise_radius`) mới dùng `noise_flee_ticks`.
+                    cfg = behaviors.get(other["kind"])
+                    ticks = int(cfg["flee_ticks"]) if cfg else int(strike["noise_flee_ticks"])
+                elif math.dist(other["pos"], self.pos) <= strike["noise_radius"]:
+                    ticks = int(strike["noise_flee_ticks"])
+                else:
+                    continue
+                if other.get("behavior") != "flee":
+                    other["behavior"] = "flee"
+                    other["behavior_ticks"] = ticks
+                    events.append(("fish_fled", {"fish_id": other["id"]}))
             return
         amount = int(self.t["fish_yield"][fish["kind"]])
         if not self._try_add_hold_batch(fish["kind"], events, amount,

@@ -42,12 +42,20 @@ flee → (hết flee_ticks) → calm                     # KHÔNG nguôi dù đ�
 | 3.5 | `step`: gọi `alert_fish_v3(..., moving=...)` khi v3 | `chonoi/sim/gather.py` |
 | 3.6 | Test #5, #6 + noise + `flee` không nguôi | `tests/test_fish_behavior.py` (mới) |
 | 3.7 | Sinh lại golden v3 (hành vi v3 đổi) | `tools/gen_golden.py` |
+| 3.8 | Ngày 1: `warning_ticks`/`calm_ticks` × `strike.day1_patience_mult` (US3.8) | `chonoi/sim/fish.py`, `chonoi/sim/gather.py` |
+
+> **Sửa sau review bước 3** (`docs/design/review-step3.md`): 3.4 tách hai nhánh — cá TRÚNG đòn chạy
+> `fish_behavior[kind].flee_ticks` của loài, chỉ cá bị xua (hàng xóm trong `noise_radius`) mới dùng
+> `strike.noise_flee_ticks` (đúng US3.6; bản plan đầu cho cả hai dùng `noise_flee_ticks`). 3.8 nhận
+> US3.8 mà plan đầu bỏ sót: `day1_behaviors` nhân `warning_ticks`/`calm_ticks`, áp trong
+> `GatherSim.__init__` khi `day == 1` và v3 (nên `--mode gather` Ngày 1 cũng được dạy), tick cắt
+> phần thập phân (45 × 1.5 = 67.5 → 67), dữ liệu gốc trong `tuning` không đổi.
 
 ## Chi tiết
 
 **`alert_fish_v3`** — chữ ký và logic:
 ```python
-def alert_fish_v3(fish, player, moving, behaviors, strike):
+def alert_fish_v3(fish, player, moving, behaviors, fish_speed):   # `strike` của plan đầu không dùng
     for item in sort_by_id(fish):
         cfg = behaviors.get(item["kind"])
         if cfg is None: continue
@@ -86,12 +94,18 @@ if self.ruleset_version == VERSION_V3:
         events.append(("strike_miss", {"reason": "not_calm" if fish else "no_target",
                                        "pos": list(self.pos),
                                        **({"fish_id": fish["id"]} if fish else {})}))
-        # xua cá: cá trúng + mọi cá trong noise_radius
+        # xua cá: cá trúng chạy flee_ticks của LOÀI; cá trong noise_radius chạy noise_flee_ticks
         for f in self.fish:
-            if f is fish or math.dist(f["pos"], self.pos) <= strike["noise_radius"]:
-                if f.get("behavior") != "flee":
-                    f["behavior"], f["behavior_ticks"] = "flee", strike["noise_flee_ticks"]
-                    events.append(("fish_fled", {"fish_id": f["id"]}))
+            if f is fish:
+                cfg = self.t["fish_behavior"].get(f["kind"])
+                ticks = cfg["flee_ticks"] if cfg else strike["noise_flee_ticks"]
+            elif math.dist(f["pos"], self.pos) <= strike["noise_radius"]:
+                ticks = strike["noise_flee_ticks"]
+            else:
+                continue
+            if f.get("behavior") != "flee":
+                f["behavior"], f["behavior_ticks"] = "flee", ticks
+                events.append(("fish_fled", {"fish_id": f["id"]}))
         return
     # calm → bắt như cũ
 ```

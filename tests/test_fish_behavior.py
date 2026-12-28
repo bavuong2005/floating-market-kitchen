@@ -1,7 +1,9 @@
 """Cá chạy và rình — bước 3 (spec 005, US3; `docs/design/plan-step3.md`).
 
 Phủ Test #5 (`calm` bắt được tươi 100; `warning`/`flee` -> `strike_miss`), Test #6 (đứng yên làm cá
-nguôi), xua cá theo `noise_radius`, `flee` KHÔNG nguôi dù đứng yên, và v2 giữ nguyên chuỗi `dash` cũ.
+nguôi), xua cá theo `noise_radius`, `flee` KHÔNG nguôi dù đứng yên, cá trúng đòn chạy `flee_ticks`
+của loài còn cá bị xua chạy `noise_flee_ticks` (US3.6), Ngày 1 kiên nhẫn hơn (US3.8), `swim` không đổi
+hướng cá `dash`/`flee` (US3.9), và v2 giữ nguyên chuỗi `dash` cũ.
 """
 
 import unittest
@@ -11,7 +13,7 @@ from chonoi.ids import IdAllocator
 from chonoi.inputs import BUTTONS_V11, STRINGS_V11, InputPlayer
 from chonoi.rng import Streams
 from chonoi.rulesets import VERSION, VERSION_V3, apply_v3, apply_vision, load_features
-from chonoi.sim.fish import alert_fish_v3
+from chonoi.sim.fish import alert_fish_v3, day1_behaviors, swim
 from chonoi.sim.gather import GatherSim
 
 
@@ -23,7 +25,7 @@ def v2_tuning():
     return apply_vision(load_contract()["tuning"], load_features(VERSION))
 
 
-def make_sim(tuning, fish, player_pos=(12.0, 9.0), frames=()):
+def make_sim(tuning, fish, player_pos=(12.0, 9.0), frames=(), day=1):
     """GatherSim với cá fixture; `contract_version="1.2"` để giỏ dùng cá thể + độ tươi."""
     scenario = {
         "player": {"pos": list(player_pos)},
@@ -32,7 +34,7 @@ def make_sim(tuning, fish, player_pos=(12.0, 9.0), frames=()):
         "fish": fish,
         "monsters": [],
     }
-    sim = GatherSim(tuning, scenario, Streams(1), IdAllocator(), contract_version="1.2")
+    sim = GatherSim(tuning, scenario, Streams(1), IdAllocator(), day=day, contract_version="1.2")
     return sim, InputPlayer(list(frames), BUTTONS_V11, STRINGS_V11)
 
 
@@ -204,12 +206,52 @@ class FishBehaviorGatherV3Tests(unittest.TestCase):
         self.assertEqual(fish_by_id(sim, "F2")["behavior"], "flee")
         self.assertNotEqual(fish_by_id(sim, "F3")["behavior"], "flee")
 
+    def test_struck_fish_flees_with_species_flee_ticks(self):
+        """US3.6: cá TRÚNG đòn chạy `flee_ticks` của LOÀI (ca_loc 90, ca_keo 75), không phải 45."""
+        for kind, pos, player_pos, expected in (
+            ("ca_loc", [12.0, 10.0], (12.0, 9.0), 90),
+            ("ca_keo", [12.0, 24.0], (12.0, 23.0), 75),
+        ):
+            with self.subTest(kind=kind):
+                self.assertNotEqual(expected, int(self.strike["noise_flee_ticks"]))
+                self.assertEqual(self.t["fish_behavior"][kind]["flee_ticks"], expected)
+                sim, player = make_sim(self.tuning, [{"id": "F1", "kind": kind, "pos": pos}],
+                                       player_pos=player_pos, frames=[
+                                           {"tick": 0, "move": [0, 1]},
+                                           {"tick": 1, "catch": True},
+                                       ])
+                sim.step(player.advance(0))
+                self.assertEqual(fish_by_id(sim, "F1")["behavior"], "warning")
+                sim.step(player.advance(1))
+                f = fish_by_id(sim, "F1")
+                self.assertEqual(f["behavior"], "flee")
+                # `alert_fish_v3` chạy SAU `_try_catch` trong cùng tick nên đồng hồ flee đã trừ 1.
+                self.assertEqual(f["behavior_ticks"], expected - 1)
+
+    def test_scared_neighbour_flees_with_noise_ticks(self):
+        """US3.6: cá bị XUA (hàng xóm trong `noise_radius`) chạy `noise_flee_ticks` (45), không phải 90."""
+        fish = [
+            {"id": "F1", "kind": "ca_loc", "pos": [12.0, 10.0]},
+            {"id": "F2", "kind": "ca_linh", "pos": [13.0, 10.0]},
+        ]
+        sim, player = make_sim(self.tuning, fish, frames=[
+            {"tick": 0, "move": [0, 1]},
+            {"tick": 1, "catch": True},
+        ])
+        sim.step(player.advance(0))
+        events = sim.step(player.advance(1))
+        self.assertEqual(names(events), ["strike_miss", "fish_fled", "fish_fled"])
+        noise = int(self.strike["noise_flee_ticks"])
+        self.assertEqual(fish_by_id(sim, "F1")["behavior_ticks"], 90 - 1)   # cá trúng: flee_ticks loài
+        self.assertEqual(fish_by_id(sim, "F2")["behavior_ticks"], noise - 1)  # cá bị xua: noise_flee_ticks
+        self.assertNotEqual(noise, self.t["fish_behavior"]["ca_linh"]["flee_ticks"])
+
     def test_stand_still_calms_warning_fish_in_sim(self):
         """Test #6: di chuyển vào `notice_radius` -> `warning`; đứng yên đủ `calm_ticks` -> `calm`."""
         fish = [{"id": "F1", "kind": "ca_loc", "pos": [12.0, 10.0]}]
         frames = [{"tick": 0, "move": [0, 1]}, {"tick": 1, "move": [0, 0]}]
         sim, player = make_sim(self.tuning, fish, frames=frames)
-        cfg = self.t["fish_behavior"]["ca_loc"]
+        cfg = sim.t["fish_behavior"]["ca_loc"]  # tham số HIỆU LỰC (Ngày 1 đã nhân `day1_patience_mult`)
         sim.step(player.advance(0))
         self.assertEqual(fish_by_id(sim, "F1")["behavior"], "warning")
         for tick in range(1, cfg["calm_ticks"]):
@@ -249,6 +291,64 @@ class FishBehaviorV2RegressionTests(unittest.TestCase):
         f = fish_by_id(sim, "F1")
         self.assertEqual(f["behavior"], "dash")
         self.assertEqual(f["vision_speed"], cfg["dash_speed"])
+
+
+class Day1PatienceTests(unittest.TestCase):
+    """US3.8: Ngày 1 nhân `warning_ticks`/`calm_ticks` với `day1_patience_mult`; Ngày 2+ giữ gốc."""
+
+    def test_day1_scales_warning_and_calm_and_leaves_tuning_untouched(self):
+        tuning = v3_tuning()
+        base = tuning["gather"]["fish_behavior"]
+        mult = tuning["gather"]["strike"]["day1_patience_mult"]
+        self.assertEqual(mult, 1.5)
+        day1 = make_sim(tuning, [], day=1)[0].t["fish_behavior"]
+        day2 = make_sim(tuning, [], day=2)[0].t["fish_behavior"]
+        for kind in ("ca_linh", "ca_loc", "ca_keo"):
+            with self.subTest(kind=kind):
+                # Tick cắt phần thập phân: 45 × 1.5 = 67.5 -> 67.
+                self.assertEqual(day1[kind]["warning_ticks"], int(base[kind]["warning_ticks"] * mult))
+                self.assertEqual(day1[kind]["calm_ticks"], int(base[kind]["calm_ticks"] * mult))
+                self.assertEqual(day2[kind]["warning_ticks"], base[kind]["warning_ticks"])
+                self.assertEqual(day2[kind]["calm_ticks"], base[kind]["calm_ticks"])
+                self.assertEqual(day1[kind]["flee_ticks"], base[kind]["flee_ticks"])  # flee không nhân
+        self.assertEqual((day1["ca_loc"]["warning_ticks"], day1["ca_loc"]["calm_ticks"]), (60, 67))
+        # Dữ liệu gốc trong `tuning` không bị sửa (bản Ngày 1 là dict mới).
+        self.assertEqual((base["ca_loc"]["warning_ticks"], base["ca_loc"]["calm_ticks"]), (40, 45))
+
+    def test_day1_sim_uses_the_longer_clock(self):
+        """Đường thật: Ngày 1 cá cảnh giác 60 tick, đứng yên 67 tick mới nguôi."""
+        tuning = v3_tuning()
+        fish = [{"id": "F1", "kind": "ca_loc", "pos": [12.0, 10.0]}]
+        frames = [{"tick": 0, "move": [0, 1]}, {"tick": 1, "move": [0, 0]}]
+        sim, player = make_sim(tuning, fish, frames=frames, day=1)
+        sim.step(player.advance(0))
+        self.assertEqual(fish_by_id(sim, "F1")["behavior_ticks"], 60)
+        for tick in range(1, 67):
+            sim.step(player.advance(tick))
+        f = fish_by_id(sim, "F1")
+        self.assertEqual((f["behavior"], f["still_ticks"]), ("warning", 66))
+        sim.step(player.advance(67))
+        self.assertEqual(fish_by_id(sim, "F1")["behavior"], "calm")
+
+
+class SwimTurnTests(unittest.TestCase):
+    """US3.9: `swim` không đổi hướng ngẫu nhiên cá `dash`/`flee`; cá `calm` thì vẫn đổi."""
+
+    def test_swim_does_not_turn_fleeing_fish(self):
+        g = v3_tuning()["gather"]
+        turn = int(g["fish_turn_ticks"])
+
+        def one(behavior, speed):
+            return [{"id": "F1", "kind": "ca_loc", "pos": [30.0, 15.0], "heading_deg": 0.0,
+                     "age_ticks": turn, "behavior": behavior, "vision_speed": speed}]
+
+        flee = one("flee", 2.4)
+        swim(flee, g, Streams(1))
+        self.assertEqual(flee[0]["heading_deg"], 0.0)                  # không đổi hướng
+        self.assertAlmostEqual(flee[0]["pos"][0], 30.0 + 2.4 / 60.0)   # bơi đúng tốc độ flee
+        calm = one("calm", 1.5)
+        swim(calm, g, Streams(1))
+        self.assertNotEqual(calm[0]["heading_deg"], 0.0)               # đối chứng: calm VẪN đổi hướng
 
 
 if __name__ == "__main__":
