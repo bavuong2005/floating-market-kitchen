@@ -169,7 +169,9 @@ Bản sao **đầy đủ** `vision` của v2 (kể cả `vision.fish` kiểu das
 - `shop_extra` được chép vào `shop.upgrades` trong `apply_v3`; `max_commitments` đọc từ `day.upgrades["contract_book"]`.
 
 ### Sự kiện mới (chỉ phát ở v3, additive)
-`commitment_offered`, `commitment_accepted`, `commitment_declined`, `commitment_served`, `commitment_missed`, `commitment_rejected`, `commitment_broken`, `strike_miss`, `fish_fled`, `market_sold`.
+`commitment_offered`, `commitment_accepted`, `commitment_declined`, `commitment_skipped`, `commitment_served`, `commitment_missed`, `commitment_rejected`, `commitment_broken`, `strike_miss`, `fish_fled`, `market_sold`.
+
+`commitment_skipped {day, id, reason}` phát khi một id trong `accept` của scenario không còn trên bảng ngày đó — vì bảng phụ thuộc uy tín **runtime**, mà uy tín tụt dần khi khách bỏ đi (đo được 4.3 → 4.2 → 4.1 → 4.0 qua 4 ngày). Runtime **bỏ qua**, không ném lỗi, để không làm chết cả lượt chạy. Validate tĩnh (catalog + `from_day`) vẫn bắt lỗi scenario gõ sai.
 
 ### Snapshot
 Thêm trường **mới**, **chỉ khi v3**: `board[]`, `commitments[]`, `market` (`open`, `ticks_left`), `customer_type` trên mỗi khách. v2/contract không đổi byte.
