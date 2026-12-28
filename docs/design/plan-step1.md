@@ -77,6 +77,6 @@ bash .agents/skills/pre-push-check/check.sh                            # PASS, c
 ## Ngoài phạm vi bước 1
 
 1. `live.py --ruleset` (chơi v3 trên trình duyệt) → bước 7.
-2. Logic `commitments`/`market`/`fish_behavior`/`customer_types` → bước 2–6. Ở bước 1 chúng là dữ liệu trơ.
+2. Logic `commitments`/`market`/`fish_behavior`/`customer_types` → bước 2–6. Ở bước 1 chúng chỉ được **kiểm kiểu**, chưa luật nào đọc. **Nhưng không phải "dữ liệu trơ" toàn bộ**: `tuning_overrides` và `shop_extra` **được áp vào tuning ngay bước 1** và có đổi hành vi — `customer_interval_s` 15→8 làm nhịp khách ca tối khác, đo được v3/day khác v2/day 815/2237 dòng. Vì vậy **v3 bước 1 không bằng v2 bước 1**, và chưa có golden v3 để khoá drift này. Bước 2 phải thêm golden v3 khi hành vi v3 chốt.
 3. `special_order` bị bỏ khỏi dữ liệu v3 nhưng `live.py:317` vẫn đọc → ghi vào bước 7.
 4. `quality_tiers`/`rep_rules`/`customer_types` nằm top-level, chưa đưa vào `tuning` → bước 5/6 quyết.
