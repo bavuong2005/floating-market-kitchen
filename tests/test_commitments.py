@@ -76,18 +76,20 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(self.cfg, before)
 
     def test_board_filters_by_day_and_reputation(self):
-        """Lọc `from_day ≤ ngày` và uy tín đủ hạng. Bảng rộng để thấy rõ tập hợp lệ."""
+        """Lọc `from_day ≤ ngày` và uy tín đủ hạng; thứ tự `(-tier, id)`. Bảng rộng để thấy rõ tập hợp lệ."""
         wide = copy.deepcopy(self.cfg)
         wide["board_size"] = len(wide["catalog"])
-        self.assertEqual([c["id"] for c in build_board(wide, 1, 3.0)], ["O1", "O2", "O3"])
-        self.assertEqual([c["id"] for c in build_board(wide, 2, 3.0)], ["O1", "O2", "O3", "O4"])
-        # uy tín 3.5 mở hạng 2 (O5–O7) từ Ngày 2; 4.2 mở hạng 3 (O8 từ Ngày 4).
-        self.assertEqual([c["id"] for c in build_board(wide, 3, 3.5)],
-                         ["O1", "O2", "O3", "O4", "O5", "O6", "O7"])
-        self.assertEqual([c["id"] for c in build_board(wide, 4, 4.2)],
-                         ["O1", "O2", "O3", "O4", "O5", "O6", "O7", "O8"])
-        self.assertEqual([c["id"] for c in build_board(wide, 5, 4.2)][-1], "O9")
-        # Ngày 1 uy tín cao vẫn chỉ thấy hạng 1: chưa có thẻ hạng 2/3 từ Ngày 1.
+
+        def ids(day, reputation):
+            return [c["id"] for c in build_board(wide, day, reputation)]
+
+        self.assertEqual(ids(1, 3.0), ["O1", "O2", "O3"])
+        self.assertEqual(ids(2, 3.0), ["O1", "O2", "O3", "O4"])
+        # uy tín 3.5 mở hạng 2 (O5–O7) từ Ngày 3; 4.2 mở hạng 3 (O8 từ Ngày 4, O9 từ Ngày 5).
+        self.assertEqual(ids(3, 3.5), ["O5", "O6", "O7", "O1", "O2", "O3", "O4"])
+        self.assertEqual(ids(4, 4.2), ["O8", "O5", "O6", "O7", "O1", "O2", "O3", "O4"])
+        self.assertEqual(ids(5, 4.2), ["O8", "O9", "O5", "O6", "O7", "O1", "O2", "O3", "O4"])
+        # Ngày 1 uy tín cao vẫn chỉ thấy hạng 1: catalog chưa có thẻ hạng 2/3 từ Ngày 1 (hạn chế dữ liệu).
         self.assertEqual({c["tier"] for c in build_board(wide, 1, 5.0)}, {1})
         for tier in (1, 2, 3):
             self.assertEqual(tier_min_rep(self.cfg, tier), self.cfg["tiers"][tier - 1]["min_reputation"])
@@ -98,17 +100,34 @@ class BoardTests(unittest.TestCase):
         # shrink âm không làm bảng dài thêm: vẫn cắt theo số thẻ hợp lệ.
         self.assertEqual(build_board(self.cfg, 1, 3.0, shrink=-1), build_board(self.cfg, 1, 3.0))
 
-    def test_shipped_catalog_keeps_tier_one_filling_the_board(self):
-        """Ghi nhận hành vi với catalog thật: `board_size` 3 + sắp `(tier, id)` tăng dần.
+    def test_reputation_unlocks_higher_tiers(self):
+        """US6.1/AC#3: uy tín cao phải mở đơn hạng cao hơn trong bảng THẬT (`board_size` 3).
 
-        Ngày 1–5, uy tín nào cũng ra cùng ba thẻ hạng 1 đầu tiên — nghĩa là uy tín chưa đổi được bảng
-        với dữ liệu hiện tại (xem báo cáo bước 2, mục "cần quyết định").
+        Ngày 1 mọi uy tín vẫn ra `O1,O2,O3` chỉ vì catalog chưa có thẻ hạng 2/3 từ Ngày 1 — đó là hạn
+        chế dữ liệu, không phải hành vi cần ghim; từ Ngày 2 uy tín đổi được bảng.
         """
-        for day in range(1, 6):
-            for reputation in (0.0, 3.0, 3.5, 4.2, 5.0):
-                with self.subTest(day=day, reputation=reputation):
-                    self.assertEqual([c["id"] for c in build_board(self.cfg, day, reputation)],
-                                     ["O1", "O2", "O3"])
+        def board(day, reputation):
+            return [c["id"] for c in build_board(self.cfg, day, reputation)]
+
+        # Ngày 2, uy tín dưới ngưỡng hạng 2 (3.5): chỉ hạng 1.
+        low = build_board(self.cfg, 2, 3.0)
+        self.assertEqual([c["id"] for c in low], ["O1", "O2", "O3"])
+        self.assertEqual({c["tier"] for c in low}, {1})
+        # Ngày 2, uy tín 3.6: O5 (hạng 2) vào bảng, hạng cao đứng trước.
+        high = build_board(self.cfg, 2, 3.6)
+        self.assertIn("O5", [c["id"] for c in high])
+        self.assertEqual(high[0]["tier"], 2)
+        self.assertGreater(high[0]["tier"], low[0]["tier"])
+        # Ngày 4, uy tín 4.3: O8 (hạng 3, fresh_min > 0) vào bảng.
+        top = build_board(self.cfg, 4, 4.3)
+        self.assertIn("O8", [c["id"] for c in top])
+        self.assertEqual(top[0]["tier"], 3)
+        # Cùng Ngày 4 nhưng uy tín 4.0 (dưới ngưỡng 4.2): chưa có hạng 3.
+        self.assertNotIn("O8", board(4, 4.0))
+        # Ngày 1: chưa có thẻ hạng cao trong catalog nên mọi uy tín ra cùng bảng hạng 1.
+        for reputation in (0.0, 3.0, 4.2, 5.0):
+            with self.subTest(day=1, reputation=reputation):
+                self.assertEqual(board(1, reputation), ["O1", "O2", "O3"])
 
     def test_make_commitment_ledger_fields(self):
         card = next(c for c in self.cfg["catalog"] if c["id"] == "O2")

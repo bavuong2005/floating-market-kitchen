@@ -28,15 +28,18 @@ def tier_min_rep(config, tier) -> float:
 
 
 def build_board(config, day, reputation, shrink=0) -> list:
-    """Thẻ hợp lệ của Ngày, sắp theo `(tier, id)`, cắt còn `board_size − shrink` (US2.1).
+    """Thẻ hợp lệ của Ngày, sắp theo `(-tier, id)` (hạng cao trước), cắt còn `board_size − shrink` (US2.1).
 
-    Hợp lệ = `from_day ≤ day` VÀ uy tín đủ `tiers[tier-1].min_reputation`. Thuần hàm: trả thẻ mới
-    (dict chép), không sửa `config`, không RNG. Bảng có ít thẻ hợp lệ hơn `board_size` thì hiện ít
-    hơn, không lỗi (US2.6).
+    Hợp lệ = `from_day ≤ day` VÀ uy tín đủ `tiers[tier-1].min_reputation`. Sắp hạng CAO trước để uy
+    tín cao thật sự mở đơn tốt hơn (US6.1, AC#3); sắp tăng dần thì ba thẻ hạng 1 đầu catalog luôn chiếm
+    hết bảng và uy tín không đổi được gì (plan bước 2, sửa ở `0fb9e84`).
+
+    Thuần hàm: trả thẻ mới (dict chép), không sửa `config`, không RNG. Bảng có ít thẻ hợp lệ hơn
+    `board_size` thì hiện ít hơn, không lỗi (US2.6).
     """
     cards = [dict(card) for card in config["catalog"]
              if card["from_day"] <= day and reputation >= tier_min_rep(config, card["tier"])]
-    cards.sort(key=lambda card: (card["tier"], card["id"]))
+    cards.sort(key=lambda card: (-card["tier"], card["id"]))
     return cards[:max(0, config["board_size"] - shrink)]
 
 
