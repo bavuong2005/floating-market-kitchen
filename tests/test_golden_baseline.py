@@ -3,11 +3,16 @@
 Fixture sinh bằng `tools/gen_golden.py` từ `git archive f15bf94` (xem `tests/fixtures/golden/manifest.json`).
 Test tự gọi `subprocess.run` thay vì `helpers.run_headless` để xoá `CHONOI_CONTRACT` khỏi môi trường:
 biến đó đổi contract, và golden chỉ có nghĩa với `game.contract.json` thật.
+
+Golden v3 (`tests/fixtures/golden/v3/`) là lưới CHỐNG DRIFT của cho-noi-v3 (plan bước 2, 2.8): baseline
+là commit chứa code v3, không phải f15bf94, nên khi bước sau cố ý đổi hành vi v3 thì sinh lại bằng
+`python3 tools/gen_golden.py --v3 --commit <hash>` — không bao giờ nới test contract/v2.
 """
 
 import hashlib
 import json
 import os
+import re
 import subprocess
 import unittest
 
@@ -17,6 +22,7 @@ GOLDEN = os.path.join(ROOT, "tests", "fixtures", "golden")
 DAY_STOCK = os.path.join(GOLDEN, "day-stock.json")
 QUAN_STOCK = os.path.join(GOLDEN, "quan-stock.json")
 V2 = "cho-noi-v2"
+V3 = "cho-noi-v3"
 
 # (nhãn ruleset, mode, đối số headless không gồm --out). Seed/snapshot-every ghim tường minh.
 CASES = [
@@ -31,6 +37,15 @@ CASES = [
                     "--ruleset", V2, "--inventory", QUAN_STOCK]),
     ("v2", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
                    "--snapshot-every", "10", "--ruleset", V2, "--scenario", DAY_STOCK]),
+]
+
+V3_CASES = [
+    ("v3", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                      "--ruleset", V3]),
+    ("v3", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                    "--ruleset", V3, "--inventory", QUAN_STOCK]),
+    ("v3", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                   "--snapshot-every", "10", "--ruleset", V3, "--scenario", DAY_STOCK]),
 ]
 
 
@@ -72,6 +87,39 @@ class GoldenBaselineTests(unittest.TestCase):
             manifest = json.load(f)
         self.assertEqual(manifest["commit"], "f15bf94")
         self.assertEqual(len(manifest["cases"]), 6)
+        for case in manifest["cases"]:
+            with self.subTest(file=case["file"]):
+                with open(os.path.join(GOLDEN, case["file"]), "rb") as f:
+                    data = f.read()
+                self.assertEqual(case["sha256"], hashlib.sha256(data).hexdigest())
+                self.assertEqual(case["bytes"], len(data))
+
+
+class GoldenV3Tests(unittest.TestCase):
+    """Golden cho-noi-v3 (plan bước 2, 2.8): khoá hành vi v3 sau khi chốt, chống drift giữa các bước."""
+
+    def test_v3_cases_match_golden(self):
+        with Workdir() as w:
+            for ruleset, mode, args in V3_CASES:
+                with self.subTest(ruleset=ruleset, mode=mode):
+                    out = w.path(f"{ruleset}-{mode}.jsonl")
+                    proc = subprocess.run([*headless_cmd(), *args, "--out", out],
+                                          cwd=ROOT, env=_clean_env(), capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 0, f"{ruleset}/{mode}: {proc.stderr}")
+                    with open(out, "rb") as f:
+                        actual = f.read()
+                    with open(os.path.join(GOLDEN, "v3", f"{mode}.jsonl"), "rb") as f:
+                        expected = f.read()
+                    if actual != expected:
+                        self.fail(f"{ruleset}/{mode} lệch golden v3 — {_mismatch(actual, expected)}")
+
+    def test_v3_manifest_matches_files(self):
+        with open(os.path.join(GOLDEN, "v3", "manifest.json"), encoding="utf-8") as f:
+            manifest = json.load(f)
+        self.assertRegex(manifest["commit"], r"^[0-9a-f]{40}$")  # hash thật, không phải "HEAD"
+        self.assertEqual(len(manifest["cases"]), len(V3_CASES))
+        self.assertEqual(sorted(c["file"] for c in manifest["cases"]),
+                         sorted(f"v3/{mode}.jsonl" for _, mode, _ in V3_CASES))
         for case in manifest["cases"]:
             with self.subTest(file=case["file"]):
                 with open(os.path.join(GOLDEN, case["file"]), "rb") as f:

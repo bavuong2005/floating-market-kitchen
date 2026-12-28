@@ -1,12 +1,17 @@
-"""Sinh fixture golden cho `contract` và `cho-noi-v2` từ một commit nền.
+"""Sinh fixture golden cho `contract`, `cho-noi-v2` và `cho-noi-v3`.
 
 Golden là bằng chứng "contract/v2 không đổi một byte" (spec 005, US1). Fixture sinh từ
 `git archive <commit>` chứ KHÔNG từ working tree, nên baseline là bằng chứng chứ không phải giả định.
 
 Chạy từ thư mục gốc repo (chỉ dùng thư viện chuẩn):
-    python3 tools/gen_golden.py                  # baseline mặc định f15bf94
+    python3 tools/gen_golden.py                  # baseline mặc định f15bf94 (contract + v2)
     python3 tools/gen_golden.py --only day       # sinh lại riêng các ca mode day
     python3 tools/gen_golden.py --commit <hash>  # đổi baseline: commit riêng, message nêu rõ baseline mới
+    python3 tools/gen_golden.py --v3             # golden cho-noi-v3 từ commit chứa code v3 (mặc định HEAD)
+
+Golden v3 khoá hành vi v3 SAU KHI hành vi đó đã chốt (plan bước 2, R5): sinh nó từ commit có code v3
+(ghi hash đầy đủ vào `v3/manifest.json`, không ghi "HEAD") để tái lập được. Bước sau đổi hành vi v3 thì
+sinh lại với commit mới — đó là mục đích của nó, không phải "sửa test cho xanh".
 
 Không bao giờ sinh lại golden để "làm test xanh": sửa luật, không sửa test.
 """
@@ -27,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_COMMIT = "f15bf94"
 DEFAULT_OUT = "tests/fixtures/golden"
 V2 = "cho-noi-v2"
+V3 = "cho-noi-v3"
 
 # Fixture phụ: đủ cho ca tối (quan có kho -> có khách) và ca day trọn Ngày.
 DAY_STOCK = {"gather": {"hold": ["ca_loc", "ca_loc", "bong_sung", "bong_dien_dien"], "random_fish": False}}
@@ -45,6 +51,16 @@ CASES = [
                     "--ruleset", V2, "--inventory", "quan-stock.json"]),
     ("v2", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
                    "--snapshot-every", "10", "--ruleset", V2, "--scenario", "day-stock.json"]),
+]
+
+# Golden v3: cùng bộ ca như v2 để khoá hành vi v3 của cả ba mode (bước 2 mở sổ đơn ở mode day).
+V3_CASES = [
+    ("v3", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                      "--ruleset", V3]),
+    ("v3", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                    "--ruleset", V3, "--inventory", "quan-stock.json"]),
+    ("v3", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                   "--snapshot-every", "10", "--ruleset", V3, "--scenario", "day-stock.json"]),
 ]
 
 
@@ -90,38 +106,49 @@ def _run_case(baseline, out_dir, work, env, ruleset, mode, args):
             "args": list(args), "sha256": _sha256(target), "bytes": target.stat().st_size}
 
 
+def _head_commit() -> str:
+    """Hash đầy đủ của HEAD — golden v3 ghi hash thật, không ghi 'HEAD' (phải tái lập được)."""
+    proc = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(ROOT), check=True,
+                          capture_output=True, text=True)
+    return proc.stdout.strip()
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="gen_golden", description="Sinh fixture golden từ một commit nền.")
-    p.add_argument("--commit", default=DEFAULT_COMMIT)
+    p.add_argument("--commit", default=None,
+                   help=f"commit nền (mặc định {DEFAULT_COMMIT}; với --v3 là HEAD)")
     p.add_argument("--out", default=DEFAULT_OUT)
     p.add_argument("--only", choices=("gather", "quan", "day"))
+    p.add_argument("--v3", action="store_true", help="sinh golden cho-noi-v3 vào <out>/v3/manifest.json")
     a = p.parse_args(argv)
+    commit = a.commit or (_head_commit() if a.v3 else DEFAULT_COMMIT)
+    case_defs = V3_CASES if a.v3 else CASES
     out_dir = Path(a.out) if os.path.isabs(a.out) else ROOT / a.out
-    selected = [c for c in CASES if a.only is None or c[1] == a.only]
+    manifest_path = out_dir / ("v3/manifest.json" if a.v3 else "manifest.json")
+    selected = [c for c in case_defs if a.only is None or c[1] == a.only]
     # Không để CHONOI_CONTRACT lọt vào tiến trình con: nếu không, golden sinh bằng contract khác.
     env = {k: v for k, v in os.environ.items() if k != "CHONOI_CONTRACT"}
     work = Path(tempfile.mkdtemp(prefix="gen-golden-"))
     try:
-        baseline = _extract_baseline(a.commit, work)
+        baseline = _extract_baseline(commit, work)
         _write_json(out_dir / "day-stock.json", DAY_STOCK)
         _write_json(out_dir / "quan-stock.json", QUAN_STOCK)
         for name in ("day-stock.json", "quan-stock.json"):
             shutil.copyfile(out_dir / name, baseline / name)
         entries = [_run_case(baseline, out_dir, work, env, *case) for case in selected]
-        manifest_path = out_dir / "manifest.json"
         cases = entries
         if a.only and manifest_path.is_file():
             old = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if old.get("commit") == a.commit:
+            if old.get("commit") == commit:
                 cases = [c for c in old.get("cases", []) if c["mode"] != a.only] + entries
         cases.sort(key=lambda c: (c["ruleset"], c["mode"]))
-        manifest = {"commit": a.commit,
+        manifest = {"commit": commit,
                     "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                     "cases": cases}
         _write_json(manifest_path, manifest)
         for c in cases:
             print(f"{c['file']:<24} {c['bytes']:>9} byte  {c['sha256']}")
-        print(f"manifest: {manifest_path}  (commit {a.commit}, {len(cases)} ca)")
+        print(f"manifest: {manifest_path}  (commit {commit}, {len(cases)} ca)")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return 0
