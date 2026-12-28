@@ -15,6 +15,7 @@ Máy trạng thái pha: gather --gather_end--> quan --quan_end--> shop --shop_en
   kho dư bỏ sau Shop.
 - v3 (US2): đầu Ngày dựng bảng đơn THUẦN HÀM theo `(ngày, uy tín)` (`sim/commitments.py`); nhận đơn
   cộng cọc vào CẢ `money` và `earned`; đơn không nhận thành `declined` khi xuống sông, không phạt.
+  Id chọn tay rơi khỏi bảng vì uy tín runtime tụt -> `commitment_skipped`, KHÔNG ném lỗi giữa lượt.
 - Một `Streams` và một `IdAllocator` cho cả lượt chạy (GIẢ ĐỊNH, spec Clarifications).
 
 Gọi GatherSim/QuanSim CHỈ qua giao diện hiện có (tuning, scenario, streams, ids[, inventory]). Nếu sim con
@@ -208,9 +209,13 @@ class DaySim:
             picks = []
         board_ids = [card["id"] for card in self.board]
         for card_id in picks:
-            if card_id not in board_ids:  # bảng đổi theo uy tín -> nêu rõ Ngày và bảng thật
-                raise BadInput(f"day.commitments.accept: đơn {card_id} không có trên bảng Ngày {self.day} "
-                               f"({', '.join(board_ids) or 'bảng rỗng'})")
+            if card_id not in board_ids:
+                # Uy tín runtime tụt (khách bỏ đi) làm bảng đổi -> id chọn tay có thể rơi khỏi bảng.
+                # Không đoán trước được lúc validate, nên KHÔNG ném lỗi giữa lượt (tệp ra dở dang);
+                # bỏ qua id đó và phát sự kiện để người đọc log biết đơn đã mất.
+                self._emit(out, "commitment_skipped",
+                           {"day": self.day, "id": card_id, "reason": "not_on_board"})
+                continue
             for name, data in self.accept_commitment(card_id):
                 self._emit(out, name, data)
 

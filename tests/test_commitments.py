@@ -242,6 +242,22 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual([row[1]["id"] for row in rows if row[0] == "commitment_declined"], ["O2", "O3"])
         self.assertEqual((sim.money, sim.earned), (deposit, deposit))
 
+    def test_runtime_skips_accept_id_missing_from_board(self):
+        """Unit: id chọn tay rơi khỏi bảng vì uy tín tụt -> `commitment_skipped`, không ném BadInput."""
+        sim = self._sim({"gather": dict(FAST["gather"]), "quan": {"time_left_ticks": 1},
+                         "day": {"reputation": 3.6, "commitments": {"accept": {"2": ["O5"]}}}}, days=2)
+        self.assertEqual(sim.commitments, [])  # Ngày 1 không khai khóa -> không nhận
+        sim.step(InputState((0.0, 0.0), {}, {"interact"}))
+        sim.child.reputation = 3.0  # khách bỏ đi -> tụt dưới ngưỡng hạng 2
+        sim.step(InputState((0.0, 0.0), {}, set()))
+        rows = sim.step(InputState((0.0, 0.0), {}, {"shop_done"}))
+        self.assertEqual((sim.day, sim.phase), (2, "gather"))
+        self.assertNotIn("O5", [c["id"] for c in sim.board])
+        self.assertEqual([(row[0], row[1]) for row in rows if row[0] == "commitment_skipped"],
+                         [("commitment_skipped", {"day": 2, "id": "O5", "reason": "not_on_board"})])
+        self.assertEqual(sim.commitments, [])
+        self.assertEqual((sim.money, sim.earned), (0, 0))
+
     def test_no_flag_means_no_auto_accept(self):
         """R4: `auto_accept` chỉ có ở headless; tuning v3 (đường live) không tự nhận."""
         self.assertNotIn("auto_accept", self.cfg)
@@ -420,11 +436,40 @@ class HeadlessPolicyTests(unittest.TestCase):
                     self.assertIn(V3, err)
                     self.assertFalse(os.path.exists(out))
 
+    def test_runtime_reputation_drop_skips_accept_id_instead_of_failing(self):
+        """Uy tín RUNTIME tụt (khách bỏ đi) làm id chọn tay rơi khỏi bảng: bỏ qua + `commitment_skipped`.
+
+        Ca thật: `accept {"4": ["O8"]}` + uy tín 4.3 + `--days 4 --ticks 120000`. Uy tín tụt
+        4.3 → 4.2 → 4.1 → 4.0, O8 (hạng 3, ngưỡng 4.2) rơi khỏi bảng Ngày 4. Trước đây lượt chạy chết
+        giữa đường (exit 2, tệp ra dở dang); giờ phải exit 0, đủ 4 Ngày, và có `commitment_skipped`.
+        """
+        late = next(c for c in self.cfg["catalog"] if c["from_day"] > 1 and c["tier"] > 1)
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {
+                "reputation": self.cfg["tiers"][late["tier"] - 1]["min_reputation"],
+                "commitments": {"accept": {str(late["from_day"]): [late["id"]]}}}})
+            rc, err, out = _run(w, "drop", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                            "--days", str(late["from_day"]), "--ticks", "120000",
+                                            "--scenario", sc])
+            self.assertEqual(rc, 0, err)
+            rows = read_jsonl(out)
+        skipped = [(e["day"], e["data"]["id"], e["data"]["reason"]) for e in events(rows, "commitment_skipped")]
+        self.assertEqual(skipped, [(late["from_day"], late["id"], "not_on_board")])
+        self.assertNotIn(late["id"], [e["data"]["id"] for e in events(rows, "commitment_accepted")])
+        # Uy tín thật sự tụt qua các Ngày — đây là nguyên nhân, không phải validate tĩnh.
+        per_day = [(s["day"], s["reputation"]) for s in snapshots(rows)
+                   if s["phase"] == "gather" and s["phase_tick"] == 0]
+        self.assertEqual([d for d, _ in per_day], list(range(1, late["from_day"] + 1)))
+        self.assertLess(per_day[-1][1], self.cfg["tiers"][late["tier"] - 1]["min_reputation"])
+        end = rows[-1]
+        self.assertEqual((end["reason"], end["days_completed"]), ("days_complete", late["from_day"]))
+
     def test_multi_day_accept_by_day_and_high_reputation(self):
         """MAJOR-1 repro: `--days 3`, uy tín 4.3, accept theo Ngày -> exit 0, đủ 3 Ngày, không vỡ giữa lượt.
 
         Ngày 1 chỉ có thẻ hạng 1 trong catalog nên nhận O1; Ngày 2 uy tín 4.3 mở hạng 2 nên nhận O5;
-        Ngày 3 không khai khóa -> rơi xuống chính sách `auto_accept` của headless.
+        Ngày 3 không khai khóa -> rơi xuống chính sách `auto_accept` của headless. Không id nào bị bỏ
+        qua (không có `commitment_skipped`).
         """
         with Workdir() as w:
             sc = write_json(w.path("sc.json"), fast_scenario(
@@ -439,6 +484,7 @@ class HeadlessPolicyTests(unittest.TestCase):
         accepted = [(e["day"], e["data"]["id"]) for e in events(rows, "commitment_accepted")]
         self.assertEqual(accepted[:2], [(1, "O1"), (2, "O5")])
         self.assertEqual(len([a for a in accepted if a[0] == 3]), self.cfg["max_commitments"])
+        self.assertEqual(events(rows, "commitment_skipped"), [])
         end = rows[-1]
         self.assertEqual((end["reason"], end["days_completed"]), ("days_complete", 3))
 
