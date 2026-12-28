@@ -1,0 +1,12 @@
+{
+  "river": {
+    "bytes": 407272,
+    "opus": true,
+    "vp8": true
+  },
+  "quan": {
+    "bytes": 3583235,
+    "opus": true,
+    "vp8": true
+  }
+}

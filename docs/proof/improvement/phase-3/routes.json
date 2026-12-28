@@ -1,0 +1,292 @@
+[
+  {
+    "seed": 1,
+    "route": "shore",
+    "first_item_s": 10.3,
+    "oxygen_min_s": 16.916666666666668,
+    "menu": [
+      "goi_bong_sung",
+      "ca_loc_nuong_trui"
+    ],
+    "result": {
+      "1": {
+        "served": 4,
+        "left": 0,
+        "money": 170,
+        "tip": 40,
+        "bonus": 0,
+        "stock_in": [
+          {
+            "id": "I1",
+            "kind": "bong_sung",
+            "fresh": 92.9
+          },
+          {
+            "id": "I2",
+            "kind": "bong_sung",
+            "fresh": 92.9
+          },
+          {
+            "id": "I3",
+            "kind": "ca_loc",
+            "fresh": 94.2
+          },
+          {
+            "id": "I4",
+            "kind": "ca_loc",
+            "fresh": 95.7
+          }
+        ],
+        "dishes": {
+          "goi_bong_sung": 1,
+          "ca_loc_nuong_trui": 2,
+          "chao_trang": 1
+        },
+        "reputation": 3.8000000000000007,
+        "rep_delta": 0.8
+      }
+    },
+    "telemetry": {
+      "caught": 2,
+      "missed": 0,
+      "hits": 0,
+      "released": 0,
+      "purchases": [],
+      "menus": [
+        {
+          "day": 1,
+          "dishes": [
+            "goi_bong_sung",
+            "ca_loc_nuong_trui"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "seed": 1,
+    "route": "deep",
+    "first_item_s": 0.1,
+    "oxygen_min_s": 12.2,
+    "menu": [
+      "ca_loc_nuong_trui"
+    ],
+    "result": {
+      "1": {
+        "served": 3,
+        "left": 0,
+        "money": 130,
+        "tip": 32,
+        "bonus": 0,
+        "stock_in": [
+          {
+            "id": "I1",
+            "kind": "ca_loc",
+            "fresh": 94.65
+          },
+          {
+            "id": "I2",
+            "kind": "ca_loc",
+            "fresh": 96.15
+          }
+        ],
+        "dishes": {
+          "ca_loc_nuong_trui": 2,
+          "chao_trang": 1
+        },
+        "reputation": 3.6000000000000005,
+        "rep_delta": 0.6
+      }
+    },
+    "telemetry": {
+      "caught": 2,
+      "missed": 0,
+      "hits": 0,
+      "released": 0,
+      "purchases": [],
+      "menus": [
+        {
+          "day": 1,
+          "dishes": [
+            "ca_loc_nuong_trui"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "seed": 7,
+    "route": "shore",
+    "first_item_s": 10.3,
+    "oxygen_min_s": 8.133333333333333,
+    "menu": [
+      "goi_bong_sung",
+      "ca_loc_nuong_trui"
+    ],
+    "result": {
+      "1": {
+        "served": 4,
+        "left": 0,
+        "money": 170,
+        "tip": 40,
+        "bonus": 0,
+        "stock_in": [
+          {
+            "id": "I1",
+            "kind": "bong_sung",
+            "fresh": 88.45
+          },
+          {
+            "id": "I2",
+            "kind": "bong_sung",
+            "fresh": 88.45
+          },
+          {
+            "id": "I3",
+            "kind": "ca_loc",
+            "fresh": 91.25
+          },
+          {
+            "id": "I4",
+            "kind": "ca_loc",
+            "fresh": 96.45
+          }
+        ],
+        "dishes": {
+          "goi_bong_sung": 1,
+          "ca_loc_nuong_trui": 2,
+          "chao_trang": 1
+        },
+        "reputation": 3.8000000000000007,
+        "rep_delta": 0.8
+      }
+    },
+    "telemetry": {
+      "caught": 2,
+      "missed": 0,
+      "hits": 0,
+      "released": 0,
+      "purchases": [],
+      "menus": [
+        {
+          "day": 1,
+          "dishes": [
+            "goi_bong_sung",
+            "ca_loc_nuong_trui"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "seed": 7,
+    "route": "deep",
+    "first_item_s": 4.2,
+    "oxygen_min_s": 14.2,
+    "menu": [
+      "ca_loc_nuong_trui"
+    ],
+    "result": {
+      "1": {
+        "served": 3,
+        "left": 0,
+        "money": 130,
+        "tip": 32,
+        "bonus": 0,
+        "stock_in": [
+          {
+            "id": "I1",
+            "kind": "ca_loc",
+            "fresh": 85.3
+          },
+          {
+            "id": "I2",
+            "kind": "ca_loc",
+            "fresh": 96.4
+          }
+        ],
+        "dishes": {
+          "ca_loc_nuong_trui": 2,
+          "chao_trang": 1
+        },
+        "reputation": 3.6000000000000005,
+        "rep_delta": 0.6
+      }
+    },
+    "telemetry": {
+      "caught": 2,
+      "missed": 0,
+      "hits": 1,
+      "released": 0,
+      "purchases": [],
+      "menus": [
+        {
+          "day": 1,
+          "dishes": [
+            "ca_loc_nuong_trui"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "seed": 19,
+    "route": "shore",
+    "first_item_s": 10.3,
+    "oxygen_min_s": 13.216666666666667,
+    "menu": [],
+    "result": {
+      "1": {
+        "served": 1,
+        "left": 0,
+        "money": 10,
+        "tip": 2,
+        "bonus": 0,
+        "stock_in": [],
+        "dishes": {
+          "chao_trang": 1
+        },
+        "reputation": 3.2,
+        "rep_delta": 0.2
+      }
+    },
+    "telemetry": {
+      "caught": 5,
+      "missed": 0,
+      "hits": 3,
+      "released": 0,
+      "purchases": [],
+      "menus": []
+    }
+  },
+  {
+    "seed": 19,
+    "route": "deep",
+    "first_item_s": 0.1,
+    "oxygen_min_s": 13.8,
+    "menu": [],
+    "result": {
+      "1": {
+        "served": 1,
+        "left": 0,
+        "money": 10,
+        "tip": 2,
+        "bonus": 0,
+        "stock_in": [],
+        "dishes": {
+          "chao_trang": 1
+        },
+        "reputation": 3.2,
+        "rep_delta": 0.2
+      }
+    },
+    "telemetry": {
+      "caught": 3,
+      "missed": 0,
+      "hits": 3,
+      "released": 0,
+      "purchases": [],
+      "menus": []
+    }
+  }
+]

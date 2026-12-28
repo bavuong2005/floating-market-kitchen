@@ -1,0 +1,55 @@
+{
+  "particles": {
+    "limit": 96,
+    "catch_count": 8,
+    "catch_life": 12
+  },
+  "shake": {
+    "catch": 1,
+    "damage": 3,
+    "catch_ms": 65,
+    "damage_ms": 110
+  },
+  "service_pose_ms": 220,
+  "bell": {
+    "b1_hz": 659,
+    "b2_hz": 830.3,
+    "spacing_ms": 70
+  },
+  "palette": {
+    "water": "#183744",
+    "surface": "#398A82",
+    "wood": "#563A32",
+    "light": "#F1B956",
+    "text": "#FFF2D2"
+  },
+  "layout": {
+    "margin": 12,
+    "gap": 8,
+    "grid": 4
+  },
+  "pose_ms": {
+    "catch": 40,
+    "miss": 90,
+    "damage": 55
+  },
+  "floaters": {
+    "life": 27,
+    "velocity": -0.444
+  },
+  "camera3d": {
+    "river_fov": 40,
+    "river_z": 22,
+    "river_zoom_min": 16,
+    "river_zoom_max": 28,
+    "quan_fov": 38,
+    "quan_zoom_min": 0.78,
+    "quan_zoom_max": 1.25,
+    "quan_peek_yaw_deg": 28,
+    "quan_peek_pitch_min_deg": 30,
+    "quan_peek_pitch_max_deg": 58
+  },
+  "quality3d": {
+    "default": "high"
+  }
+}

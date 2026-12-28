@@ -1,0 +1,294 @@
+import { dressCharacter } from "./character-details.js";
+import { dressRiverCreature } from "./river-creatures.js";
+import { dressDiningProp } from "./quan-art.js";
+import * as THREE from "../vendor/three.module.min.js";
+import { GLTFLoader } from "../vendor/GLTFLoader.js";
+import { PROCEDURAL_BUILDERS, PALETTE } from "./procedural-models.js";
+import { enhanceGlbMaterials } from "./painted-textures.js";
+
+/**
+ * Hệ thống nạp mô hình 3D chuyên nghiệp (Hướng 1 — Commercial GLB Pipeline):
+ * - Nạp toàn bộ mô hình .glb từ assets3d/manifest.json qua GLTFLoader.
+ * - Hỗ trợ song song cả model điêu khắc nội bộ lẫn model xuất từ Tripo3D / Meshy / Hunyuan3D / Blender / Mixamo:
+ *   + Clone chuẩn SkinnedMesh + Bone skeleton (cloneWithSkeleton) không vỡ khung xương!
+ *   + Tự động giữ nguyên texture PBR nhúng của họa sĩ (Albedo/Normal/Roughness/AO).
+ *   + Tự động gắn THREE.AnimationMixer cho mọi clip nhúng (idle/walk/swim/sit/eat/bite...) với cross-fade mượt.
+ *   + Rơi êm về animation thủ tục nếu model tĩnh hoặc chưa có clip tương ứng.
+ */
+
+function cloneWithSkeleton(source) {
+  const sourceLookup = new Map();
+  const cloneLookup = new Map();
+  const clone = source.clone(true);
+
+  const parallelTraverse = (a, b) => {
+    sourceLookup.set(b, a);
+    cloneLookup.set(a, b);
+    const ac = a.children;
+    const bc = b.children;
+    for (let i = 0; i < ac.length && i < bc.length; i++) {
+      parallelTraverse(ac[i], bc[i]);
+    }
+  };
+  parallelTraverse(source, clone);
+
+  clone.traverse((node) => {
+    if (!node.isSkinnedMesh) return;
+    const srcMesh = sourceLookup.get(node);
+    if (!srcMesh || !srcMesh.skeleton) return;
+    const clonedBones = srcMesh.skeleton.bones.map((bone) => cloneLookup.get(bone) || bone);
+    node.bind(new THREE.Skeleton(clonedBones, srcMesh.skeleton.boneInverses), srcMesh.bindMatrix.clone());
+  });
+
+  return clone;
+}
+
+function createAnimController(root, clips) {
+  if (!clips || !clips.length) return null;
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = clips.map((clip) => ({
+    name: (clip.name || "").toLowerCase(),
+    clip,
+    action: mixer.clipAction(clip),
+  }));
+  let current = null;
+
+  function findAction(keywords) {
+    for (const kw of keywords) {
+      const hit = actions.find((a) => a.name.includes(kw));
+      if (hit) return hit;
+    }
+    return actions[0];
+  }
+
+  return {
+    mixer,
+    clips,
+    hasClips: true,
+    setState(stateName) {
+      const map = {
+        idle: ["idle", "stand", "breath", "wait"],
+        walk: ["walk", "run", "move", "stride"],
+        swim: ["swim", "dive", "float", "glide", "walk"],
+        sit: ["sit", "idle"],
+        eat: ["eat", "chew", "sit", "idle"],
+        chase: ["attack", "bite", "run", "swim"],
+      };
+      const target = findAction(map[stateName] || [stateName, "idle"]);
+      if (!target || target === current) return;
+      target.action.reset().fadeIn(0.18).play();
+      if (current) current.action.fadeOut(0.18);
+      current = target;
+    },
+    update(dt, stateName) {
+      if (stateName) this.setState(stateName);
+      mixer.update(dt);
+    },
+  };
+}
+
+function bindRigParts(assetId, root, clips) {
+  const byName = {};
+  let faceMesh = null;
+  let hasSkinnedMesh = false;
+  root.traverse((obj) => {
+    if (obj.name) byName[obj.name] = obj;
+    if (obj.isSkinnedMesh) {
+      hasSkinnedMesh = true;
+      obj.frustumCulled = false;
+    }
+    if (obj.isMesh && obj.material?.name?.endsWith("_face")) {
+      faceMesh = obj;
+    }
+  });
+
+  const parts = {
+    hips: byName.Hips || null,
+    bodyPivot: byName.Body || null,
+    head: byName.Head || null,
+    leftArm: byName.ArmL || null,
+    rightArm: byName.ArmR || null,
+    forearmL: byName.ForearmL || null,
+    forearmR: byName.ForearmR || null,
+    leftLeg: byName.LegL || null,
+    rightLeg: byName.LegR || null,
+    handAnchor: byName.HandAnchor || null,
+    basket: byName.Basket || null,
+    oxyTank: byName.OxyTank || null,
+    tailPivot: byName.Tail || null,
+    jawPivot: byName.Jaw || null,
+    alertMark: byName.AlertMark || null,
+    bloomGroup: byName.Bloom || null,
+    ember: byName.Ember || null,
+    potGroup: byName.Pot || null,
+    lid: byName.Lid || null,
+    flames: byName.Flames || null,
+    dishAnchor: byName.DishAnchor || null,
+    upgradeSeat: byName.UpgradeSeat || null,
+    dirtyGroup: byName.DirtyDishes || null,
+    seatAnchor: byName.SeatAnchor || null,
+    faceMesh,
+    hasSkinnedMesh,
+  };
+
+  if (byName.SlotAnchor0 || byName.SlotAnchor1) {
+    parts.slotAnchors = [byName.SlotAnchor0, byName.SlotAnchor1].filter(Boolean);
+  }
+  if (parts.alertMark) parts.alertMark.visible = false;
+  if (parts.oxyTank) parts.oxyTank.visible = false;
+  if (parts.ember) parts.ember.visible = false;
+  if (parts.flames) parts.flames.visible = false;
+  if (parts.upgradeSeat) parts.upgradeSeat.visible = false;
+  if (parts.dirtyGroup) parts.dirtyGroup.visible = false;
+
+  // Nếu là model ngoại lai (Tripo/Meshy/Blender) chưa đặt HandAnchor -> tự tạo điểm gắn đĩa/món ăn ở ngực trước
+  if (!parts.handAnchor && (assetId === "ut_vy_quan" || assetId === "ut_vy_river")) {
+    const anchor = new THREE.Group();
+    anchor.position.set(0, 0.69, 0.43);
+    root.add(anchor);
+    parts.handAnchor = anchor;
+  }
+
+  // Bếp cần thêm vòng sáng readyHalo riêng mỗi thực thể để báo món chín / lật cá độc lập
+  if (assetId === "stove_basic" || assetId === "stove_upgraded") {
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.58, 0.048, 8, 22),
+      new THREE.MeshBasicMaterial({ color: PALETTE.lampGold, transparent: true, opacity: 0.92 })
+    );
+    halo.position.set(0, 1.42, 0);
+    halo.rotation.x = Math.PI / 2;
+    halo.visible = false;
+    root.add(halo);
+    parts.readyHalo = halo;
+  }
+
+  root.userData.parts = parts;
+  root.userData.anim = createAnimController(root, clips);
+  return root;
+}
+
+export class AssetRegistry {
+  constructor() {
+    this.loader = new GLTFLoader();
+    this.glbTemplates = new Map();
+    this.glbClips = new Map();
+    this.manifest = { version: 3, models: {} };
+    this.listeners = new Set();
+    this.ready = false;
+    this.readyPromise = this._loadManifest();
+  }
+
+  onUpdate(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  _notify(assetId) {
+    this.listeners.forEach((fn) => {
+      try { fn(assetId); } catch (_) { /* ignore */ }
+    });
+  }
+
+  async _loadManifest() {
+    try {
+      const response = await fetch("assets3d/manifest.json", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!data || typeof data.models !== "object") return;
+      this.manifest = data;
+      const entries = Object.entries(data.models).filter(([, spec]) => spec && typeof spec.file === "string" && spec.file.trim());
+      // Publish the batch once. A per-file notification re-created the entire
+      // market and baked thumbnails again before the next model had arrived.
+      await Promise.allSettled(entries.map(([id, spec]) => this._loadGlb(id, spec)));
+    } catch (_) {
+      // Fallback êm về Procedural
+    } finally {
+      this.ready = true;
+      this._notify("*");
+    }
+  }
+
+  _loadGlb(assetId, spec) {
+    return new Promise((resolve) => {
+      const url = "assets3d/" + spec.file.replace(/^\/+/, "");
+      this.loader.load(
+        url,
+        (gltf) => {
+          const wrapper = new THREE.Group();
+          const model = gltf.scene;
+          let hasEmbeddedTex = false;
+          model.traverse((node) => {
+            if (node.isMesh) {
+              node.castShadow = true;
+              node.receiveShadow = true;
+              if (node.isSkinnedMesh) node.frustumCulled = false;
+              if (node.material?.map) hasEmbeddedTex = true;
+            }
+          });
+          const isExternal = !!spec.external || hasEmbeddedTex;
+          enhanceGlbMaterials(model, { isExternal, assetId });
+
+          model.updateMatrixWorld(true);
+          if (!spec.preservePivot || isExternal) {
+            const box = new THREE.Box3().setFromObject(model);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            const maxAxis = Math.max(size.y, size.x, size.z, 0.001);
+            const scale = spec.targetHeight ? spec.targetHeight / Math.max(size.y, 0.001) : 1 / maxAxis;
+            model.scale.setScalar(scale);
+            const yOffset = typeof spec.yOffset === "number" ? spec.yOffset : 0;
+            model.position.set(-center.x * scale, -box.min.y * scale + yOffset, -center.z * scale);
+          } else if (spec.targetHeight) {
+            const box = new THREE.Box3().setFromObject(model);
+            const h = box.max.y - box.min.y;
+            if (h > 0.05) {
+              const s = spec.targetHeight / h;
+              model.scale.setScalar(s);
+            }
+          }
+          if (typeof spec.rotationY === "number") model.rotation.y += spec.rotationY;
+          dressCharacter(model, assetId);
+          if (!isExternal) {
+            dressRiverCreature(model, assetId);
+            dressDiningProp(model, assetId);
+          }
+          wrapper.add(model);
+          wrapper.userData.isGlb = true;
+          wrapper.userData.isExternal = isExternal;
+          this.glbTemplates.set(assetId, wrapper);
+          this.glbClips.set(assetId, gltf.animations || []);
+          resolve();
+        },
+        undefined,
+        () => resolve()
+      );
+    });
+  }
+
+  hasGlb(assetId) {
+    return this.glbTemplates.has(assetId);
+  }
+
+  create(assetId) {
+    if (this.glbTemplates.has(assetId)) {
+      const tpl = this.glbTemplates.get(assetId);
+      const clone = cloneWithSkeleton(tpl);
+      clone.userData.isGlb = true;
+      clone.userData.isExternal = !!tpl.userData.isExternal;
+      return bindRigParts(assetId, clone, this.glbClips.get(assetId));
+    }
+    const builder = PROCEDURAL_BUILDERS[assetId];
+    if (builder) return builder();
+    const fallback = new THREE.Group();
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.6, 0.6),
+      new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.8 })
+    );
+    mesh.position.y = 0.3;
+    fallback.add(mesh);
+    fallback.userData.parts = {};
+    return fallback;
+  }
+}

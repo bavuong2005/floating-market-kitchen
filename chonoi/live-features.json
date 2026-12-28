@@ -1,0 +1,43 @@
+{
+  "ruleset_version": "cho-noi-v2",
+  "vision": {
+    "menu_slots": 3,
+    "fish": {
+      "kind": "ca_loc", "notice_radius": 4, "warning_ticks": 40,
+      "dash_ticks": 48, "rest_ticks": 150, "calm_speed": 0.55, "dash_speed": 4.2
+    },
+    "regions": [
+      {"id": "shore", "name": "Bụi súng ven bến", "x": 15, "depth": 7, "color": "#50796a"},
+      {"id": "reed", "name": "Lạch lau", "x": 47, "depth": 16, "color": "#416d64"},
+      {"id": "deep", "name": "Gốc cây chìm", "x": 78, "depth": 24, "color": "#335462"}
+    ],
+    "upgrades": {
+      "basket": [{"level": 1, "price": 120, "hold_capacity": 16, "desc": "Giỏ 16 ô từ ngày sau"}],
+      "cooler": [{"level": 1, "price": 160, "desc": "Giữ lạnh 4 nguyên liệu, hao tươi giảm một nửa"}],
+      "stove": [{"level": 1, "price": 180, "desc": "Bếp B1 nấu nhanh hơn 20% từ ngày sau"}]
+    },
+    "cooler": {"slots": 4, "decay_ratio": 0.5},
+    "stove": {"id": "B1", "time_ratio": 0.8},
+    "fire": {"dish": "ca_loc_nuong_trui", "fraction": 0.5, "window_ticks": 120, "bonus": 6},
+    "quality": {"warm_ticks": 720, "cold_tip_ratio": 0.5},
+    "guests": [
+      {"id": "bay", "name": "Chú Bảy", "sprite": "guest_man", "dish": "ca_loc_nuong_trui", "from_day": 2, "patience_bonus_s": 10},
+      {"id": "sau", "name": "Dì Sáu", "sprite": "guest_woman", "dish": "goi_bong_sung", "from_day": 3, "patience_bonus_s": 15}
+    ],
+    "dialogue": "vision-story.json"
+  },
+  "fish_per_catch": 1,
+  "counter": {"pos": [4, 5], "radius": 1.25, "slots": 2},
+  "seat_upgrade": {"table_id": "T1", "patience_bonus_s": 10},
+  "practice_stock": {"ca_loc": 2, "bong_sung": 4, "bong_dien_dien": 2},
+  "special_order": {
+    "first_day": 2,
+    "bonus_ratio": 0.25,
+    "dishes": {
+      "2": "ca_loc_nuong_trui",
+      "3": "ca_keo_nuong",
+      "4": "lau_mam",
+      "5": "lau_ca_linh_dien_dien"
+    }
+  }
+}

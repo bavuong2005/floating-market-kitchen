@@ -1,0 +1,159 @@
+{
+  "version": 2,
+  "notes": "30 mô hình 3D điêu khắc chuẩn glTF 2.0 (.glb) sinh bởi tools/generate_3d_assets.py. Có thể thay từng file .glb bất kỳ.",
+  "models": {
+    "ut_vy_quan": {
+      "file": "ut_vy_hunyuan.glb",
+      "external": true,
+      "preservePivot": false,
+      "targetHeight": 1.5
+    },
+    "ut_vy_river": {
+      "file": "ut_vy_hunyuan.glb",
+      "external": true,
+      "preservePivot": false,
+      "targetHeight": 1.5,
+      "yOffset": -0.78
+    },
+    "ba_tu": {
+      "file": "ba_tu.glb",
+      "preservePivot": true,
+      "targetHeight": 1.46
+    },
+    "guest_man": {
+      "file": "guest_man.glb",
+      "preservePivot": true,
+      "targetHeight": 1.48
+    },
+    "guest_woman": {
+      "file": "guest_woman.glb",
+      "preservePivot": true,
+      "targetHeight": 1.46
+    },
+    "guest_elder": {
+      "file": "guest_elder.glb",
+      "preservePivot": true,
+      "targetHeight": 1.44
+    },
+    "ca_linh": {
+      "file": "ca_linh.glb",
+      "preservePivot": true
+    },
+    "ca_loc": {
+      "file": "ca_loc.glb",
+      "preservePivot": true
+    },
+    "ca_keo": {
+      "file": "ca_keo.glb",
+      "preservePivot": true
+    },
+    "ca_sau": {
+      "file": "ca_sau.glb",
+      "preservePivot": true
+    },
+    "bong_dien_dien": {
+      "file": "bong_dien_dien.glb",
+      "preservePivot": true
+    },
+    "bong_sung": {
+      "file": "bong_sung.glb",
+      "preservePivot": true
+    },
+    "keo_neo": {
+      "file": "keo_neo.glb",
+      "preservePivot": true
+    },
+    "palm_tree": {
+      "file": "palm_tree.glb",
+      "preservePivot": true
+    },
+    "river_hut_thatch": {
+      "file": "river_hut_thatch.glb",
+      "preservePivot": true
+    },
+    "river_hut_striped": {
+      "file": "river_hut_striped.glb",
+      "preservePivot": true
+    },
+    "river_hut_coral": {
+      "file": "river_hut_coral.glb",
+      "preservePivot": true
+    },
+    "cloud_puff": {
+      "file": "cloud_puff.glb",
+      "preservePivot": true
+    },
+    "shore_bush": {
+      "file": "shore_bush.glb",
+      "preservePivot": true
+    },
+    "dock": {
+      "file": "dock.glb",
+      "preservePivot": true
+    },
+    "boat": {
+      "file": "boat.glb",
+      "preservePivot": true
+    },
+    "boat_delivery": {
+      "file": "boat_delivery.glb",
+      "preservePivot": true
+    },
+    "stove_basic": {
+      "file": "stove_basic.glb",
+      "preservePivot": true
+    },
+    "stove_upgraded": {
+      "file": "stove_upgraded.glb",
+      "preservePivot": true
+    },
+    "counter": {
+      "file": "counter.glb",
+      "preservePivot": true
+    },
+    "table": {
+      "file": "table.glb",
+      "preservePivot": true
+    },
+    "cooler_box": {
+      "file": "cooler_box.glb",
+      "preservePivot": true
+    },
+    "lotus_vase": {
+      "file": "lotus_vase.glb",
+      "preservePivot": true
+    },
+    "flower_pot": {
+      "file": "flower_pot.glb",
+      "preservePivot": true
+    },
+    "ca_loc_nuong_trui": {
+      "file": "ca_loc_nuong_trui.glb",
+      "preservePivot": true
+    },
+    "goi_bong_sung": {
+      "file": "goi_bong_sung.glb",
+      "preservePivot": true
+    },
+    "lau_ca_linh_dien_dien": {
+      "file": "lau_ca_linh_dien_dien.glb",
+      "preservePivot": true
+    },
+    "canh_chua_ca_loc": {
+      "file": "canh_chua_ca_loc.glb",
+      "preservePivot": true
+    },
+    "ca_keo_nuong": {
+      "file": "ca_keo_nuong.glb",
+      "preservePivot": true
+    },
+    "lau_mam": {
+      "file": "lau_mam.glb",
+      "preservePivot": true
+    },
+    "chao_trang": {
+      "file": "chao_trang.glb",
+      "preservePivot": true
+    }
+  }
+}

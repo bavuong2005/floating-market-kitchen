@@ -1,0 +1,1 @@
+{"hold":[{"id":"I1","kind":"ca_loc","fresh":96.375}],"events":[{"type":"event","tick":187,"phase":"gather","name":"fish_caught","data":{"fish_id":"F1","kind":"ca_loc","yield":1}}]}

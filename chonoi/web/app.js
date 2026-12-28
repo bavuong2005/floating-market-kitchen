@@ -1,0 +1,1341 @@
+import { createWorld3D } from "./render3d/index.js";
+import {
+  createHudRenderer,
+  KIND_NAME,
+  dn,
+  asItemList,
+  isUsableItem,
+} from "./hud.js";
+
+/**
+ * Quán Ăn Chợ Nổi — Full-3D Client Controller (app.js)
+ * Kết nối Python Live Server (/state, /input, /cook, /menu, ...) với Three.js 3D Engine,
+ * HUD hiện đại đồng bộ 3D và hệ thống âm thanh mộc mạc miền Tây (Web Audio offline).
+ */
+
+const worldCanvas = document.getElementById("world3d");
+const hudCanvas = document.getElementById("hud2d");
+const webglFallback = document.getElementById("webgl-fallback");
+const ctx = hudCanvas.getContext("2d");
+
+const params = new URLSearchParams(location.search);
+const DEMO = params.get("demo");
+const clientId = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+const nativeFetch = window.fetch.bind(window);
+window.fetch = function (url, options = {}) {
+  if (typeof url === "string" && url.startsWith("/") && options.method === "POST") {
+    const actionId = crypto.randomUUID ? crypto.randomUUID() : (Date.now() + "-" + Math.random());
+    options = {
+      ...options,
+      headers: {
+        "X-Chonoi-Action": actionId,
+        ...options.headers,
+        "X-Chonoi-Client": clientId,
+      },
+    };
+  }
+  return nativeFetch(url, options);
+};
+
+// --- Dữ liệu Demo cho nút Xem nhanh ---
+const DEMO_DATA = {
+  day: 1,
+  day_plan: {
+    dishes: [{ id: "ca_loc_nuong_trui", count: 3 }, { id: "goi_bong_sung", count: 3 }],
+    need: { ca_loc: 3, bong_sung: 6 },
+  },
+  inventory_in: { ca_loc: 3, bong_sung: 6, ca_linh: 0 },
+  cookable: ["ca_loc_nuong_trui", "goi_bong_sung"],
+  day_result: { served: 5, left: 1, money: 420, tip: 40, bonus: 15, rep_delta: 0.2, reputation: 3.2 },
+  shop: { money: 420 },
+  summary: { money: 1800, score: 2100, reputation: 4.2, top_dish: "lau_ca_linh_dien_dien", days: 5 },
+  fresh_snap: {
+    mode: "gather", day: 1, tick: 120, time_left_ticks: 9000, hold_capacity: 12,
+    player: { pos: [20, 4], oxygen_ticks: 1200, oxygen_max_ticks: 1800, hp: 3, hp_max: 3, at_surface: false, catch_cd_ticks: 0 },
+    hold: [
+      { id: "I1", kind: "ca_linh", fresh: 92.4 },
+      { id: "I2", kind: "ca_loc", fresh: 55.0 },
+      { id: "I3", kind: "bong_sung", fresh: 28.1 },
+      { id: "I4", kind: "ca_keo", fresh: 12.0 },
+    ],
+    nodes: [
+      { id: "N1", pos: [15, 0], kind: "bong_sung", ready: true },
+      { id: "N2", pos: [35, 0], kind: "bong_dien_dien", ready: false, regrow_ticks: 180 },
+      { id: "N3", pos: [60, 0], kind: "keo_neo", ready: true },
+    ],
+    fish: [
+      { id: "F1", pos: [18, 5], kind: "ca_linh", heading_deg: 30 },
+      { id: "F2", pos: [25, 12], kind: "ca_loc", heading_deg: 180, alert_state: "warning" },
+      { id: "F3", pos: [40, 20], kind: "ca_keo", heading_deg: 90 },
+    ],
+    monsters: [{ id: "M1", pos: [28, 15], warn_radius: 10, state: "patrol" }],
+    events: [
+      { day: 1, tick: 90, name: "spoiled", data: { item_id: "I3", kind: "bong_sung", location: "hold" } },
+      { day: 1, tick: 100, name: "fish_caught", data: { fish_id: "F2", kind: "ca_loc" } },
+    ],
+    day_plan: { need: { ca_loc: 3, bong_sung: 6, ca_linh: 3 } },
+    meta: { bounds: { x: [0, 100], d: [0, 30] }, dock_pos: [2, 0], dock_radius: 3, catch_radius: 2.5, duration_s: 180 },
+  },
+  fresh_quan: {
+    mode: "quan", day: 5, tick: 200, time_left_ticks: 4200, money: 460, shift_earned: 180, reputation: 4.2,
+    player: { pos: [7, 5] }, hand: "ca_loc_nuong_trui",
+    active_upgrades: { cooler: 1, stove: 1, seat: 1 },
+    stock: [
+      { id: "I10", kind: "ca_loc", fresh: 80 },
+      { id: "I11", kind: "bong_sung", fresh: 45 },
+      { id: "I12", kind: "ca_linh", fresh: 22 },
+      { id: "I13", kind: "keo_neo", fresh: 18 },
+    ],
+    counter: { id: "QUAY", pos: [4, 5], slots: [{ dish_id: "lau_mam", warm: true }, null] },
+    stoves: [
+      { id: "B1", pos: [2, 8], state: "cooking", dish: "ca_loc_nuong_trui", cook_ticks_left: 180 },
+      { id: "B2", pos: [5, 8], state: "ready", dish: "goi_bong_sung", cook_ticks_left: 0 },
+    ],
+    tables: [
+      { id: "T1", pos: [9, 2] }, { id: "T2", pos: [13, 2], dirty: true },
+      { id: "T3", pos: [9, 6] }, { id: "T4", pos: [13, 6] },
+    ],
+    customers: [
+      { id: "C1", table_id: "T1", state: "waiting", dish_id: "ca_loc_nuong_trui", guest_name: "Chú Bảy", guest_sprite: "guest_man", patience_ticks_left: 1200, patience_max_ticks: 3600 },
+      { id: "C2", table_id: "T3", state: "eating", dish_id: "goi_bong_sung", guest_name: "Dì Sáu", guest_sprite: "guest_woman" },
+    ],
+    events: [],
+    meta: { bounds: { x: [0, 16], z: [0, 10] }, patience_s: 60, duration_s: 180 },
+  },
+};
+
+const presentation = {
+  particles: { limit: 96, catch_count: 8, catch_life: 12 },
+  shake: { catch: 1, damage: 3, catch_ms: 65, damage_ms: 110 },
+  service_pose_ms: 220,
+  bell: { b1_hz: 659, b2_hz: 830.3, spacing_ms: 70 },
+  floaters: { life: 27, velocity: -0.444 },
+  quality3d: { default: "high" },
+};
+fetch("presentation.json").then((r) => r.json()).then((c) => Object.assign(presentation, c)).catch(() => {});
+
+// --- Khởi tạo tùy chọn người dùng từ localStorage ---
+const prefs = {
+  soundOn: true,
+  captionsOn: true,
+  volumeMix: { music: 0.45, ambience: 0.65, effects: 0.8 },
+  reducedMotion: false,
+  dialogueSpeed: 22,
+  quality3d: "high",
+};
+try {
+  const s = localStorage.getItem("chonoi_sfx_sound");
+  const c = localStorage.getItem("chonoi_sfx_captions");
+  const m = localStorage.getItem("chonoi_audio_mix");
+  const rm = localStorage.getItem("chonoi_reduced_motion");
+  const ds = localStorage.getItem("chonoi_dialogue_speed");
+  const q3 = localStorage.getItem("chonoi_quality_3d");
+  if (s === "0") prefs.soundOn = false;
+  if (c === "0") prefs.captionsOn = false;
+  if (m) Object.assign(prefs.volumeMix, JSON.parse(m));
+  if (rm === "1") prefs.reducedMotion = true;
+  if (ds && [0, 12, 22, 38].includes(Number(ds))) prefs.dialogueSpeed = Number(ds);
+  if (q3 === "low" || q3 === "high") prefs.quality3d = q3;
+} catch (_) { /* ignore */ }
+if (params.get("quality") === "low") prefs.quality3d = "low";
+
+function savePrefs() {
+  try {
+    localStorage.setItem("chonoi_sfx_sound", state.soundOn ? "1" : "0");
+    localStorage.setItem("chonoi_sfx_captions", state.captionsOn ? "1" : "0");
+    localStorage.setItem("chonoi_audio_mix", JSON.stringify(state.volumeMix));
+    localStorage.setItem("chonoi_reduced_motion", state.reducedMotion ? "1" : "0");
+    localStorage.setItem("chonoi_dialogue_speed", String(state.dialogueSpeed));
+    localStorage.setItem("chonoi_quality_3d", state.quality3d);
+  } catch (_) { /* ignore */ }
+}
+
+// --- Khởi tạo Engine Full 3D ---
+const world3d = createWorld3D(worldCanvas, { quality: prefs.quality3d });
+if (!world3d.supported) {
+  if (webglFallback) webglFallback.hidden = false;
+  throw new Error("WebGL không khả dụng: " + world3d.error);
+}
+
+// --- Trạng thái chia sẻ giữa App Core & HUD ---
+const state = {
+  DEMO,
+  DEMO_DATA,
+  debugMode: params.get("debug") === "1",
+  snap: null,
+  offline: false,
+  uiScreen: DEMO === "dayIntro" ? "dayDialogue" : DEMO || "menu",
+  dialogueLine: 0,
+  dialogueRevealed: false,
+  dialogueVoiceStep: 0,
+  chosenMenu: [],
+  menuSending: false,
+  pinnedDish: null,
+  pinnedDay: null,
+  stockOpen: false,
+  endingShown: false,
+  paused: DEMO === "pause",
+  highContrast: params.get("contrast") === "1",
+  introSince: performance.now(),
+  pauseRequest: null,
+  buttons: [],
+  hoverButtonId: null,
+  floaters: [],
+  captionLines: [],
+  fpsEMA: 60,
+  gameTime: 0,
+  soundOn: prefs.soundOn,
+  captionsOn: prefs.captionsOn,
+  volumeMix: { ...prefs.volumeMix },
+  reducedMotion: prefs.reducedMotion,
+  dialogueSpeed: prefs.dialogueSpeed,
+  quality3d: prefs.quality3d,
+  audioSettings: false,
+  selectedRoute: "shore",
+  selectedServiceStyle: "quick",
+  shopFlash: "",
+  cookPicker: null,
+  counterPicker: false,
+  serviceMessage: "",
+  boatReply: null,
+  tutorialHidden: false,
+  tutorialProgress: new Set(),
+
+  isDayMode() { return state.snap && state.snap.mode === "day"; },
+  simPhase() { return (state.snap && (state.snap.phase || state.snap.meta?.phase)) || null; },
+  gameplayPhase() {
+    if (!state.snap) return "gather";
+    return state.snap.mode === "day" ? state.snap.phase : state.snap.mode;
+  },
+  isGatherUnderwater(player, meta = state.snap?.meta) {
+    if (!player) return false;
+    if (typeof player.at_surface === "boolean") return !player.at_surface;
+    return (player.pos?.[1] || 0) > (meta?.surface_depth ?? 1.5);
+  },
+  holdItems() { return asItemList(state.snap?.hold); },
+  stockItems() {
+    if (state.snap?.stock) return asItemList(state.snap.stock);
+    if (DEMO && DEMO_DATA.fresh_quan) return asItemList(DEMO_DATA.fresh_quan.stock);
+    return [];
+  },
+  holdCounts(usableOnly) {
+    const o = {};
+    state.holdItems().forEach((it) => {
+      if (usableOnly && !isUsableItem(it)) return;
+      if (it.kind) o[it.kind] = (o[it.kind] || 0) + 1;
+    });
+    return o;
+  },
+  stockCounts(usableOnly) {
+    const o = {};
+    state.stockItems().forEach((it) => {
+      if (usableOnly && !isUsableItem(it)) return;
+      if (it.kind) o[it.kind] = (o[it.kind] || 0) + 1;
+    });
+    return o;
+  },
+  dayPlan() {
+    const raw = (state.snap && (state.snap.day_plan || state.snap.meta?.day_plan)) || (DEMO ? DEMO_DATA.day_plan : null);
+    if (!raw) return null;
+    let dishes = raw.dishes;
+    if (dishes && !Array.isArray(dishes) && typeof dishes === "object") {
+      dishes = Object.keys(dishes).map((id) => ({ id, count: dishes[id] }));
+    }
+    return { dishes, need: raw.need || raw.ingredients || null };
+  },
+  dayNum() {
+    const d = state.snap && (state.snap.day ?? state.snap.meta?.day ?? state.snap.day_number);
+    if (d !== undefined && d !== null && typeof d !== "object") return d;
+    return DEMO ? DEMO_DATA.day : "—";
+  },
+  dayDialogue() {
+    if (state.uiScreen === "endingDialogue" && state.snap?.ending) return state.snap.ending;
+    if (!DEMO && state.snap?.dialogue?.length) return state.snap.dialogue;
+    const plan = state.dayPlan();
+    const dishes = (plan?.dishes || []).map(({ id, count }) => count + " phần " + dn(id));
+    const ingredients = Object.entries(plan?.need || {}).map(([id, count]) => (KIND_NAME[id] || id) + " ×" + count);
+    return [
+      { elder: true, words: dishes.length ? "Út ơi, tối nay quán mình tính bán " + dishes.join(", ") + "." : "Út ơi, mình coi lại chỉ tiêu trước khi xuống sông nghen." },
+      { elder: false, words: ingredients.length ? "Dạ, con ghi vô sổ rồi. Mình cần đem về " + ingredients.join(", ") + "." : "Dạ, con coi giỏ rồi tính đường đi." },
+      { elder: true, expression: "happy", words: "Đi gần bến thì dễ quay về. Lặn sâu nhớ chừa oxy ngoi lên nghen con." },
+      { elder: false, words: "Dạ, để con coi lại sổ rồi chọn tuyến nghen bà." },
+    ];
+  },
+  dialogueVisibleCount() {
+    return state.dialogueRevealed || state.reducedMotion || state.dialogueSpeed === 0
+      ? Infinity
+      : Math.max(0, Math.floor((performance.now() - state.introSince) / state.dialogueSpeed));
+  },
+  shopCatalog() {
+    const snap = state.snap;
+    if (snap?.shop && typeof snap.shop === "object" && !Array.isArray(snap.shop)) {
+      const keys = Object.keys(snap.shop);
+      if (keys.length && snap.shop[keys[0]]?.level !== undefined) return snap.shop;
+    }
+    const metaShop = snap?.meta?.shop;
+    if (metaShop?.upgrades) {
+      const ups = snap.upgrades || {};
+      const out = {};
+      Object.keys(metaShop.upgrades).forEach((uid) => {
+        const lv = ups[uid] || 0;
+        const arr = metaShop.upgrades[uid] || [];
+        out[uid] = { level: lv, max_level: arr.length, next: arr.find((e) => e.level === lv + 1) || null };
+      });
+      return out;
+    }
+    return DEMO ? {
+      oxygen: { level: 0, max_level: 2, next: { level: 1, price: 200, oxygen_max_s: 45 } },
+      hp: { level: 0, max_level: 2, next: { level: 1, price: 250, hp_max: 4 } },
+    } : {};
+  },
+  upgradeTitle(uid) {
+    return {
+      oxygen: "Bình oxy", hp: "Áo phao", seat: "Đệm ghế T1",
+      basket: "Giỏ rộng", cooler: "Thùng giữ lạnh", stove: "Bếp cải tiến",
+    }[uid] || uid;
+  },
+  upgradeNextDesc(nxt) {
+    if (!nxt) return "";
+    if (nxt.oxygen_max_s) return nxt.oxygen_max_s + "s oxy";
+    if (nxt.hp_max) return nxt.hp_max + " Máu";
+    return nxt.desc || ("cấp " + nxt.level);
+  },
+  playDialogueVoice(line, visible) {
+    playDialogueVoice(line, visible);
+  },
+  sfxEdgeWarn(nearMonster, angry) {
+    sfxEdgeWarn(nearMonster, angry);
+  },
+};
+
+// --- Hệ thống Âm thanh Mộc Mạc Miền Tây (Web Audio offline) ---
+let audioCtx = null;
+let audioBus = null;
+let updateAcousticMusic = null;
+let ambient = null;
+let ambientKey = "";
+let nextBellAt = 0;
+let nearMonsterLatch = false;
+let angryCustLatch = false;
+const sfxSeen = new Set();
+
+function sliderToGain(slider01) {
+  const s = Math.max(0, Math.min(1, Number(slider01) || 0));
+  return s <= 0 ? 0 : s * s; // perceptual curve (audio-design): tránh trượt tuyến tính bị dồn ở đáy
+}
+
+function ensureAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const limiter = audioCtx.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.12;
+      audioBus = {
+        master: audioCtx.createGain(),
+        music: audioCtx.createGain(),
+        musicDuck: audioCtx.createGain(),
+        ambience: audioCtx.createGain(),
+        effects: audioCtx.createGain(),
+        voice: audioCtx.createGain(),
+        limiter,
+      };
+      audioBus.musicDuck.gain.value = 1;
+      audioBus.music.connect(audioBus.musicDuck);
+      audioBus.musicDuck.connect(audioBus.master);
+      audioBus.ambience.connect(audioBus.master);
+      audioBus.effects.connect(audioBus.master);
+      audioBus.voice.connect(audioBus.master);
+      audioBus.master.connect(limiter);
+      limiter.connect(audioCtx.destination);
+      if (window.createAcousticMusic) updateAcousticMusic = window.createAcousticMusic(audioCtx, audioBus.music);
+      applyAudioMix();
+    } catch (_) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === "suspended" && !document.hidden) audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function applyAudioMix() {
+  if (!audioCtx || !audioBus) return;
+  const now = audioCtx.currentTime;
+  audioBus.master.gain.setTargetAtTime(state.soundOn ? 1 : 0, now, 0.02);
+  audioBus.music.gain.setTargetAtTime(sliderToGain(state.volumeMix.music), now, 0.04);
+  audioBus.ambience.gain.setTargetAtTime(sliderToGain(state.volumeMix.ambience), now, 0.04);
+  const sfxGain = sliderToGain(state.volumeMix.effects);
+  audioBus.effects.gain.setTargetAtTime(sfxGain, now, 0.04);
+  audioBus.voice.gain.setTargetAtTime(sfxGain, now, 0.04);
+}
+
+let bellDuckUntil = 0;
+function duckMusicAt(t0) {
+  if (!audioBus) return;
+  bellDuckUntil = Math.max(bellDuckUntil, t0 + 0.45);
+  const g = audioBus.musicDuck.gain;
+  g.cancelScheduledValues(t0);
+  g.setValueAtTime(g.value, t0);
+  g.linearRampToValueAtTime(0.58, t0 + 0.03);
+  g.linearRampToValueAtTime(1.0, t0 + 0.43);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!audioCtx) return;
+  if (document.hidden) {
+    if (audioCtx.state === "running") audioCtx.suspend().catch(() => {});
+  } else if (state.soundOn && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+});
+
+function startAmbience(ctxAudio) {
+  const len = ctxAudio.sampleRate * 2;
+  const buf = ctxAudio.createBuffer(1, len, ctxAudio.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    data[i] = last * 2.8;
+  }
+  const src = ctxAudio.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const filter = ctxAudio.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 600;
+  const gain = ctxAudio.createGain();
+  gain.gain.value = 0.0001;
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioBus.ambience);
+  src.start();
+  return { src, filter, gain };
+}
+
+function updateAmbience() {
+  if (!audioCtx || !audioBus) return;
+  const activePlay = state.uiScreen === "play" && !state.paused && !state.snap?.finished;
+  const inDialogue = state.uiScreen === "dayDialogue" || state.uiScreen === "endingDialogue";
+  const phase = activePlay ? state.gameplayPhase() : (inDialogue ? "gather" : null);
+  const underwater = activePlay && phase === "gather" && state.isGatherUnderwater(state.snap?.player);
+  const crowd = activePlay && phase === "quan" ? (state.snap?.customers?.length || 0) : 0;
+
+  // Giảm nhẹ nhạc nền (-6 dB) khi Bà Tư / Út Vy hội thoại qua bus musicDuck riêng (không đè slider của người chơi)
+  const now = audioCtx.currentTime;
+  if (now >= bellDuckUntil) {
+    audioBus.musicDuck.gain.setTargetAtTime(inDialogue ? 0.50 : 1.0, now, inDialogue ? 0.08 : 0.28);
+  }
+
+  if (updateAcousticMusic) {
+    updateAcousticMusic(state.soundOn ? phase : null, underwater, crowd);
+  }
+  if (!state.soundOn || !phase) {
+    if (ambient) {
+      ambient.gain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+    }
+    return;
+  }
+  if (!ambient) ambient = startAmbience(audioCtx);
+  const key = phase + (underwater ? ":deep" : inDialogue ? ":dlg" : ":surf");
+  if (key !== ambientKey) {
+    ambientKey = key;
+    ambient.filter.frequency.setTargetAtTime(phase === "quan" ? 420 : (underwater ? 260 : 780), now, 0.12);
+    ambient.gain.gain.setTargetAtTime(inDialogue ? 0.018 : (phase === "quan" ? 0.032 : (underwater ? 0.048 : 0.035)), now, 0.12);
+  }
+}
+
+function playTone(freq, dur, type = "triangle", vol = 0.05, delay = 0, { vary = 0, glideTo = 0, bus = "effects" } = {}) {
+  if (!state.soundOn) return;
+  const c = ensureAudio();
+  if (!c || !audioBus) return;
+  const pitchMul = vary > 0 ? (1 + (Math.random() * 2 - 1) * vary) : 1;
+  const volMul = vary > 0 ? (1 + (Math.random() * 2 - 1) * (vary * 1.4)) : 1;
+  const t0 = c.currentTime + delay;
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq * pitchMul, t0);
+  if (glideTo > 0) osc.frequency.exponentialRampToValueAtTime(glideTo * pitchMul, t0 + dur);
+  const peak = Math.max(0.0002, vol * volMul);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(peak, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g);
+  g.connect(audioBus[bus] || audioBus.effects);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+
+function playUiClick() {
+  playTone(540, 0.042, "triangle", 0.028, 0, { vary: 0.04, glideTo: 420 });
+}
+
+function playDialogueVoice(line, visible) {
+  if (!Number.isFinite(visible) || visible >= line.words.length) return;
+  const step = Math.floor(visible / 4);
+  if (step <= state.dialogueVoiceStep) return;
+  state.dialogueVoiceStep = step;
+  const letter = line.words[visible - 1];
+  if (document.hidden || !state.soundOn || !letter || !/\p{L}/u.test(letter)) return;
+  const base = line.elder ? 185 : 320;
+  const pitch = base * (1 + ((letter.codePointAt(0) % 5) - 2) * 0.045);
+  playTone(pitch, line.elder ? 0.075 : 0.055, "sine", line.elder ? 0.036 : 0.026, 0, { vary: 0.02, bus: "voice" });
+}
+
+function pushCaption(text) {
+  if (!text) return;
+  state.captionLines.push({ text, until: performance.now() + 2600 });
+  if (state.captionLines.length > 3) state.captionLines.shift();
+}
+
+const SFX_SPECS = {
+  fish_caught: { caption: "[♪] Bắt được cá!", play() { playTone(523, 0.09, "triangle", 0.06, 0, { vary: 0.05 }); playTone(659, 0.13, "triangle", 0.055, 0.06, { vary: 0.05 }); } },
+  catch_missed: { caption: null, play() { playTone(260, 0.08, "sine", 0.03, 0, { vary: 0.06, glideTo: 195 }); } },
+  gather: { caption: "[♪] Hái rau tươi", play() { playTone(440, 0.08, "triangle", 0.05, 0, { vary: 0.05 }); playTone(587, 0.11, "triangle", 0.045, 0.05, { vary: 0.05 }); } },
+  dive: { caption: null, play() { playTone(380, 0.13, "sine", 0.036, 0, { vary: 0.05, glideTo: 165 }); } },
+  surface: { caption: null, play() { playTone(210, 0.12, "sine", 0.036, 0, { vary: 0.05, glideTo: 480 }); } },
+  monster_hit: { caption: "[!] Bị cá sấu cắn!", play() { playTone(130, 0.22, "sawtooth", 0.06, 0, { vary: 0.04, glideTo: 82 }); playTone(98, 0.24, "triangle", 0.06, 0.08, { vary: 0.04 }); } },
+  choke: { caption: "[!] Ngạt nước (−1 Máu)", play() { playTone(145, 0.2, "triangle", 0.055, 0, { vary: 0.04, glideTo: 105 }); } },
+  oxygen_empty: { caption: "[!] Hết oxy!", play() { playTone(320, 0.12, "sine", 0.05); playTone(240, 0.18, "sine", 0.05, 0.12); } },
+  faint: { caption: "[!] Ngất xỉu!", play() { playTone(220, 0.2, "triangle", 0.06); playTone(140, 0.35, "triangle", 0.06, 0.15); } },
+  spoiled: { caption: "[!] Có nguyên liệu bị ươn", play() { playTone(210, 0.16, "triangle", 0.04, 0, { glideTo: 160 }); } },
+  cook_started: { caption: "[♪] Bắt bếp nấu món", play() { playTone(392, 0.08, "triangle", 0.045, 0, { vary: 0.05, glideTo: 466 }); } },
+  fish_turned: { caption: "[♪] Lật cá đúng nhịp!", play() { playTone(587, 0.09, "triangle", 0.055, 0, { vary: 0.04 }); playTone(784, 0.15, "sine", 0.055, 0.06, { vary: 0.04 }); } },
+  dish_picked: { caption: "[♪] Lấy món lên tay", play() { playTone(494, 0.08, "sine", 0.04, 0, { vary: 0.05, glideTo: 587 }); } },
+  served: { caption: "[♪] Giao món cho khách", play() { playTone(523, 0.09, "triangle", 0.05, 0, { vary: 0.05 }); playTone(659, 0.12, "triangle", 0.05, 0.06, { vary: 0.05 }); } },
+  table_cleaned: { caption: "[♪] Dọn sạch bàn", play() { playTone(622, 0.09, "sine", 0.04, 0, { vary: 0.06, glideTo: 784 }); } },
+  paid: { caption: "[♪] Khách trả tiền + boa!", play() { playTone(659, 0.1, "sine", 0.055, 0, { vary: 0.04 }); playTone(880, 0.18, "sine", 0.055, 0.07, { vary: 0.04 }); } },
+  boat_paid: { caption: "[♪] Dì Sáu nhận cá kèo & trả tiền!", play() { playTone(587, 0.1, "sine", 0.06, 0, { vary: 0.03 }); playTone(880, 0.2, "sine", 0.06, 0.08, { vary: 0.03 }); } },
+  bought: { caption: "[♪] Đã mua nâng cấp", play() { playTone(523, 0.09, "triangle", 0.055); playTone(784, 0.16, "triangle", 0.055, 0.07); } },
+  buy_failed: { caption: "[!] Chưa đủ tiền mua", play() { playTone(190, 0.15, "triangle", 0.045); } },
+  customer_left: { caption: "[!] Khách bỏ đi do chờ lâu", play() { playTone(310, 0.12, "triangle", 0.045); playTone(220, 0.2, "triangle", 0.045, 0.1); } },
+  monster_warn: { caption: "[!] Cá sấu đang tới gần", play() { playTone(165, 0.14, "triangle", 0.05); } },
+  angry_warn: { caption: "[!] Khách sắp mất kiên nhẫn", play() { playTone(440, 0.1, "sine", 0.045); playTone(392, 0.14, "sine", 0.045, 0.1); } },
+};
+
+function sfxEdgeWarn(nearMonster, angry) {
+  if (state.paused) {
+    nearMonsterLatch = !!nearMonster;
+    angryCustLatch = !!angry;
+    return;
+  }
+  if (nearMonster && !nearMonsterLatch) {
+    nearMonsterLatch = true;
+    const k = "warn|m|" + (state.snap?.tick || 0);
+    if (!sfxSeen.has(k)) { sfxSeen.add(k); SFX_SPECS.monster_warn.play(); pushCaption(SFX_SPECS.monster_warn.caption); }
+  } else if (!nearMonster) nearMonsterLatch = false;
+  if (angry && !angryCustLatch) {
+    angryCustLatch = true;
+    const k = "warn|a|" + (state.snap?.tick || 0);
+    if (!sfxSeen.has(k)) { sfxSeen.add(k); SFX_SPECS.angry_warn.play(); pushCaption(SFX_SPECS.angry_warn.caption); }
+  } else if (!angry) angryCustLatch = false;
+}
+
+const fxCursor = window.createEventCursor();
+const audioCursor = window.createEventCursor();
+
+function addFloater(text, x, y, color = "#ffe082") {
+  state.floaters.push({ text, x, y, color, alpha: 1, life: 0.65, maxLife: 0.65 });
+}
+
+function processNewEvents(events, forceUnprimed = false) {
+  const freshFx = fxCursor.take(events, !forceUnprimed);
+  const freshAudio = audioCursor.take(events, !forceUnprimed);
+  const phase = state.gameplayPhase();
+
+  if (freshFx.length) {
+    world3d.handleEvents(phase, freshFx, state.snap, state.reducedMotion);
+    for (const e of freshFx) {
+      const d = e.data || {};
+      const px = state.snap?.player?.pos?.[0] ?? 2;
+      const py = state.snap?.player?.pos?.[1] ?? 0;
+      if (e.name === "fish_caught") addFloater("+" + (KIND_NAME[d.kind] || "Cá").toUpperCase(), px, py, "#9ef0ff");
+      else if (e.name === "gather") addFloater("+" + (KIND_NAME[d.kind] || "Rau").toUpperCase(), px, py, "#a5f0c8");
+      else if (e.name === "monster_hit" || e.name === "choke") addFloater("−1 MÁU!", px, py, "#ff7066");
+      else if (e.name === "dish_ready") {
+        const st = state.snap?.stoves?.find((s) => s.id === d.stove_id);
+        if (st) addFloater("✓ " + st.id + " CHÍN!", st.pos[0], st.pos[1], "#ffe082");
+      } else if (e.name === "fish_turned") {
+        const st = state.snap?.stoves?.find((s) => s.id === d.stove_id);
+        if (st) addFloater("LẬT CHUẨN +" + (d.bonus || 6) + "k", st.pos[0], st.pos[1], "#ffd54f");
+      } else if (e.name === "paid") {
+        const tb = state.snap?.tables?.find((t) => t.id === d.table_id);
+        const total = (d.price || d.base_price || 0) + (d.tip || 0) + (d.special_bonus || 0);
+        if (tb) addFloater("+" + total + "k", tb.pos[0], tb.pos[1], "#ffe082");
+      } else if (e.name === "boat_paid") {
+        addFloater("+" + (d.amount || 180) + "k", 15, 5, "#ffe082");
+      } else if (e.name === "spoiled") {
+        addFloater("ƯƠN!", px, py, "#ff8a65");
+      }
+    }
+  }
+
+  for (const e of freshAudio) {
+    const d = e.data || {};
+    if (e.name === "dish_ready") {
+      const stoveId = d.stove_id || "B1";
+      pushCaption("[♪] Bếp " + stoveId + " chín món!");
+      if (state.soundOn) {
+        const c = ensureAudio();
+        if (c && audioBus && window.playWarmBell) {
+          const now = c.currentTime;
+          const spacing = (presentation.bell?.spacing_ms || 70) / 1000;
+          const delay = Math.max(0, nextBellAt - now);
+          nextBellAt = Math.max(now, nextBellAt) + spacing;
+          const freq = stoveId === "B2" ? (presentation.bell?.b2_hz || 830.3) : (presentation.bell?.b1_hz || 659);
+          window.playWarmBell(c, audioBus.effects, freq, delay, duckMusicAt);
+        }
+      }
+      continue;
+    }
+    const spec = SFX_SPECS[e.name];
+    if (spec) {
+      if (spec.caption) pushCaption(spec.caption);
+      spec.play();
+    }
+  }
+}
+
+// --- Mạng & Điều khiển ---
+const down = new Set();
+const MOVE_KEYS = { w: "u", arrowup: "u", s: "d", arrowdown: "d", a: "l", arrowleft: "l", d: "r", arrowright: "r" };
+let queue = [], inflight = false, lastSent = "";
+let pendingShopDone = false, pendingBuy = null;
+let routeRequest = Promise.resolve(), routeChoiceSynced = false;
+let serviceStyleRequest = Promise.resolve();
+let lastSimPhase = null, userStarted = false;
+let serviceRequestPending = false;
+let openingEvening = false;
+
+function currentInput() {
+  const phase = state.simPhase() || state.snap?.mode;
+  const dx = (down.has("r") ? 1 : 0) - (down.has("l") ? 1 : 0);
+  let dy = (down.has("d") ? 1 : 0) - (down.has("u") ? 1 : 0);
+  if (phase === "quan") dy = -dy;
+  const body = { move: [dx, dy], interact: down.has("interact"), catch: down.has("catch"), shop_done: pendingShopDone, pause: false };
+  if (pendingBuy) body.buy = pendingBuy;
+  return body;
+}
+
+function pushInput() {
+  if (DEMO && DEMO !== "pause") return;
+  if (!userStarted && !pendingShopDone && !pendingBuy) return;
+  if (["menu", "dayDialogue", "endingDialogue", "dayIntro", "eveningIntro", "dayResult", "summary"].includes(state.uiScreen)) {
+    if (!pendingShopDone && !pendingBuy) return;
+  }
+  const s = JSON.stringify(currentInput());
+  if (s === lastSent) return;
+  lastSent = s;
+  queue.push(s);
+  flush();
+}
+
+async function flush() {
+  if (inflight) return;
+  inflight = true;
+  while (queue.length) {
+    const body = queue.shift();
+    try {
+      const response = await fetch("/input", { method: "POST", body, headers: { "Content-Type": "application/json" } });
+      if (!response.ok && body.includes('"pause":true')) state.pauseRequest = null;
+    } catch (_) {
+      if (body.includes('"pause":true')) state.pauseRequest = null;
+    }
+  }
+  inflight = false;
+}
+
+function setScreen(s) {
+  state.previewOpen = false;
+  state.uiScreen = s;
+  if (s === "dayDialogue" || s === "endingDialogue") {
+    state.dialogueLine = 0;
+    state.dialogueRevealed = false;
+    state.dialogueVoiceStep = 0;
+  }
+  state.cookPicker = null;
+  state.counterPicker = false;
+  state.serviceMessage = "";
+  state.introSince = performance.now();
+  state.buttons = [];
+  if (s === "eveningIntro") state.chosenMenu = [...(state.snap?.selected_menu || [])];
+}
+
+function pulseThenRelease() {
+  lastSent = "";
+  pushInput();
+  setTimeout(() => {
+    pendingShopDone = false;
+    pendingBuy = null;
+    lastSent = "";
+    pushInput();
+  }, 40);
+}
+
+function togglePause() {
+  if (DEMO === "pause") { state.paused = !state.paused; return; }
+  if (DEMO || !state.snap || state.snap.started === false || state.snap.finished || typeof state.snap.paused !== "boolean") return;
+  if (!(state.uiScreen === "play" || state.uiScreen === "shop")) return;
+  if (state.pauseRequest) return;
+  state.pauseRequest = { target: !state.snap.paused, until: performance.now() + 4000 };
+  down.clear();
+  const neutral = { move: [0, 0], interact: false, catch: false, shop_done: false };
+  lastSent = JSON.stringify({ ...neutral, pause: false });
+  queue.push(JSON.stringify({ ...neutral, pause: true }), lastSent);
+  flush();
+}
+
+function goPlay() {
+  if (serviceRequestPending && state.uiScreen === "dayIntro") return;
+  userStarted = true;
+  const ph = state.simPhase();
+  if (ph === "shop") setScreen("shop");
+  else setScreen("play");
+  lastSent = "";
+  down.clear();
+  if (!DEMO && state.snap && state.snap.started === false) {
+    routeRequest.then(() => fetch("/start", { method: "POST" })).then(() => {
+      state.snap.started = true;
+      pushInput();
+    }).catch(() => { state.offline = true; });
+  } else pushInput();
+}
+
+async function startFromMenu() {
+  if (!DEMO && state.snap?.saved_campaign && !confirm("Bắt đầu lượt mới và ghi đè checkpoint hiện tại?")) return;
+  if (!DEMO && state.snap?.tick > 0) {
+    await fetch("/restart", { method: "POST" });
+    state.snap = await (await fetch("/state")).json();
+  }
+  userStarted = true;
+  if (state.isDayMode() && state.dayPlan()) setScreen("dayDialogue");
+  else goPlay();
+}
+
+function chooseRoute(route) {
+  state.selectedRoute = route;
+  routeRequest = routeRequest.then(() => fetch("/route", {
+    method: "POST", body: JSON.stringify({ route }), headers: { "Content-Type": "application/json" },
+  })).catch(() => { state.offline = true; });
+}
+
+function chooseServiceStyle(style) {
+  state.selectedServiceStyle = style;
+  serviceStyleRequest = serviceStyleRequest.then(() => fetch("/service-style", {
+    method: "POST", body: JSON.stringify({ style }), headers: { "Content-Type": "application/json" },
+  })).catch(() => { state.offline = true; });
+}
+
+async function submitMenu() {
+  if (state.menuSending) return;
+  if (!state.chosenMenu.length) { state.serviceMessage = "Hãy chọn ít nhất một món đủ nguyên liệu."; return; }
+  state.menuSending = true;
+  try {
+    const response = await fetch("/menu", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dishes: state.chosenMenu }),
+    });
+    if (!response.ok) throw new Error((await response.json()).error);
+    state.snap.selected_menu = [...state.chosenMenu];
+    skipIntroOrAdvance();
+  } catch (err) { state.serviceMessage = err.message; }
+  finally { state.menuSending = false; }
+}
+
+function skipIntroOrAdvance(emptyChoice) {
+  if (state.uiScreen === "dayIntro") goPlay();
+  else if (state.uiScreen === "eveningIntro") {
+    if (state.snap?.menu_options && !state.snap.can_skip_empty_shift && !state.snap.selected_menu) {
+      submitMenu();
+      return;
+    }
+    if (openingEvening || (state.snap?.can_skip_empty_shift && !emptyChoice)) return;
+    openingEvening = true;
+    const startSnap = state.snap;
+    serviceStyleRequest.then(() => fetch("/continue", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(emptyChoice ? { empty_choice: emptyChoice } : {}),
+    })).then((res) => {
+      if (!res.ok) throw new Error("Không mở được ca");
+      if (state.uiScreen === "eveningIntro" && state.snap.run_id === startSnap.run_id) {
+        state.snap.started = true;
+        setScreen("play");
+      }
+    }).catch(() => { state.offline = true; }).finally(() => { openingEvening = false; });
+  } else if (state.uiScreen === "dayResult") {
+    if (DEMO) setScreen("shop");
+    else goPlay();
+  } else if (state.uiScreen === "summary") setScreen("menu");
+}
+
+function nextDialogueLine() {
+  const lines = state.dayDialogue();
+  if (state.dialogueVisibleCount() < lines[state.dialogueLine].words.length) {
+    state.dialogueRevealed = true;
+  } else if (state.dialogueLine + 1 < lines.length) {
+    state.dialogueLine++;
+    state.dialogueRevealed = false;
+    state.dialogueVoiceStep = 0;
+    state.introSince = performance.now();
+  } else {
+    setScreen(state.uiScreen === "endingDialogue" ? "summary" : "dayIntro");
+  }
+}
+
+async function sendServiceChoice(path, body) {
+  if (serviceRequestPending) return;
+  serviceRequestPending = true;
+  state.serviceMessage = "";
+  try {
+    const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).error);
+    if (path === "/counter") state.counterPicker = false;
+  } catch (err) { state.serviceMessage = err.message; }
+  finally { serviceRequestPending = false; }
+}
+
+async function chooseCookDish(dish) {
+  const picker = state.cookPicker;
+  if (!picker || picker.sending) return;
+  picker.sending = true;
+  picker.error = "";
+  try {
+    const res = await fetch("/cook", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stove: picker.stove, dish }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Không thể nấu món này.");
+    if (state.cookPicker === picker) state.cookPicker = null;
+  } catch (err) { picker.error = err.message; }
+  finally { picker.sending = false; }
+}
+
+function toggleSound() {
+  ensureAudio();
+  state.soundOn = !state.soundOn;
+  applyAudioMix();
+  savePrefs();
+  if (state.soundOn) playTone(660, 0.08, "sine", 0.04);
+  updateAmbience();
+}
+
+function toggleCaptions() {
+  state.captionsOn = !state.captionsOn;
+  savePrefs();
+  if (state.captionsOn) pushCaption("[♪] Phụ đề bật");
+}
+
+function onButton(id) {
+  if (id !== "toggleSound") playUiClick();
+  if (id === "togglePreview") { state.previewOpen = !state.previewOpen; return; }
+  if (id === "quality3d") {
+    state.quality3d = state.quality3d === "high" ? "low" : "high";
+    world3d.setQuality(state.quality3d);
+    savePrefs();
+    return;
+  }
+  if (id === "dialogueSpeed") {
+    const speeds = [38, 22, 12, 0];
+    state.dialogueSpeed = speeds[(speeds.indexOf(state.dialogueSpeed) + 1) % speeds.length];
+    savePrefs();
+    return;
+  }
+  if (id === "stockInspect") { state.stockOpen = !state.stockOpen; return; }
+  if (id === "pinDish") {
+    const ids = Object.keys(state.snap?.meta?.menu || {}).filter((k) => Object.keys(state.snap.meta.menu[k].recipe || {}).length);
+    state.pinnedDish = ids[(ids.indexOf(state.pinnedDish) + 1) % (ids.length + 1)] || null;
+    state.pinnedDay = state.snap?.day;
+    return;
+  }
+  if (id.startsWith("menu:")) {
+    const dish = id.slice(5);
+    if (!state.snap?.menu_options?.[dish]?.portions || state.menuSending) return;
+    if (state.chosenMenu.includes(dish)) state.chosenMenu = state.chosenMenu.filter((d) => d !== dish);
+    else if (state.chosenMenu.length < state.snap.menu_slots) state.chosenMenu.push(dish);
+    return;
+  }
+  if (id === "confirmMenu") { submitMenu(); return; }
+  if (id.startsWith("release:")) {
+    const itemId = id.slice(8);
+    if (confirm("Thả nguyên liệu này khỏi giỏ?")) sendServiceChoice("/discard", { item_id: itemId });
+    return;
+  }
+  if (id === "resumeCampaign") {
+    fetch("/resume", { method: "POST" }).then(async (res) => {
+      if (!res.ok) throw new Error((await res.json()).error);
+      state.snap = await (await fetch("/state")).json();
+      userStarted = true;
+      lastSimPhase = state.snap.phase;
+      if (state.snap.finished) setScreen("summary");
+      else if (state.snap.phase === "gather") setScreen("dayDialogue");
+      else if (state.snap.phase === "quan") setScreen("eveningIntro");
+      else goPlay();
+    }).catch((err) => { state.serviceMessage = err.message; });
+    return;
+  }
+  if (id === "dialogueNext") { nextDialogueLine(); return; }
+  if (id === "dialogueSkip") { setScreen(state.uiScreen === "endingDialogue" ? "summary" : "dayIntro"); return; }
+  if (id === "reduceMotion") { state.reducedMotion = !state.reducedMotion; savePrefs(); return; }
+  if (id === "audioSettings") { state.audioSettings = !state.audioSettings; return; }
+  if (id.startsWith("volume:")) {
+    const [, track, change] = id.split(":");
+    if (Object.hasOwn(state.volumeMix, track)) {
+      state.volumeMix[track] = Math.min(1, Math.max(0, state.volumeMix[track] + Number(change)));
+    }
+    applyAudioMix();
+    savePrefs();
+    return;
+  }
+  if (id.startsWith("counter:")) {
+    if (state.counterPicker) sendServiceChoice("/counter", { slot: Number(id.slice(8)) });
+    return;
+  }
+  if (id.startsWith("special:")) { sendServiceChoice("/special-order", { choice: id.slice(8) }); return; }
+  if (id === "counterClose") { state.counterPicker = false; return; }
+  if (id === "emptyPorridge" || id === "emptyClose") { skipIntroOrAdvance(id === "emptyClose" ? "close" : "porridge"); return; }
+  if (id === "cancelCook") { if (state.cookPicker && !state.cookPicker.sending) state.cookPicker = null; return; }
+  if (id.startsWith("cook:")) { chooseCookDish(id.slice(5)); return; }
+  if (id === "play") startFromMenu();
+  else if (id === "pause") togglePause();
+  else if (id === "resume") { if (state.paused) togglePause(); }
+  else if (id === "toMenu") { userStarted = false; setScreen("menu"); down.clear(); }
+  else if (id === "skipIntro") skipIntroOrAdvance();
+  else if (id === "shopDone") {
+    if (DEMO) setScreen("summary");
+    else { pendingShopDone = true; pulseThenRelease(); }
+  } else if (id === "closeShop") { pendingShopDone = true; pulseThenRelease(); }
+  else if (id === "route_shore") chooseRoute("shore");
+  else if (id === "route_deep") chooseRoute("deep");
+  else if (id === "style_quick") chooseServiceStyle("quick");
+  else if (id === "style_profit") chooseServiceStyle("profit");
+  else if (id === "summaryOk") setScreen("menu");
+  else if (id.startsWith("buy_") && Object.hasOwn(state.shopCatalog(), id.slice(4))) {
+    if (DEMO) { state.shopFlash = "Mua demo · không gửi server"; return; }
+    pendingBuy = id.slice(4);
+    pulseThenRelease();
+  } else if (id === "demoDay") setScreen("dayDialogue");
+  else if (id === "demoEve") setScreen("eveningIntro");
+  else if (id === "demoRes") setScreen("dayResult");
+  else if (id === "demoShop") setScreen("shop");
+  else if (id === "demoSum") setScreen("summary");
+  else if (id === "demoFresh") { location.search = "?demo=fresh"; }
+  else if (id === "demoSfx") { location.search = "?demo=sfx"; }
+  else if (id === "contrast") state.highContrast = !state.highContrast;
+  else if (id === "toggleSound") toggleSound();
+  else if (id === "toggleCaptions") toggleCaptions();
+}
+
+// --- Bàn phím, Chuột & Camera Peek-Orbit ---
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  ensureAudio();
+  updateAmbience();
+  if (k === "m") { e.preventDefault(); toggleSound(); return; }
+  if (k === "n") { e.preventDefault(); toggleCaptions(); return; }
+  if (k === "v" && !e.repeat) { down.clear(); pushInput(); state.audioSettings = !state.audioSettings; return; }
+  if (state.audioSettings) { e.preventDefault(); if (k === "escape") state.audioSettings = false; return; }
+  if (k === "c") { state.highContrast = !state.highContrast; e.preventDefault(); return; }
+  if (k === "h" && state.uiScreen === "play" && !e.repeat) { state.tutorialHidden = !state.tutorialHidden; return; }
+  if (k === "0" && state.uiScreen === "play") { world3d.resetCamera(); return; }
+
+  if (state.counterPicker) {
+    e.preventDefault();
+    if (k === "escape") state.counterPicker = false;
+    else if (!e.repeat && /^[1-9]$/.test(k)) onButton("counter:" + (Number(k) - 1));
+    return;
+  }
+  if (state.cookPicker) {
+    e.preventDefault();
+    if (k === "escape" && !state.cookPicker.sending) state.cookPicker = null;
+    else if (["tab", "arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k) && !state.cookPicker.sending) {
+      const ids = state.buttons.filter((b) => b.id.startsWith("cook:") || b.id === "cancelCook").map((b) => b.id);
+      const cur = ids.indexOf(state.cookPicker.focus);
+      if (ids.length) {
+        const step = (e.shiftKey || k === "arrowleft" || k === "arrowup") ? -1 : 1;
+        state.cookPicker.focus = ids[(cur < 0 ? (e.shiftKey ? ids.length - 1 : 0) : (cur + step + ids.length) % ids.length)];
+      }
+    } else if (k === "enter" && !e.repeat && state.buttons.some((b) => b.id === state.cookPicker.focus)) {
+      onButton(state.cookPicker.focus);
+    }
+    return;
+  }
+  if (k === "escape" || k === "p") {
+    if (state.uiScreen === "play" || state.uiScreen === "shop" || DEMO === "pause") {
+      e.preventDefault();
+      if (!e.repeat) togglePause();
+      return;
+    }
+  }
+  if (state.paused) {
+    if (k === "enter" || k === " ") { e.preventDefault(); if (!e.repeat) togglePause(); }
+    return;
+  }
+  if (state.pauseRequest) return;
+  if (state.uiScreen === "dayDialogue" || state.uiScreen === "endingDialogue") {
+    if (["enter", " ", "escape"].includes(k)) {
+      e.preventDefault();
+      if (!e.repeat) {
+        if (k === "escape") setScreen(state.uiScreen === "endingDialogue" ? "summary" : "dayIntro");
+        else nextDialogueLine();
+      }
+    }
+    return;
+  }
+  if (state.uiScreen === "dayIntro" || state.uiScreen === "eveningIntro" || state.uiScreen === "dayResult") {
+    if (k === "enter" || k === " " || k === "e") { e.preventDefault(); skipIntroOrAdvance(); return; }
+  }
+  if (state.uiScreen === "shop" && (k === "enter" || k === "e")) {
+    e.preventDefault();
+    if (DEMO) setScreen("summary");
+    else { pendingShopDone = true; pulseThenRelease(); }
+    return;
+  }
+  if (state.uiScreen !== "play") return;
+  if (e.repeat) { if (k === " " || k.startsWith("arrow")) e.preventDefault(); return; }
+
+  if (MOVE_KEYS[k]) {
+    down.add(MOVE_KEYS[k]);
+    world3d.snapCameraBack(); // Khi di chuyển WASD lập tức đàn hồi camera về góc chuẩn
+    e.preventDefault();
+  } else if (k === "e") {
+    const snap = state.snap;
+    if (snap?.service_action?.kind === "boat_serve" && (!snap.hand || snap.hand.order_id || snap.hand.dish_id !== snap.boat?.dish)) {
+      const boat = snap.boat;
+      const words = snap.hand?.order_id
+        ? "Đĩa đó khách bàn đặt rồi, con bưng cho người ta trước đi."
+        : snap.hand
+          ? "Dì đợi cá kèo nướng nghen Út. Món này con để lại trên quầy cho nóng."
+          : boat.delivered
+            ? "Dì gói phần đầu rồi. Còn phần nữa là dì kịp chuyến về."
+            : "Dì ghé lấy hai phần cá kèo nướng. Chín phần nào con bưng ra phần đó, dì gói lá chuối cho.";
+      state.boatReply = { words, until: performance.now() + 5500, run: snap.run_id };
+      e.preventDefault();
+      return;
+    }
+    if (snap?.service_action?.kind === "counter_pick" && snap.counter?.slots.filter(Boolean).length > 1) {
+      down.clear(); pushInput(); state.counterPicker = true; return;
+    }
+    if (snap && snap.started !== false && !snap.finished && snap.nearby_idle_stove) {
+      down.clear(); pushInput();
+      state.cookPicker = { stove: snap.nearby_idle_stove, menu: snap.cooking_menu, sending: false, error: "" };
+      return;
+    }
+    down.add("interact");
+  } else if (k === " ") {
+    down.add("catch");
+    e.preventDefault();
+  } else if (k === "r" && e.shiftKey) {
+    down.clear(); pushInput();
+    if (confirm("Chơi lại từ đầu? Tiến trình lượt đang chơi sẽ bị mất.")) {
+      fetch("/restart", { method: "POST" });
+      lastSent = "";
+    }
+  }
+  pushInput();
+});
+
+addEventListener("keyup", (e) => {
+  const k = e.key.toLowerCase();
+  if (MOVE_KEYS[k]) down.delete(MOVE_KEYS[k]);
+  else if (k === "e") down.delete("interact");
+  else if (k === " ") down.delete("catch");
+  if (state.uiScreen !== "play" || state.paused) return;
+  pushInput();
+});
+
+addEventListener("blur", () => {
+  down.clear();
+  pushInput();
+  world3d.snapCameraBack();
+  if (!DEMO) fetch("/focus", { method: "POST", keepalive: true });
+});
+
+setInterval(() => {
+  if (!DEMO && userStarted && !document.hidden && !state.offline && document.hasFocus()) {
+    fetch("/heartbeat", { method: "POST" }).then(async (res) => {
+      if (!res.ok) state.serviceMessage = (await res.json()).error;
+    }).catch(() => {});
+  }
+}, 1000);
+
+// Tương tác chuột: Click nút HUD + Hover + Cuộn Zoom + Giữ chuột phải Peek-Orbit
+let rightDragging = false, lastDragX = 0, lastDragY = 0;
+
+hudCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
+hudCanvas.addEventListener("mousedown", (e) => {
+  if (e.button === 2 && state.uiScreen === "play" && !state.paused && !state.cookPicker && !state.counterPicker) {
+    rightDragging = true;
+    lastDragX = e.clientX;
+    lastDragY = e.clientY;
+    world3d.setPeekDrag(true, 0, 0);
+  }
+});
+addEventListener("mousemove", (e) => {
+  const r = hudCanvas.getBoundingClientRect();
+  const cx = e.clientX - r.left, cy = e.clientY - r.top;
+  let found = null;
+  for (let i = state.buttons.length - 1; i >= 0; i--) {
+    const b = state.buttons[i];
+    if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) { found = b.id; break; }
+  }
+  state.hoverButtonId = found;
+  hudCanvas.style.cursor = rightDragging ? "grabbing" : (found ? "pointer" : "default");
+  if (rightDragging) {
+    world3d.setPeekDrag(true, e.clientX - lastDragX, e.clientY - lastDragY);
+    lastDragX = e.clientX;
+    lastDragY = e.clientY;
+  }
+});
+addEventListener("mouseup", (e) => {
+  if (e.button === 2 && rightDragging) {
+    rightDragging = false;
+    world3d.setPeekDrag(false, 0, 0); // Tự đàn hồi êm về góc chuẩn
+  }
+});
+hudCanvas.addEventListener("wheel", (e) => {
+  if (state.uiScreen === "play" && !state.paused && !state.cookPicker && !state.counterPicker && !state.audioSettings) {
+    e.preventDefault();
+    world3d.adjustZoom(Math.sign(e.deltaY));
+  }
+}, { passive: false });
+
+hudCanvas.addEventListener("click", (e) => {
+  ensureAudio();
+  updateAmbience();
+  const r = hudCanvas.getBoundingClientRect();
+  const cx = e.clientX - r.left, cy = e.clientY - r.top;
+  for (let i = state.buttons.length - 1; i >= 0; i--) {
+    const b = state.buttons[i];
+    if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
+      onButton(b.id);
+      return;
+    }
+  }
+});
+
+// --- Polling /state ---
+function syncPhaseFromSnap() {
+  const snap = state.snap;
+  if (!snap || DEMO) return;
+  if (!routeChoiceSynced && typeof snap.route === "string") {
+    state.selectedRoute = snap.route;
+    routeChoiceSynced = true;
+  }
+  if (snap.paused !== undefined) {
+    state.paused = !!snap.paused;
+    if (state.pauseRequest && state.paused === state.pauseRequest.target) state.pauseRequest = null;
+  }
+  updateAmbience();
+
+  const ev = snap.events || [];
+  for (let i = ev.length - 1; i >= 0; i--) {
+    if (ev[i].name === "buy_failed") {
+      const d = ev[i].data || {};
+      state.shopFlash = "Mua thất bại: " + (d.reason || "—") + (d.action ? " (" + d.action + ")" : "");
+      break;
+    }
+    if (ev[i].name === "bought") {
+      const d = ev[i].data || {};
+      state.shopFlash = "Đã mua " + state.upgradeTitle(d.upgrade || "") + " cấp " + (d.level || "") + " · còn " + (d.money !== undefined ? d.money + "k" : "—");
+      break;
+    }
+  }
+
+  if (!userStarted || state.uiScreen === "menu") { lastSimPhase = state.simPhase(); return; }
+  const ph = state.simPhase();
+  if (snap.finished && state.isDayMode() && snap.summary && snap.reason === "days_complete") {
+    try {
+      const prior = Number(localStorage.getItem("chonoi_best_score")) || 0;
+      if (snap.score > prior) localStorage.setItem("chonoi_best_score", String(snap.score));
+    } catch (_) { /* ignore */ }
+    if (!state.endingShown && snap.ending) {
+      state.endingShown = true;
+      setScreen("endingDialogue");
+    } else if (!["summary", "endingDialogue"].includes(state.uiScreen)) setScreen("summary");
+    lastSimPhase = ph;
+    return;
+  }
+  if (ph === "shop") {
+    if (state.uiScreen !== "shop" && state.uiScreen !== "dayResult") {
+      if (lastSimPhase === "quan" && snap.day_result) setScreen("dayResult");
+      else goPlay();
+    }
+  } else if (ph === "quan") {
+    if (lastSimPhase === "gather" && state.uiScreen === "play") {
+      const styles = snap.meta?.service_styles;
+      state.selectedServiceStyle = (styles && snap.meta.default_service_style in styles)
+        ? snap.meta.default_service_style : (styles ? Object.keys(styles)[0] : "quick");
+      serviceStyleRequest = styles ? fetch("/service-style", {
+        method: "POST", body: JSON.stringify({ style: state.selectedServiceStyle }),
+        headers: { "Content-Type": "application/json" },
+      }).catch(() => { state.offline = true; }) : Promise.resolve();
+      setScreen("eveningIntro");
+    } else if (state.uiScreen === "shop" || state.uiScreen === "dayIntro") setScreen("play");
+  } else if (ph === "gather") {
+    if (lastSimPhase === "shop") {
+      const daysDone = snap.days_completed, daysMax = snap.meta?.days || snap.days;
+      if (snap.finished || (daysMax && daysDone >= daysMax)) setScreen("summary");
+      else setScreen("dayDialogue");
+    } else if (state.uiScreen === "shop") setScreen("play");
+  }
+  if (snap.finished && state.isDayMode() && state.uiScreen === "play") {
+    const daysDone = snap.days_completed, daysMax = snap.meta?.days || snap.days;
+    if (daysMax && daysDone >= daysMax) setScreen("summary");
+  }
+  lastSimPhase = ph;
+}
+
+let freshDemoPrimed = false;
+function applyFreshDemo() {
+  const q = params.get("mode") === "quan";
+  state.snap = JSON.parse(JSON.stringify(q ? DEMO_DATA.fresh_quan : DEMO_DATA.fresh_snap));
+  state.uiScreen = "play";
+  state.offline = false;
+  if (!freshDemoPrimed && state.snap.events) {
+    freshDemoPrimed = true;
+    processNewEvents(state.snap.events, true);
+  }
+}
+
+async function poll() {
+  if (DEMO === "fresh") { applyFreshDemo(); setTimeout(poll, 200); return; }
+  if (DEMO && DEMO !== "pause") { setTimeout(poll, 200); return; }
+  try {
+    const r = await fetch("/state", { cache: "no-store" });
+    const prev = state.snap;
+    state.snap = await r.json();
+    if (prev && (prev.run_id !== state.snap.run_id || prev.phase !== state.snap.phase)) {
+      down.clear();
+      lastSent = "";
+      state.floaters.length = 0;
+      state.captionLines.length = 0;
+      world3d.clearDynamic();
+      if (prev.run_id !== state.snap.run_id) {
+        state.pinnedDish = null;
+        state.pinnedDay = null;
+        state.endingShown = false;
+        state.tutorialProgress.clear();
+        state.tutorialHidden = false;
+        state.pauseRequest = null;
+        sfxSeen.clear();
+        fxCursor.reset();
+        audioCursor.reset();
+      }
+    }
+    if (state.cookPicker && (state.snap.paused || state.snap.finished || state.snap.phase !== "quan")) state.cookPicker = null;
+    if (state.counterPicker && (state.snap.paused || state.snap.finished || state.snap.phase !== "quan" || state.snap.service_action?.kind !== "counter_pick")) state.counterPicker = false;
+    state.offline = false;
+    syncPhaseFromSnap();
+    if (state.snap?.events) {
+      if (state.snap.practice || (state.snap.mode === "day" && state.snap.day === 1)) {
+        state.snap.events.filter((ev) => state.snap.practice || ev.day === 1).forEach((ev) => state.tutorialProgress.add(ev.name));
+      }
+      processNewEvents(state.snap.events);
+    }
+  } catch (_) {
+    state.offline = true;
+  }
+  setTimeout(poll, 24);
+}
+poll();
+
+// --- Vòng lặp chính 60-120 FPS ---
+const hud = createHudRenderer(ctx, state, world3d);
+let lastFrame = performance.now();
+let lastW = 0, lastH = 0, lastDpr = 0;
+
+function fit() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (w !== lastW || h !== lastH || dpr !== lastDpr) {
+    lastW = w; lastH = h; lastDpr = dpr;
+    hudCanvas.width = Math.round(w * dpr);
+    hudCanvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    world3d.resize(w, h);
+  }
+  return [w, h];
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  const now = performance.now();
+  if (state.pauseRequest && now >= state.pauseRequest.until) state.pauseRequest = null;
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+  lastFrame = now;
+  state.gameTime += dt;
+  state.fpsEMA = state.fpsEMA * 0.92 + (1 / dt) * 0.08;
+
+  // Cập nhật chữ nổi theo dt
+  for (let i = state.floaters.length - 1; i >= 0; i--) {
+    const fl = state.floaters[i];
+    fl.life -= dt;
+    fl.alpha = Math.max(0, fl.life / fl.maxLife);
+    if (fl.life <= 0) state.floaters.splice(i, 1);
+  }
+
+  const [w, h] = fit();
+  updateAmbience();
+
+  // 1. Vẽ thế giới Full 3D phía dưới
+  const sc = state.uiScreen;
+  if (sc === "menu" || sc === "dayDialogue" || sc === "endingDialogue" || sc === "dayIntro" || sc === "summary") {
+    world3d.renderShowcase(sc === "menu" ? "menu" : "dialogue", dt, state.reducedMotion);
+  } else if (sc === "eveningIntro" || sc === "dayResult" || sc === "shop") {
+    world3d.renderGameplay("quan", state.snap || DEMO_DATA.fresh_quan, dt, { reducedMotion: state.reducedMotion, paused: true });
+  } else if (state.snap) {
+    const ph = state.simPhase() || state.snap.mode;
+    world3d.renderGameplay(ph, state.snap, dt, { reducedMotion: state.reducedMotion, paused: state.paused });
+  } else {
+    world3d.renderShowcase("menu", dt, state.reducedMotion);
+  }
+
+  // 2. Vẽ HUD 2D hiện đại đè sắc nét lên trên
+  hud.render(w, h);
+}
+
+// Chế độ Demo đặc biệt
+if (DEMO === "pause") { state.uiScreen = "play"; state.paused = true; }
+else if (DEMO === "fresh") applyFreshDemo();
+else if (DEMO === "surface") {
+  state.uiScreen = "play";
+  const snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_snap));
+  snap.player.pos = [2, 0];
+  snap.player.at_surface = true;
+  snap.player.oxygen_ticks = 1800;
+  snap.time_left_ticks = 10400;
+  snap.hold = [];
+  snap.nodes = [
+    { id: "N1", pos: [10.5, 0], kind: "bong_dien_dien", ready: true },
+    { id: "N2", pos: [17.5, 0], kind: "bong_sung", ready: true },
+    { id: "N3", pos: [24.0, 0], kind: "keo_neo", ready: true },
+  ];
+  state.snap = snap;
+} else if (DEMO === "warn") {
+  state.uiScreen = "play";
+  state.highContrast = true;
+  state.snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_snap));
+  state.snap.player.oxygen_ticks = 200;
+  state.snap.monsters = [{ id: "M1", pos: [22, 4], warn_radius: 10, state: "chase" }];
+} else if (DEMO === "warnq") {
+  state.uiScreen = "play";
+  state.highContrast = true;
+  state.snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_quan));
+  state.snap.customers[0].patience_ticks_left = 400;
+} else if (DEMO === "sfx") {
+  state.soundOn = false;
+  state.captionsOn = true;
+  state.snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_snap));
+  state.uiScreen = "play";
+  pushCaption("[♪ demo] Âm thanh & phụ đề 3D — M bật âm, N tắt phụ đề");
+} else if (DEMO) {
+  setScreen(DEMO);
+}
+
+// Cho phép kiểm tra nhanh từ console / harness test
+window.__CHONOI_3D__ = { world3d, state };
+
+requestAnimationFrame(frame);

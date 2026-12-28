@@ -1,0 +1,7 @@
+{
+  "quan": {
+    "player": {"pos": [2, 8]},
+    "stock": {"ca_loc": 1, "bong_sung": 2},
+    "random_customers": false
+  }
+}

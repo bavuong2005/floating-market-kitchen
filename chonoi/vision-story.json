@@ -1,0 +1,33 @@
+{
+  "days": {
+    "1": [
+      {"elder": true, "words": "Út ơi, hôm nay hai bà cháu mình mở lại quán. Khách có ít cũng ráng làm cho ngon nghen con."},
+      {"elder": false, "words": "Dạ, con ghé bụi súng trước. Đủ đồ rồi con quay về, bà đợi con nghen."}
+    ],
+    "2": [
+      {"elder": true, "words": "Hồi má con còn nhỏ, Dì Sáu hay ghé buộc ghe vô cây cột bên hông quán. Bữa nay dì lại đi ngang, dặn để hai phần cá kèo nướng đem xuống ghe."},
+      {"elder": false, "words": "Vậy con kiếm bốn con cá kèo. Mà lạch dừa còn vướng mấy cái rễ, bà nhớ đường qua hông?"},
+      {"elder": true, "words": "Con nhìn mấy chiếc lá. Thấy lá trôi ngang thì theo con nước mà vô lạch. Nước ròng, rễ trồi lên thì vòng ra ngoài nghen."},
+      {"elder": false, "words": "Dạ. Tối con ghi cá kèo nướng lên thực đơn. Còn món Chú Bảy hẹn, để con coi có kham nổi hai mối hông."}
+    ],
+    "3": [
+      {"elder": true, "words": "Cá kèo hay nép bên lạch lau. Đừng đuổi sát, chờ nó ló ra rồi bắt nghen Út."},
+      {"elder": false, "words": "Dạ. Con còn muốn thử món canh chua bà dạy, để quán mình có thêm món mới."}
+    ],
+    "4": [
+      {"elder": true, "words": "Mai chợ đông rồi. Bữa nay mình coi bếp, coi bàn, sửa chỗ nào chưa thuận tay."},
+      {"elder": false, "words": "Con để dành được chút tiền. Bữa nay con tính mua đồ giúp mình xoay quán cho kịp."}
+    ],
+    "5": [
+      {"elder": true, "words": "Bảng hiệu lên rồi, khách cũ cũng quay về. Tối nay hai bà cháu mở quán thiệt vui nghen."},
+      {"elder": false, "words": "Dạ. Con sẽ mang đồ tươi về, rồi cùng bà đón mọi người. Quán mình lại sáng đèn rồi!"}
+    ]
+  },
+  "previous_success": {"elder": true, "expression": "happy", "words": "Hôm qua khách ăn ngon miệng, bà mừng lắm. Mình cứ giữ đồ tươi và làm từng món cho chắc tay."},
+  "previous_empty": {"elder": true, "expression": "worried", "words": "Hôm qua mình chưa bán được nhiều. Bữa nay cứ đi gần bến, lấy vừa sức, bà chờ con về."},
+  "guest_success": {"elder": true, "expression": "happy", "words": "{guest} vừa nhắn khen món hôm qua đó Út. Khách nhớ quán mình là bà vui rồi."},
+  "ending": [
+    {"elder": true, "words": "Năm ngày trước còn lo quán vắng, giờ đã có người nhớ đường ghé lại. Cảm ơn con nghen Út."},
+    {"elder": false, "words": "Mai mình lại ra sông, bà ha. Con còn nhiều món muốn nấu cho mọi người lắm."}
+  ]
+}

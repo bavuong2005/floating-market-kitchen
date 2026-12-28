@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quán Ăn Chợ Nổi 3D</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%232c6e73'/><path d='M5 21 L16 8 L27 21 Z' fill='%23e8b45c' stroke='%23563a32' stroke-width='2'/></svg>">
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0c1824;
+      color: #fff2d2;
+      font: 18px/1.4 "Segoe UI", "Inter", system-ui, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    #world3d {
+      z-index: 1;
+    }
+
+    #hud2d {
+      z-index: 2;
+      cursor: default;
+    }
+
+    #webgl-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #10202a;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #webgl-fallback[hidden] {
+      display: none;
+    }
+
+    .fallback-card {
+      max-width: 520px;
+      background: #2b1f18;
+      border: 2px solid #e3aa5e;
+      border-radius: 16px;
+      padding: 28px;
+    }
+
+    .fallback-card h1 {
+      margin: 0 0 12px;
+      color: #ffe082;
+      font-size: 26px;
+    }
+  </style>
+  <script src="feedback.js"></script>
+  <script src="ui-layout.js"></script>
+  <script src="meal-planner.js"></script>
+  <script src="acoustic-audio.js"></script>
+</head>
+
+<body>
+  <canvas id="world3d"></canvas>
+  <canvas id="hud2d"></canvas>
+  <div id="webgl-fallback" hidden>
+    <div class="fallback-card">
+      <h1>Cần bật WebGL để chơi bản 3D</h1>
+      <p>Trình duyệt hiện chưa bật tăng tốc đồ họa WebGL. Hãy bật Hardware Acceleration trong cài đặt trình duyệt (Edge/Chrome) rồi tải lại trang.</p>
+    </div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+
+</html>

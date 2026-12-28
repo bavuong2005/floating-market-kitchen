@@ -1,0 +1,16 @@
+{
+  "quan": {
+    "player": {"pos": [5, 8]},
+    "stock": {"bong_sung": 2},
+    "random_customers": false,
+    "stoves": [
+      {"id": "B2", "pos": [5, 8], "state": "ready", "dish": {"order_id": "C4", "dish_id": "ca_loc_nuong_trui", "base_price": 60}}
+    ],
+    "customers": [
+      {"id": "C1", "table_id": "T1", "dish_id": "goi_bong_sung", "patience_ticks_left": 3600},
+      {"id": "C2", "table_id": "T2", "dish_id": "lau_mam", "state": "eating", "order_status": "served", "eat_ticks_left": 1800, "base_price": 200, "tip": 0},
+      {"id": "C3", "table_id": "T3", "dish_id": "ca_keo_nuong", "state": "eating", "order_status": "served", "eat_ticks_left": 1, "base_price": 70, "tip": 0},
+      {"id": "C4", "table_id": "T4", "dish_id": "ca_loc_nuong_trui", "order_status": "assigned", "patience_ticks_left": 3600}
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "table_footprint": {"half_width": 1.24, "half_depth": 0.86},
+  "stove_footprint": {"half_width": 0.68, "half_depth": 0.68},
+  "counter_footprint": {"half_width": 1.05, "half_depth": 0.58},
+  "wall_margin": {"x_min": 0.45, "x_max": 0.45, "z_min": 0.45, "z_max": 0.65},
+  "static_obstacles": [
+    {"id": "pot_back_left", "pos": [0.42, 9.45], "half_width": 0.62, "half_depth": 0.62},
+    {"id": "pot_back_right", "pos": [15.58, 9.45], "half_width": 0.62, "half_depth": 0.62},
+    {"id": "vase_front_left", "pos": [0.42, 0.55], "half_width": 0.62, "half_depth": 0.62},
+    {"id": "vase_front_right", "pos": [15.58, 0.55], "half_width": 0.62, "half_depth": 0.62},
+    {"id": "ba_tu", "pos": [13.8, 9.15], "half_width": 0.55, "half_depth": 0.55},
+    {"id": "cooler", "pos": [0.75, 3.8], "half_width": 0.85, "half_depth": 0.68, "requires_upgrade": "cooler"}
+  ]
+}

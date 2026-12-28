@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.jsonl
+!tests/fixtures/*.jsonl
+.DS_Store
+.idea/
+dist/
+
+# Log runtime và dump headless
+*.log
+/-
+
+# Tooling cá nhân (spec-kit, Claude)
+/.claude/
+/.specify/
+
+# Asset concept thô, chưa dùng trong game
+/docs/concepts3d/ut_vy_hunyuan_raw.glb

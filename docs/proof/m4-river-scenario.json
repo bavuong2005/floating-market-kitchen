@@ -1,0 +1,10 @@
+{
+  "gather": {
+    "player": {"pos": [38, 7]},
+    "random_fish": false,
+    "fish": [
+      {"id": "F1", "kind": "ca_loc", "pos": [39, 7]},
+      {"id": "F2", "kind": "ca_linh", "pos": [44, 9]}
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "ruleset": "contract",
+    "mode": "gather",
+    "bytes": 111355,
+    "sha256": "a9ba025a38eb04ffddd75babb707fdbee401dc7b67a6b99effbc3a2cb6af8701"
+  },
+  {
+    "ruleset": "contract",
+    "mode": "quan",
+    "bytes": 39402,
+    "sha256": "255d4f492db3a9afdd91478698c0454eb64b5f27e8761d3a8cd275efc0872192"
+  },
+  {
+    "ruleset": "contract",
+    "mode": "day",
+    "bytes": 121715,
+    "sha256": "21d229226064171724054bfe753f9ea3fdc89743ee6bdc28ccc746ec236890ec"
+  },
+  {
+    "ruleset": "cho-noi-v2",
+    "mode": "gather",
+    "bytes": 112434,
+    "sha256": "c4f76881a716e104a5005cf2c64c3df17001f358da83de98a12de913ee31a3f4"
+  },
+  {
+    "ruleset": "cho-noi-v2",
+    "mode": "quan",
+    "bytes": 42818,
+    "sha256": "91a2d81947f37a4b9682279cf3c85468e2bfe36aada695d3dd332bd218b7e4d4"
+  },
+  {
+    "ruleset": "cho-noi-v2",
+    "mode": "day",
+    "bytes": 122794,
+    "sha256": "2bde2eabe1e266010440a99585993891bb961f654ab90987a65163360ab06712"
+  }
+]

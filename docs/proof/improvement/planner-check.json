@@ -1,0 +1,22 @@
+[
+  {
+    "portions": {
+      "a": 1,
+      "b": 0
+    },
+    "remaining": {
+      "flower": 0
+    },
+    "total": 1
+  },
+  {
+    "portions": {
+      "b": 1,
+      "a": 0
+    },
+    "remaining": {
+      "flower": 0
+    },
+    "total": 1
+  }
+]

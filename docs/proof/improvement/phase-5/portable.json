@@ -1,0 +1,10 @@
+{
+  "gather": {
+    "caught": "ca_loc",
+    "assets": "pass"
+  },
+  "day": {
+    "checkpoint": "created and resumed",
+    "assets": "pass"
+  }
+}

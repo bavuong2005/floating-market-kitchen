@@ -1,0 +1,156 @@
+﻿{
+    "ruleset":  "cho-noi-v2",
+    "seed":  1,
+    "telemetry":  {
+                      "caught":  18,
+                      "missed":  16,
+                      "hits":  12,
+                      "released":  0,
+                      "purchases":  [
+                                        {
+                                            "upgrade":  "cooler",
+                                            "level":  1,
+                                            "price":  160,
+                                            "money":  218
+                                        },
+                                        {
+                                            "upgrade":  "basket",
+                                            "level":  1,
+                                            "price":  120,
+                                            "money":  98
+                                        }
+                                    ],
+                      "menus":  [
+                                    {
+                                        "day":  1,
+                                        "dishes":  [
+                                                       "goi_bong_sung",
+                                                       "ca_loc_nuong_trui"
+                                                   ]
+                                    }
+                                ]
+                  },
+    "days":  {
+                 "1":  {
+                           "served":  7,
+                           "left":  0,
+                           "money":  310,
+                           "tip":  68,
+                           "bonus":  0,
+                           "stock_in":  [
+                                            {
+                                                "id":  "I1",
+                                                "kind":  "ca_loc",
+                                                "fresh":  75.21666666666667
+                                            },
+                                            {
+                                                "id":  "I2",
+                                                "kind":  "bong_sung",
+                                                "fresh":  78.54166666666667
+                                            },
+                                            {
+                                                "id":  "I3",
+                                                "kind":  "bong_sung",
+                                                "fresh":  78.54166666666667
+                                            },
+                                            {
+                                                "id":  "I4",
+                                                "kind":  "ca_loc",
+                                                "fresh":  82.31666666666666
+                                            },
+                                            {
+                                                "id":  "I5",
+                                                "kind":  "bong_sung",
+                                                "fresh":  87.10833333333333
+                                            },
+                                            {
+                                                "id":  "I6",
+                                                "kind":  "bong_sung",
+                                                "fresh":  87.10833333333333
+                                            },
+                                            {
+                                                "id":  "I7",
+                                                "kind":  "ca_loc",
+                                                "fresh":  90.79166666666667
+                                            },
+                                            {
+                                                "id":  "I8",
+                                                "kind":  "bong_sung",
+                                                "fresh":  92.53333333333333
+                                            },
+                                            {
+                                                "id":  "I9",
+                                                "kind":  "bong_sung",
+                                                "fresh":  92.53333333333333
+                                            }
+                                        ],
+                           "dishes":  {
+                                          "goi_bong_sung":  3,
+                                          "ca_loc_nuong_trui":  3,
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  4.400000000000001,
+                           "rep_delta":  1.4
+                       },
+                 "2":  {
+                           "served":  1,
+                           "left":  0,
+                           "money":  10,
+                           "tip":  2,
+                           "bonus":  0,
+                           "stock_in":  [
+
+                                        ],
+                           "dishes":  {
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  4.600000000000001,
+                           "rep_delta":  0.2
+                       },
+                 "3":  {
+                           "served":  1,
+                           "left":  0,
+                           "money":  10,
+                           "tip":  2,
+                           "bonus":  0,
+                           "stock_in":  [
+
+                                        ],
+                           "dishes":  {
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  4.800000000000002,
+                           "rep_delta":  0.2
+                       },
+                 "4":  {
+                           "served":  1,
+                           "left":  0,
+                           "money":  10,
+                           "tip":  2,
+                           "bonus":  0,
+                           "stock_in":  [
+
+                                        ],
+                           "dishes":  {
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  5,
+                           "rep_delta":  0.2
+                       },
+                 "5":  {
+                           "served":  1,
+                           "left":  0,
+                           "money":  10,
+                           "tip":  2,
+                           "bonus":  0,
+                           "stock_in":  [
+
+                                        ],
+                           "dishes":  {
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  5,
+                           "rep_delta":  0
+                       }
+             }
+}

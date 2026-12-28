@@ -1,0 +1,16 @@
+{
+  "ruleset": "con-nuoc-lon-1",
+  "day": 2,
+  "cycle": 2700,
+  "flood_ticks": 1500,
+  "channel": [22, 54],
+  "depth": [3, 11],
+  "current_per_second": 2.6,
+  "school_size": 4,
+  "boat_pos": [15, 5],
+  "arrival": 600,
+  "departure": 8100,
+  "dish": "ca_keo_nuong",
+  "portions": 2,
+  "reward": 180
+}

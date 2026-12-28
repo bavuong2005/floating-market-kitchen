@@ -1,0 +1,264 @@
+﻿{
+    "ruleset":  "cho-noi-v2",
+    "seed":  1,
+    "telemetry":  {
+                      "caught":  13,
+                      "missed":  7,
+                      "hits":  0,
+                      "released":  0,
+                      "purchases":  [
+                                        {
+                                            "upgrade":  "cooler",
+                                            "level":  1,
+                                            "price":  160,
+                                            "money":  218
+                                        },
+                                        {
+                                            "upgrade":  "basket",
+                                            "level":  1,
+                                            "price":  120,
+                                            "money":  98
+                                        },
+                                        {
+                                            "upgrade":  "stove",
+                                            "level":  1,
+                                            "price":  180,
+                                            "money":  167
+                                        },
+                                        {
+                                            "upgrade":  "seat",
+                                            "level":  1,
+                                            "price":  200,
+                                            "money":  3
+                                        }
+                                    ],
+                      "menus":  [
+                                    {
+                                        "day":  1,
+                                        "dishes":  [
+                                                       "goi_bong_sung",
+                                                       "ca_loc_nuong_trui"
+                                                   ]
+                                    },
+                                    {
+                                        "day":  2,
+                                        "dishes":  [
+                                                       "ca_loc_nuong_trui",
+                                                       "canh_chua_ca_loc",
+                                                       "lau_ca_linh_dien_dien"
+                                                   ]
+                                    }
+                                ]
+                  },
+    "days":  {
+                 "1":  {
+                           "served":  7,
+                           "left":  0,
+                           "money":  310,
+                           "tip":  68,
+                           "bonus":  0,
+                           "stock_in":  [
+                                            {
+                                                "id":  "I1",
+                                                "kind":  "ca_loc",
+                                                "fresh":  77.63333333333334
+                                            },
+                                            {
+                                                "id":  "I2",
+                                                "kind":  "bong_sung",
+                                                "fresh":  80.15
+                                            },
+                                            {
+                                                "id":  "I3",
+                                                "kind":  "bong_sung",
+                                                "fresh":  80.15
+                                            },
+                                            {
+                                                "id":  "I4",
+                                                "kind":  "ca_loc",
+                                                "fresh":  83.88333333333334
+                                            },
+                                            {
+                                                "id":  "I5",
+                                                "kind":  "bong_sung",
+                                                "fresh":  87.73333333333333
+                                            },
+                                            {
+                                                "id":  "I6",
+                                                "kind":  "bong_sung",
+                                                "fresh":  87.73333333333333
+                                            },
+                                            {
+                                                "id":  "I7",
+                                                "kind":  "ca_loc",
+                                                "fresh":  90.70833333333333
+                                            },
+                                            {
+                                                "id":  "I8",
+                                                "kind":  "bong_sung",
+                                                "fresh":  92.46666666666667
+                                            },
+                                            {
+                                                "id":  "I9",
+                                                "kind":  "bong_sung",
+                                                "fresh":  92.46666666666667
+                                            }
+                                        ],
+                           "dishes":  {
+                                          "goi_bong_sung":  3,
+                                          "ca_loc_nuong_trui":  3,
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  4.400000000000001,
+                           "rep_delta":  1.4
+                       },
+                 "2":  {
+                           "served":  3,
+                           "left":  0,
+                           "money":  190,
+                           "tip":  44,
+                           "bonus":  15,
+                           "stock_in":  [
+                                            {
+                                                "id":  "I10",
+                                                "kind":  "ca_linh",
+                                                "fresh":  17.8
+                                            },
+                                            {
+                                                "id":  "I11",
+                                                "kind":  "ca_loc",
+                                                "fresh":  27.85
+                                            },
+                                            {
+                                                "id":  "I12",
+                                                "kind":  "ca_linh",
+                                                "fresh":  29.316666666666666
+                                            },
+                                            {
+                                                "id":  "I13",
+                                                "kind":  "ca_loc",
+                                                "fresh":  32.84166666666667
+                                            },
+                                            {
+                                                "id":  "I14",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  39.80833333333333
+                                            },
+                                            {
+                                                "id":  "I15",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  39.80833333333333
+                                            },
+                                            {
+                                                "id":  "I16",
+                                                "kind":  "ca_linh",
+                                                "fresh":  40.825
+                                            },
+                                            {
+                                                "id":  "I17",
+                                                "kind":  "ca_linh",
+                                                "fresh":  62.041666666666664
+                                            },
+                                            {
+                                                "id":  "I18",
+                                                "kind":  "ca_linh",
+                                                "fresh":  71.01666666666667
+                                            }
+                                        ],
+                           "dishes":  {
+                                          "ca_loc_nuong_trui":  1,
+                                          "lau_ca_linh_dien_dien":  1,
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  5,
+                           "rep_delta":  0.6
+                       },
+                 "3":  {
+                           "served":  1,
+                           "left":  0,
+                           "money":  10,
+                           "tip":  2,
+                           "bonus":  0,
+                           "stock_in":  [
+                                            {
+                                                "id":  "I19",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  11.833333333333334
+                                            },
+                                            {
+                                                "id":  "I20",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  11.833333333333334
+                                            }
+                                        ],
+                           "dishes":  {
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  5,
+                           "rep_delta":  0
+                       },
+                 "4":  {
+                           "served":  1,
+                           "left":  0,
+                           "money":  10,
+                           "tip":  2,
+                           "bonus":  0,
+                           "stock_in":  [
+                                            {
+                                                "id":  "I21",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  13.65
+                                            },
+                                            {
+                                                "id":  "I22",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  13.65
+                                            },
+                                            {
+                                                "id":  "I23",
+                                                "kind":  "ca_loc",
+                                                "fresh":  18.05
+                                            }
+                                        ],
+                           "dishes":  {
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  5,
+                           "rep_delta":  0
+                       },
+                 "5":  {
+                           "served":  1,
+                           "left":  0,
+                           "money":  10,
+                           "tip":  2,
+                           "bonus":  0,
+                           "stock_in":  [
+                                            {
+                                                "id":  "I24",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  11.641666666666667
+                                            },
+                                            {
+                                                "id":  "I25",
+                                                "kind":  "bong_dien_dien",
+                                                "fresh":  11.641666666666667
+                                            },
+                                            {
+                                                "id":  "I26",
+                                                "kind":  "ca_linh",
+                                                "fresh":  30.866666666666667
+                                            },
+                                            {
+                                                "id":  "I27",
+                                                "kind":  "ca_linh",
+                                                "fresh":  35.975
+                                            }
+                                        ],
+                           "dishes":  {
+                                          "chao_trang":  1
+                                      },
+                           "reputation":  5,
+                           "rep_delta":  0
+                       }
+             }
+}

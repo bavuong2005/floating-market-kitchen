@@ -1,0 +1,765 @@
+"""Cửa sổ chơi trực tiếp bằng TRÌNH DUYỆT, chỉ dùng thư viện chuẩn Python.
+
+    python3 -m chonoi.live --mode gather|quan|day [--days N] [--seed N] [--port 8000]
+
+Máy chủ HTTP nhỏ (ThreadingHTTPServer) phục vụ `chonoi/web/index.html` và hai API:
+    GET  /state  -> snapshot JSON hiện tại (cùng trường như dòng snapshot của headless) + `meta` + `events`
+    POST /input  -> {"move": [a, b], "interact": bool, "catch": bool}   (trạng thái phím đang giữ)
+                    v1.1: + "pause", "shop_done" (bool, cạnh lên), "buy": "oxygen"|"hp" (lệnh một lần)
+    POST /restart -> chơi lại từ đầu (cùng seed, cùng scenario)
+POST /start   -> bắt đầu lượt từ menu; /continue mở pha kế trong mode day
+POST /route   -> chọn tuyến đầu ngày; /service-style chọn ưu tiên món trước ca tối
+
+Mô phỏng chạy 60 tick/s trong một luồng nền sau khi bắt đầu, dùng CÙNG lớp sim như headless (qua `runner.Session`).
+Client chỉ ĐỌC snapshot và tự bỏ qua trường chưa có, nên luật do nhóm viết thêm trường nào cũng không vỡ.
+Ngẫu nhiên vẫn đi qua `Streams` (seed); chỉ nhịp chạy theo đồng hồ thật, không đi vào luật.
+
+v1.1 (TV6, T248): `--mode day [--days N]`; `meta` = tuning của PHA hiện tại + `phase`, `menu`, `day_plan`
+(của Ngày), `shop` (catalog nâng cấp), `upgrades`, `active_upgrades`, `day`, `days_completed`; snapshot thêm
+`paused` (bool) — để UI (chonoi/web) dựng DayIntro/EveningIntro/Shop/pause chỉ từ /state.
+"""
+
+import argparse
+import json
+import os
+import sys
+import threading
+import time
+import traceback
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from .contract import DEFAULT_PATH, load_contract
+from .errors import BadInput
+from .inputs import BUTTONS_V10, LiveInputs, buttons_for
+from .inventory import menu_kinds, read_inventory
+from .runner import Session
+from .scenario import load_scenario
+from .sim.day import missing_day_keys
+from .checkpoint import CheckpointStore, fingerprint
+from .rulesets import apply_vision
+
+WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+FEATURES_PATH = os.path.join(os.path.dirname(WEB_DIR), "live-features.json")
+TICK_S = 1.0 / 60.0
+MAX_BODY = 4096
+RECENT_EVENTS = 40
+
+
+class LiveGame:
+    """Một lượt chơi + luồng nền bước 60 tick/s. Mọi truy cập trạng thái đi qua khóa."""
+
+    def __init__(self, mode, tuning, scenario, seed, inventory=None, inventory_out=None, days=1, contract=None, features=None, save_path=None):
+        version = (contract or {}).get("contract_version", "1.0")
+        if (features or {}).get("vision"):
+            tuning = apply_vision(tuning, features)
+        fish_per_catch = (features or {}).get("fish_per_catch")
+        if mode in ("gather", "day") and fish_per_catch is not None:
+            gather = tuning["gather"]
+            fish_yield = dict.fromkeys(gather["fish_yield"], fish_per_catch)
+            tuning = {**tuning, "gather": {**gather, "fish_yield": fish_yield}}
+        seat = (features or {}).get("seat_upgrade")
+        if mode == "day" and seat and tuning["shop"]["upgrades"].get("oxygen"):
+            upgrades = dict(tuning["shop"]["upgrades"])
+            upgrades["seat"] = [{"level": 1, "price": upgrades["oxygen"][0]["price"],
+                                "desc": f'{seat["table_id"]} +{seat["patience_bonus_s"]} giây kiên nhẫn'}]
+            tuning = {**tuning, "shop": {**tuning["shop"], "upgrades": upgrades}}
+        self._args = (mode, tuning, scenario, seed, inventory, days, version)
+        self.buttons, self.strings = buttons_for(contract) if contract is not None else (BUTTONS_V10, ())
+        self.mode = mode
+        self.features = features or {}
+        self.restaurant_layout = json.loads(Path(__file__).with_name("restaurant-layout.json").read_text(encoding="utf-8"))
+        self.table_footprint = self.restaurant_layout["table_footprint"]
+        self.high_tide = None
+        if mode == "day" and self.features.get("vision"):
+            self.high_tide = json.loads(Path(__file__).with_name("high-tide.json").read_text(encoding="utf-8"))
+        self.tuning = tuning
+        self.story = None
+        if self.features.get("vision"):
+            story_path = Path(__file__).with_name(self.features["vision"]["dialogue"])
+            self.story = json.loads(story_path.read_text(encoding="utf-8"))
+        self.inventory_out = inventory_out
+        self._lock = threading.Lock()
+        self._request_lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self.waiting_for_start = True
+        self.run_id = 0
+        self.selected_route = "shore" if mode == "day" and "shore" in tuning.get("gather", {}).get("route_choices", {}) else None
+        self.save_store = CheckpointStore(save_path, fingerprint([tuning, features, days, version])) if save_path and mode == "day" else None
+        self.save_error = None
+        self.saved_campaign = None
+        self.owner = None
+        self.owner_seen = 0
+        if self.save_store:
+            try:
+                self.saved_campaign = self.save_store.read()
+            except ValueError as exc:
+                self.save_error = str(exc)
+        self._reset()
+
+    def _reset(self):
+        self.run_id += 1
+        self.special_order = None
+        self.day_results = {}
+        self.telemetry = {"caught": 0, "missed": 0, "hits": 0, "released": 0, "purchases": [], "menus": []}
+        self.actions = {}
+        self._served_money = {}
+        self.session = Session(*self._args)
+        self.inputs = LiveInputs(self.buttons)
+        self.events = self.session.initial_events()
+        self._saved = False
+        self.error = None
+        self.waiting_for_start = True
+
+    # --- luồng nền ----------------------------------------------------------------
+    def start(self):
+        self._thread = threading.Thread(target=self._loop, name="chonoi-sim", daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=2)
+
+    def _loop(self):
+        nxt = time.perf_counter()
+        while not self._stop.is_set():
+            if self.waiting_for_start:
+                self._stop.wait(0.05)
+                nxt = time.perf_counter()
+                continue
+            nxt += TICK_S
+            with self._lock:
+                try:
+                    if self.owner and time.monotonic() - self.owner_seen > 4:
+                        self.inputs = LiveInputs(self.buttons)
+                        self.session.paused = True
+                        self.owner = None
+                    old_phase = getattr(self.session.sim, "phase", self.session.sim.mode)
+                    self._tick_once()
+                    new_phase = getattr(self.session.sim, "phase", self.session.sim.mode)
+                    if self.mode == "day" and old_phase != new_phase:
+                        self.waiting_for_start = True
+                except Exception:  # luật của nhóm lỗi: báo ra terminal + client, dừng bước (restart để chơi lại)
+                    self.error = traceback.format_exc()
+                    sys.stderr.write(self.error)
+                    self.session.sim.done = True
+                    self.session.sim.reason = "error"
+            delay = nxt - time.perf_counter()
+            if delay > 0:
+                self._stop.wait(delay)
+            elif delay < -0.25:  # chạy chậm quá thì bỏ bù, tránh chạy dồn
+                nxt = time.perf_counter()
+
+    def _tick_once(self):
+        s = self.session
+        if s.done:
+            return
+        old_phase = s.sim.phase
+        if s.sim.phase == "quan":
+            self._restaurant().require_table_cleanup = True
+        self._prepare_features()
+        rows = s.step(self.inputs.advance())
+        for row in rows:
+            self.events.append(row)
+            self._record_day_event(row)
+            counter = {"fish_caught": "caught", "catch_missed": "missed", "monster_hit": "hits"}.get(row["name"])
+            if counter:
+                self.telemetry[counter] += 1
+            if row["name"] == "bought":
+                self.telemetry["purchases"].append(row["data"])
+        self._prepare_features()
+        if old_phase != s.sim.phase or any(row["name"] in ("bought", "boat_loaded", "boat_paid") for row in rows) or s.done:
+            self._save_checkpoint()
+        del self.events[:-RECENT_EVENTS]
+        if s.done and not self._saved:
+            self._saved = True
+            if self.inventory_out:
+                try:
+                    s.write_inventory_if_done(self.inventory_out)
+                except OSError as e:
+                    sys.stderr.write(f"lỗi ghi kho: {e}\n")
+
+    # --- API cho handler -----------------------------------------------------------
+    def state_json(self) -> bytes:
+        with self._lock:
+            snap = self.session.snapshot()
+            snap["paused"] = self.session.paused
+            snap["run_id"] = self.run_id
+            if self.features.get("practice"):
+                snap["practice"] = True
+            snap["meta"] = self._meta(snap)
+            snap["events"] = list(self.events)
+            snap["finished"] = self.session.done
+            snap["started"] = not self.waiting_for_start
+            snap["route"] = self.selected_route
+            snap["reason"] = self.session.sim.reason if self.session.done else None
+            snap["error"] = self.error
+            snap["save_error"] = self.save_error
+            snap["saved_campaign"] = self.saved_campaign[1] if self.saved_campaign else None
+            snap["ruleset_version"] = self.features.get("ruleset_version", "contract")
+            snap["seed"] = (self.session.sim.streams if self.mode == "day" else self.session.sim.rng)._seed
+            if self.story and self.mode == "day":
+                day = self.session.sim.day
+                previous = self.day_results.get(day - 1)
+                dialogue = list(self.story["days"].get(str(day), []))
+                if previous:
+                    key = "previous_success" if previous["served"] else "previous_empty"
+                    dialogue.insert(0, self.story[key])
+                    if previous.get("guests"):
+                        line = dict(self.story["guest_success"])
+                        line["words"] = line["words"].replace("{guest}", previous["guests"][0])
+                        dialogue.insert(0, line)
+                snap["dialogue"] = dialogue
+                snap["ending"] = self.story["ending"]
+            if self.special_order:
+                snap["special_order"] = self.special_order
+            if self.mode == "day":
+                snap["day_result"] = self.day_results.get(snap["day"])
+                if self.session.done:
+                    totals = {}
+                    for result in self.day_results.values():
+                        for dish, count in result["dishes"].items():
+                            totals[dish] = totals.get(dish, 0) + count
+                    snap["summary"] = {"money": snap["money"], "score": snap["score"], "reputation": snap["reputation"],
+                                       "top_dish": min(totals, key=lambda dish: (-totals[dish], dish), default=None)}
+            if snap["phase"] == "quan" and not self.session.done:
+                quan = self._restaurant()
+                if quan.vision:
+                    snap["menu_options"] = quan.menu_options()
+                    snap["menu_stock"] = quan._available()
+                    prepared = [stove["dish"] for stove in quan.stoves if stove["state"] == "ready"] + [quan.hand]
+                    if quan.counter:
+                        prepared += quan.counter["slots"]
+                    snap["menu_prepared"] = [dish["dish_id"] for dish in prepared if isinstance(dish, dict)]
+                    snap["selected_menu"] = quan.selected_menu
+                    snap["menu_slots"] = quan.vision["menu_slots"]
+                    snap["active_upgrades"] = quan.active_upgrades
+                snap["counter"] = quan.counter
+                snap["service_action"] = quan.service_action()
+                if self.waiting_for_start:
+                    snap["cookable"] = [dish for dish, info in quan.cooking_menu().items() if info["can_cook"]]
+                    snap["can_skip_empty_shift"] = (self.mode == "day" and not any(info["portions"] for info in quan.menu_options().values())
+                                                    and not quan.customers and not quan.hand
+                                                    and all(b["state"] == "idle" for b in quan.stoves))
+                    snap["has_fallback_meal"] = bool(quan.fallback_dish and not quan.fallback_used)
+                snap["nearby_idle_stove"] = quan.nearby_idle_stove()
+                snap["nearby_dirty_table"] = quan.nearby_dirty_table()
+                if snap["nearby_idle_stove"] is not None:
+                    snap["cooking_menu"] = quan.cooking_menu()
+            return json.dumps(snap, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+    def _restaurant(self):
+        sim = self.session.sim
+        return sim.child if self.mode == "day" else sim
+
+    def _save_checkpoint(self):
+        if not self.save_store:
+            return
+        payload = {key: getattr(self, key) for key in (
+            "session", "special_order", "day_results", "selected_route", "events", "telemetry", "actions")}
+        label = {"day": self.session.sim.day, "phase": self.session.sim.phase,
+                 "money": self.session.sim.money, "finished": self.session.done}
+        try:
+            self.save_store.write(payload, label)
+            self.saved_campaign = self.save_store.read()
+            self.save_error = None
+        except (OSError, ValueError) as exc:
+            self.save_error = str(exc)
+
+    def resume_campaign(self):
+        with self._lock:
+            if not (self.waiting_for_start or self.session.paused) or not self.save_store:
+                raise ValueError("Chỉ tiếp tục hồ sơ khi đang ở màn chờ.")
+            saved = self.save_store.read()
+            if saved is None:
+                raise ValueError("Chưa có hồ sơ để tiếp tục.")
+            payload, _, recovered = saved
+            for key in ("session", "special_order", "day_results", "selected_route", "events"):
+                setattr(self, key, payload[key])
+            self.telemetry = payload.get("telemetry", self.telemetry)
+            self.actions = payload.get("actions", {})
+            self.inputs = LiveInputs(self.buttons)
+            self.session.paused = False
+            self.waiting_for_start = True
+            self.run_id += 1
+            self.error = None
+            self._saved = self.session.done
+            self.save_error = "Đã khôi phục bản dự phòng." if recovered else None
+
+    def claim_control(self, client):
+        if not client:
+            return
+        with self._lock:
+            now = time.monotonic()
+            if self.owner and self.owner != client and now - self.owner_seen < 3:
+                raise ValueError("Một cửa sổ khác đang điều khiển. Chuyển về cửa sổ đó hoặc chờ 3 giây.")
+            self.owner, self.owner_seen = client, now
+
+    def lose_focus(self):
+        with self._lock:
+            self.inputs = LiveInputs(self.buttons)
+            if not self.waiting_for_start and not self.session.done:
+                self.session.paused = True
+            self.owner = None
+
+    def _prepare_features(self):
+        sim = self.session.sim
+        if (self.high_tide and sim.day == self.high_tide["day"]
+                and sim.phase in ("gather", "quan") and not hasattr(sim.child, "tide")):
+            sim.child.tide = self.high_tide
+            if sim.phase == "quan":
+                sim.child.boat_tray = []
+        if self.mode == "day" and sim.phase == "gather":
+            if self.special_order and self.special_order["day"] != sim.day:
+                self.special_order = None
+            cfg = self.features.get("special_order", {})
+            dish = cfg.get("dishes", {}).get(str(sim.day))
+            if (dish and sim.day >= cfg["first_day"] and dish in self.tuning["menu"]
+                    and dish in sim.day_plan["dishes"]
+                    and (not self.special_order or self.special_order["day"] != sim.day)):
+                recipe = self.tuning["menu"][dish]
+                self.special_order = {"day": sim.day, "dish": dish, "recipe": recipe["recipe"],
+                                      "bonus": int(recipe["price"] * cfg["bonus_ratio"]), "status": "offered"}
+        if sim.phase == "quan":
+            quan = self._restaurant()
+            quan.manual_cooking = True
+            quan.table_footprint = self.table_footprint
+            quan.layout_obstacles = self.restaurant_layout
+            seat = self.features.get("seat_upgrade")
+            if self.mode == "day" and seat and sim.state.active_upgrades.get("seat"):
+                quan.table_patience_bonus[seat["table_id"]] = seat["patience_bonus_s"]
+            config = self.features.get("counter")
+            if config and quan.counter is None:
+                quan.counter = {"id": "QUAY", **config, "slots": [None] * config["slots"]}
+            order = self.special_order
+            if order and order["status"] == "accepted":
+                available = quan._available()
+                order["status"] = "waiting" if all(available.get(k, 0) >= n for k, n in order["recipe"].items()) else "missing"
+                quan.special_order = order
+        elif sim.phase == "shop" and self.special_order and self.special_order["status"] in ("waiting", "serving"):
+            self.special_order["status"] = "missed"
+
+    def _record_day_event(self, event):
+        if self.mode != "day":
+            return
+        day, name, data = event["day"], event["name"], event["data"]
+        if day not in self.day_results:
+            self.day_results[day] = {"served": 0, "left": 0, "money": 0, "tip": 0, "bonus": 0,
+                                     "stock_in": {}, "dishes": {}, "reputation": self.session.sim.reputation}
+        result = self.day_results[day]
+        if name == "gather_end":
+            result["stock_in"] = data["inventory"]["items"]
+        elif name == "boat_paid":
+            result["money"] += data["amount"]
+            result["served"] += data["portions"]
+            result["dishes"][data["dish"]] = result["dishes"].get(data["dish"], 0) + data["portions"]
+        elif name == "served":
+            result["served"] += 1
+            dish = data["dish_id"]
+            result["dishes"][dish] = result["dishes"].get(dish, 0) + 1
+        elif name == "customer_left" and data.get("reason") == "patience":
+            result["left"] += 1
+        elif name == "boat_paid":
+            result["money"] += data["amount"]
+            result["served"] += data["portions"]
+            dish = data["dish"]
+            result["dishes"][dish] = result["dishes"].get(dish, 0) + data["portions"]
+        elif name == "paid":
+            result["money"] += data["base_price"]
+            result["tip"] += data["tip"]
+            result["bonus"] += data.get("special_bonus", 0)
+            if data.get("guest_name"):
+                result.setdefault("guests", [])
+                if data["guest_name"] not in result["guests"]:
+                    result["guests"].append(data["guest_name"])
+        elif name == "quan_end":
+            result["rep_delta"] = round(data["reputation"] - result["reputation"], 2)
+            result["reputation"] = data["reputation"]
+
+    def choose_special_order(self, choice):
+        with self._lock:
+            order = self.special_order
+            if (choice not in ("accept", "decline") or self.session.sim.phase != "gather"
+                    or not self.waiting_for_start or not order or order["status"] != "offered"):
+                raise ValueError("Món hẹn chỉ chọn được trước khi xuống sông.")
+            order["status"] = "accepted" if choice == "accept" else "declined"
+
+    def choose_menu(self, dishes):
+        with self._lock:
+            if self.session.sim.phase != "quan" or not self.waiting_for_start:
+                raise ValueError("Chọn thực đơn trước khi mở ca.")
+            self._restaurant().select_menu(dishes)
+            self.telemetry["menus"].append({"day": getattr(self.session.sim, "day", 1), "dishes": list(dishes)})
+
+    def discard_item(self, item_id):
+        with self._lock:
+            if self.session.sim.phase != "gather" or self.session.paused or self.waiting_for_start or self.session.done:
+                raise ValueError("Chỉ thả đồ khi đang thu thập.")
+            gather = self.session.sim.child if self.mode == "day" else self.session.sim
+            item = next((item for item in gather.hold if isinstance(item, dict) and item["id"] == item_id), None)
+            if item is None:
+                raise ValueError("Đồ đã được thay đổi, hãy chọn lại.")
+            gather.hold.remove(item)
+            self.telemetry["released"] += 1
+            self.events.append(self.session._row("item_released", {"item_id": item_id, "kind": item["kind"]}))
+
+    def take_counter_dish(self, slot):
+        with self._lock:
+            session = self.session
+            if session.sim.phase != "quan" or session.paused or session.done or self.waiting_for_start:
+                raise ValueError("Chỉ lấy món ở quầy trong ca tối đang chạy.")
+            self.events.append(session._row(*self._restaurant().take_counter_dish(slot)))
+            del self.events[:-RECENT_EVENTS]
+
+    def cook(self, stove_id, dish_id):
+        if not isinstance(stove_id, str) or not isinstance(dish_id, str):
+            raise ValueError("Bếp và món phải là chuỗi.")
+        with self._lock:
+            session = self.session
+            if session.sim.phase != "quan" or session.paused or session.done or self.waiting_for_start:
+                raise ValueError("Chỉ nấu được trong ca tối đang chạy.")
+            event = self._restaurant().cook_choice(stove_id, dish_id)
+            self.events.append(session._row(*event))
+            del self.events[:-RECENT_EVENTS]
+            if hasattr(self._restaurant(), "boat_tray"):
+                self._save_checkpoint()
+
+    def _meta(self, snap) -> dict:
+        """Tuning của pha hiện tại (gather/quan) + dữ liệu cho UI. Gather/quan độc lập giữ như v1.0."""
+        if self.mode == "quan":
+            return {**self.tuning["quan"], "menu": self.tuning["menu"], "vision": self.tuning.get("vision")}
+        if self.mode != "day":
+            return {**self.tuning[self.mode], "vision": self.tuning.get("vision")}
+        phase = snap["phase"]
+        meta = dict(self.tuning.get(phase, {})) if phase in ("gather", "quan") else {}
+        if self.tuning.get("vision"):
+            meta["vision"] = self.tuning["vision"]
+        sim = self.session.sim
+        meta.update({"phase": phase, "menu": self.tuning["menu"], "day_plan": snap.get("day_plan"),
+                     "shop": self.tuning["shop"], "upgrades": snap.get("upgrades"),
+                     "active_upgrades": snap.get("active_upgrades"), "day": snap.get("day"),
+                     "days": sim.days, "days_completed": sim.days_completed})
+        return meta
+
+    def set_input(self, body: dict):
+        move = body.get("move")
+        if move is not None:
+            ok = (isinstance(move, list) and len(move) == 2 and
+                  all(isinstance(c, (int, float)) and not isinstance(c, bool) and abs(c) <= 1 for c in move))
+            if not ok:
+                raise ValueError("move phải là [a, b] trong [-1, 1]")
+        buttons = {}
+        for b in self.buttons:
+            if b in body:
+                if not isinstance(body[b], bool):
+                    raise ValueError(f"{b} phải là boolean")
+                buttons[b] = body[b]
+        buy = None
+        if "buy" in self.strings and "buy" in body:
+            buy = body["buy"]
+            if not (isinstance(buy, str) and buy):
+                raise ValueError("buy phải là chuỗi khác rỗng")
+        with self._lock:
+            self.inputs.set(move, buy=buy, **buttons)
+
+    def restart(self):
+        with self._lock:
+            self._reset()
+
+    def select_route(self, route):
+        choices = self.tuning.get("gather", {}).get("route_choices", {})
+        if not isinstance(route, str) or route not in choices:
+            raise ValueError("tuyến thu hoạch không hợp lệ")
+        with self._lock:
+            if not self.waiting_for_start or self.mode != "day" or self.session.sim.phase != "gather":
+                raise ValueError("chỉ chọn tuyến trước khi bắt đầu Ngày")
+            self.selected_route = route
+
+    def begin(self):
+        with self._lock:
+            if not self.waiting_for_start:
+                return
+            if self.session.tick == 0:
+                self._prepare_features()
+                self._save_checkpoint()
+            if (self.mode == "day" and self.session.sim.phase == "gather"
+                    and self.selected_route):
+                choice = self.tuning["gather"]["route_choices"][self.selected_route]
+                child = self.session.sim.child
+                child.pos = [float(value) for value in choice["start_pos"]]
+                child.oxygen_ticks = max(0, child.oxygen_ticks - int(round(choice["oxygen_cost_s"] * 60)))
+            if self.session.sim.phase == "gather" and self.special_order and self.special_order["status"] == "offered":
+                self.special_order["status"] = "declined"
+            self.waiting_for_start = False
+
+    def continue_phase(self, empty_choice=None):
+        with self._lock:
+            if empty_choice is not None:
+                if (empty_choice not in ("porridge", "close") or self.mode != "day"
+                        or self.session.sim.phase != "quan" or not self.waiting_for_start):
+                    raise ValueError("Lựa chọn ca tối không hợp lệ.")
+                quan = self._restaurant()
+                if any(info["portions"] for info in quan.menu_options().values()) or quan.customers or quan.hand or any(b["state"] != "idle" for b in quan.stoves):
+                    raise ValueError("Chỉ áp dụng khi quán chưa có khách và nguyên liệu chưa đủ một món.")
+                if empty_choice == "close":
+                    quan.time_left_ticks = 1  # Chốt qua vòng tick bình thường để bàn giao đúng một lần.
+                elif not quan.fallback_dish or quan.fallback_used:
+                    raise ValueError("Ca này không có món dự phòng.")
+            if self.mode == "day":
+                quan = self._restaurant()
+                if self.session.sim.phase == "quan" and quan.vision and not empty_choice and quan.selected_menu is None:
+                    options = quan.menu_options()
+                    if any(info["portions"] for info in options.values()):
+                        raise ValueError("Hãy chọn thực đơn trước khi mở quán.")
+                self.waiting_for_start = False
+
+    def select_service_style(self, style):
+        styles = self.tuning.get("quan", {}).get("service_styles", {})
+        if not isinstance(style, str) or style not in styles:
+            raise ValueError("kiểu phục vụ không hợp lệ")
+        with self._lock:
+            if (self.mode != "day" or self.session.sim.phase != "quan"
+                    or not self.waiting_for_start):
+                raise ValueError("chỉ chọn kiểu phục vụ trong ca tối")
+            self.session.sim.child.order_style = style
+
+
+class _Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    game: LiveGame = None  # gán trên lớp con trong make_server
+
+    def log_message(self, fmt, *args):  # yên lặng
+        pass
+
+    def _send(self, code, body: bytes, ctype="application/json; charset=utf-8"):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (ConnectionResetError, BrokenPipeError):
+            pass
+
+    def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path == "/state":
+            self._send(200, self.game.state_json())
+        elif path == "/report":
+            with self.game._lock:
+                report = {"ruleset": self.game.features.get("ruleset_version", "contract"),
+                          "seed": self.game._args[3], "telemetry": self.game.telemetry, "days": self.game.day_results}
+                self._send(200, json.dumps(report, ensure_ascii=False).encode("utf-8"))
+        elif path in ("/", "/index.html"):
+            try:
+                with open(os.path.join(WEB_DIR, "index.html"), "rb") as f:
+                    self._send(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._send(404, b'{"error":"thieu index.html"}')
+        else:
+            # file tĩnh trong chonoi/web/ (vd. pixi.min.js); chặn thoát khỏi thư mục web
+            rel = path.lstrip("/")
+            file_path = os.path.abspath(os.path.join(WEB_DIR, rel))
+            if file_path.startswith(os.path.abspath(WEB_DIR) + os.sep) and os.path.isfile(file_path):
+                ctype = {".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+                         ".json": "application/json; charset=utf-8", ".png": "image/png", ".mjs": "application/javascript; charset=utf-8", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".ttf": "font/ttf", ".txt": "text/plain; charset=utf-8"}.get(os.path.splitext(file_path)[1].lower(), "application/octet-stream")
+                try:
+                    with open(file_path, "rb") as f:
+                        self._send(200, f.read(), ctype)
+                    return
+                except OSError:
+                    pass
+            self._send(404, b'{"error":"khong co"}')
+
+    def do_POST(self):
+        with self.game._request_lock:
+            self._post()
+
+    def _post(self):
+        path = self.path.split("?", 1)[0]
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if n < 0 or n > MAX_BODY:
+            self._send(400, b'{"error":"body sai"}')
+            return
+        raw = self.rfile.read(n) if n else b""
+        request_id = self.headers.get("X-Chonoi-Action")
+        request_key = (self.headers.get("X-Chonoi-Client", ""), request_id)
+        digest = fingerprint([path, raw.decode("utf-8", errors="replace")])
+        try:
+            if request_id:
+                with self.game._lock:
+                    previous = self.game.actions.get(request_key)
+                if previous:
+                    if previous != digest:
+                        raise ValueError("Mã thao tác đã được dùng cho yêu cầu khác.")
+                    self._send(200, b'{"ok":true,"replayed":true}')
+                    return
+            if path not in ("/focus",):
+                self.game.claim_control(self.headers.get("X-Chonoi-Client"))
+            if path == "/input":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(body, dict):
+                    raise ValueError("body phải là object")
+                self.game.set_input(body)
+            elif path == "/restart":
+                self.game.restart()
+            elif path == "/start":
+                self.game.begin()
+            elif path == "/resume":
+                self.game.resume_campaign()
+            elif path == "/focus":
+                if self.headers.get("X-Chonoi-Client") == self.game.owner:
+                    self.game.lose_focus()
+            elif path == "/heartbeat":
+                pass
+            elif path == "/continue":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(body, dict) or set(body) - {"empty_choice"}:
+                    raise ValueError("Lựa chọn ca tối không hợp lệ.")
+                self.game.continue_phase(body.get("empty_choice"))
+            elif path == "/route":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(body, dict) or set(body) != {"route"}:
+                    raise ValueError("route phải là object chỉ có trường route")
+                self.game.select_route(body["route"])
+            elif path == "/service-style":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(body, dict) or set(body) != {"style"}:
+                    raise ValueError("style phải là object chỉ có trường style")
+                self.game.select_service_style(body["style"])
+            elif path == "/cook":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(body, dict) or set(body) != {"stove", "dish"}:
+                    raise ValueError("Cần chọn một bếp và một món.")
+                self.game.cook(body["stove"], body["dish"])
+            elif path == "/menu":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                self.game.choose_menu(body.get("dishes"))
+            elif path == "/discard":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                self.game.discard_item(body.get("item_id"))
+            elif path in ("/counter", "/special-order"):
+                body = json.loads(raw.decode("utf-8") or "{}")
+                field = "slot" if path == "/counter" else "choice"
+                if not isinstance(body, dict) or set(body) != {field}:
+                    raise ValueError("Lựa chọn không hợp lệ.")
+                if field == "slot":
+                    self.game.take_counter_dish(body[field])
+                else:
+                    self.game.choose_special_order(body[field])
+            else:
+                self._send(404, b'{"error":"khong co"}')
+                return
+        except (ValueError, UnicodeDecodeError) as e:
+            self._send(400, json.dumps({"error": str(e)}).encode("utf-8"))
+            return
+        if request_id:
+            with self.game._lock:
+                self.game.actions[request_key] = digest
+                if len(self.game.actions) > 512:
+                    self.game.actions.pop(next(iter(self.game.actions)))
+        self._send(200, b'{"ok":true}')
+
+
+class LiveServer:
+    """Máy chủ + mô phỏng. port=0 -> cổng ngẫu nhiên (đọc `.port`)."""
+
+    def __init__(self, game: LiveGame, host="127.0.0.1", port=8000):
+        handler = type("Handler", (_Handler,), {"game": game})
+        self.game = game
+        server_type = type("LocalHTTPServer", (ThreadingHTTPServer,), {"allow_reuse_address": os.name != "nt"})
+        self.httpd = server_type((host, port), handler)
+        self.httpd.daemon_threads = True
+        self.host = host
+        self.port = self.httpd.server_address[1]
+        self._thread = None
+
+    @property
+    def url(self):
+        return f"http://{self.host}:{self.port}/"
+
+    def start(self):
+        self.game.start()
+        self._thread = threading.Thread(target=self.httpd.serve_forever, name="chonoi-http", daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        if self._thread:
+            self._thread.join(timeout=2)
+        self.game.stop()
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="chonoi.live", description="Chơi trực tiếp trên trình duyệt (starter).")
+    p.add_argument("--mode", required=True, choices=["gather", "quan", "day"])
+    p.add_argument("--days", type=int, default=None, help="chỉ với day: số Ngày 1–5 (mặc định 1)")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--port", type=int, default=8000, help="0 = cổng ngẫu nhiên")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--scenario")
+    p.add_argument("--save", help="đường dẫn hồ sơ chiến dịch")
+    p.add_argument("--practice", action="store_true", help="luyện gather hoặc quan")
+    p.add_argument("--inventory", help="chỉ với quan: nạp kho từ file")
+    p.add_argument("--inventory-out", dest="inventory_out", help="chỉ với gather: ghi kho khi kết thúc buổi")
+    a = p.parse_args(argv)
+    try:
+        if a.inventory and a.mode != "quan":
+            raise BadInput("--inventory chỉ dùng với quan")
+        if a.inventory_out and a.mode != "gather":
+            raise BadInput("--inventory-out chỉ dùng với gather")
+        if a.days is not None and a.mode != "day":
+            raise BadInput("--days chỉ dùng với --mode day")
+        days = 1 if a.days is None else a.days
+        if not (1 <= days <= 5):
+            raise BadInput("--days phải là số nguyên từ 1 đến 5")
+        if a.mode == "day" and (a.inventory or a.inventory_out):
+            raise BadInput("--inventory/--inventory-out không dùng với day")
+        contract = load_contract(os.environ.get("CHONOI_CONTRACT") or DEFAULT_PATH)
+        tuning = contract["tuning"]
+        if a.mode == "day" and missing_day_keys(tuning):
+            raise BadInput(f"--mode day: contract chưa có khóa {', '.join(missing_day_keys(tuning))} (chờ TV1)")
+        scenario = load_scenario(a.scenario, a.mode, tuning)
+        inventory = read_inventory(a.inventory, version=contract["contract_version"]) if a.inventory else None
+        if inventory is not None and "stock" in scenario:
+            raise BadInput("vừa có quan.stock vừa có --inventory")
+        with open(FEATURES_PATH, encoding="utf-8") as source:
+            features = json.load(source)
+        if a.practice:
+            if a.mode == "day" or a.scenario or a.inventory:
+                raise BadInput("--practice dùng gather hoặc quan với dữ liệu mẫu")
+            if a.mode == "quan":
+                scenario["stock"] = features["practice_stock"]
+            features["practice"] = True
+        save_path = a.save
+        if a.mode == "day" and not a.scenario and save_path is None:
+            save_path = str(Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local" / "share"))) / "ChoNoi" / "campaign.json")
+        game = LiveGame(a.mode, tuning, scenario, a.seed, inventory, a.inventory_out, days=days, contract=contract, features=features, save_path=save_path)
+        server = LiveServer(game, a.host, a.port)
+    except BadInput as e:
+        sys.stderr.write(f"đầu vào sai: {e}\n")
+        return 2
+    except OSError as e:
+        sys.stderr.write(f"không mở được cổng {a.port}: {e}\n")
+        return 1
+    server.start()
+    print(f"Mở trình duyệt tại {server.url}  (chế độ {a.mode}, seed {a.seed}). Ctrl+C để dừng.", flush=True)
+    try:
+        while True:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.stop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
