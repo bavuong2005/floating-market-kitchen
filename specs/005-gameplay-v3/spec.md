@@ -36,13 +36,13 @@ Thêm ruleset `cho-noi-v3` song song với `cho-noi-v2`; contract và v2 không 
 Trước khi xuống sông, người chơi nhận tối đa 2 đơn trong 3 thẻ; nhận đơn là cam kết có tiền cọc và tiền phạt.
 **Independent Test**: live `python3 -m chonoi.live --mode day` dừng ở `waiting_for_start` pha `gather`; gửi lệnh nhận đơn; đọc `commitment_offered` / `commitment_accepted`. Headless: xem US2.7.
 **Acceptance**:
-1. Bảng đơn **thuần hàm theo `(ngày, uy tín)`**: `board = [thẻ hợp lệ sắp theo (tier, id)][: board_size − board_shrink]`, trong đó "hợp lệ" = `from_day ≤ ngày` và `tiers[thẻ.tier].min_reputation ≤ uy tín`. Cùng ngày + cùng uy tín → cùng bảng, **bất kể seed**.
+1. Bảng đơn **thuần hàm theo `(ngày, uy tín)`**: `board = [thẻ hợp lệ sắp theo (-tier, id)][: board_size − board_shrink]`, trong đó "hợp lệ" = `from_day ≤ ngày` và `tiers[thẻ.tier].min_reputation ≤ uy tín`. **Sắp hạng cao trước** để uy tín cao thật sự mở đơn tốt hơn (US6.1). Cùng ngày + cùng uy tín → cùng bảng, **bất kể seed**.
 2. Nhận tối đa `max_commitments` (mặc định 2; 3 nếu mua `contract_book`). Nhận quá số → lỗi, không đổi trạng thái.
 3. Đơn đã nhận **nở thành `portions` khách hẹn** ở ca tối. Mỗi đơn gán **một slot riêng** theo thứ tự nhận: đơn 1 = `early`, đơn 2 = `mid`, đơn 3 = `late` (không dùng `first_tick`/`gap_ticks` dùng chung).
 4. Nhận đơn: `money += deposit` ngay. Giao đúng: `money += payout − deposit` (cọc đã trừ sẵn, không cộng hai lần). Trượt/nhả: `money −= penalty`, giữ cọc.
 5. Đơn không nhận biến mất khi bắt đầu xuống sông (`declined`), không phạt.
 6. Nếu bảng có ít thẻ hợp lệ hơn `board_size`: hiện ít hơn, không lỗi.
-7. **Chính sách headless**: headless v3 mặc định nhận `min(max_commitments, số thẻ hợp lệ)` thẻ đầu theo thứ tự `(tier, id)`, chốt ngay ở tick 0 (không có cổng chờ); scenario có thể ghi `commitments.accept: [id...]` để chọn tay. Nhờ vậy test headless tất định.
+7. **Chính sách headless**: headless v3 mặc định nhận `min(max_commitments, số thẻ hợp lệ)` thẻ đầu theo thứ tự `(-tier, id)`, chốt ngay ở tick 0 (không có cổng chờ). Scenario có thể ghi `commitments.accept` để chọn tay, **theo Ngày**: `{"1": ["O1"], "2": ["O5"]}` — vì bảng phụ thuộc `(ngày, uy tín)` nên một danh sách dùng chung mọi Ngày sẽ vỡ khi uy tín đổi hạng. Nhờ vậy test headless tất định và chạy được nhiều Ngày.
 
 ### US3 — Cá chạy và rình (P0)
 Cá có trạng thái đọc được; bấm khi cá cảnh giác là **trượt** và cá chạy, xua cá xung quanh; đứng yên thì cá nguôi.

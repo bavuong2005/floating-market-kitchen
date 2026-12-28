@@ -21,7 +21,9 @@ Làm: bảng đơn thuần hàm, catalog đủ, nhận/từ chối đơn, cọc 
    - `deposit = floor(payout × deposit_ratio)`
    - `penalty = floor(payout × penalty_ratio)`
    - Nhận đơn: `state.money += deposit`, `state.earned += deposit` (cộng **cả hai** để `money ≤ earned` và điểm cuối kỳ đúng).
-3. **Chính sách headless**: `headless.py` đặt `tuning["commitments"]["auto_accept"] = True` sau `apply_v3`. `DaySim` tự nhận `min(max_commitments, len(board))` thẻ đầu theo thứ tự `(tier, id)`.
+3. **Chính sách headless**: `headless.py` đặt `tuning["commitments"]["auto_accept"] = True` sau `apply_v3`. `DaySim` tự nhận `min(max_commitments, len(board))` thẻ đầu theo thứ tự `(-tier, id)`.
+   - Scenario override **theo Ngày**: `day.commitments.accept = {"1": ["O1"], "2": ["O5"]}`. Không dùng danh sách phẳng cho mọi Ngày — bảng phụ thuộc `(ngày, uy tín)` nên sẽ vỡ khi uy tín đổi hạng (MAJOR-1 của review bước 2).
+   - Validate: id phải có trong catalog, số id mỗi Ngày ≤ `max_commitments`, phân biệt "không khai" với "mảng rỗng".
    - Scenario ghi `commitments.accept: [id...]` thì dùng danh sách đó thay chính sách mặc định.
    - Live **không** đặt cờ → không tự nhận, người chơi chọn.
 4. **`apply_v3` đưa `commitments` vào tuning**: `result["commitments"] = copy.deepcopy(features["commitments"])`. Hiện chỉ kiểm kiểu; bước này thêm dòng chép.
