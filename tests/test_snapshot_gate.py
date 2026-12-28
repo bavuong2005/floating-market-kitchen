@@ -1,9 +1,9 @@
 """Gate snapshot (spec 005, US1.4): trường mới CHỈ chèn khi `ruleset_version == cho-noi-v3`.
 
-Bước 2 mở `board` + `commitments` cho mode day (sổ đơn); `market` vẫn chưa có (bước 4). Test kiểm CƠ
-CHẾ: v2 không bao giờ thấy trường mới, v3 chỉ thấy đúng trường đã mở, và stub `_snapshot_v3` trên
-instance chứng minh gate thật sự chạy. Gate nằm trong từng `sim.snapshot()` nên `runner.py` không
-phải sửa dòng nào.
+Bước 2 mở `board` + `commitments` cho mode day (sổ đơn); bước 4 mở `market` cho mode day (chợ tan —
+chợ thuộc vòng Ngày nên `--mode gather` không có). Test kiểm CƠ CHẾ: v2 không bao giờ thấy trường mới,
+v3 chỉ thấy đúng trường đã mở, và stub `_snapshot_v3` trên instance chứng minh gate thật sự chạy. Gate
+nằm trong từng `sim.snapshot()` nên `runner.py` không phải sửa dòng nào.
 """
 
 import unittest
@@ -38,13 +38,14 @@ class SnapshotGateTests(unittest.TestCase):
         self.assertEqual(gated.snapshot()["board"], ["stub"], f"{mode}: hook v3 không được gọi")
 
     def test_gather_gate(self):
+        # `--mode gather` không có sổ đơn nên không có chợ: `market` chỉ mở ở mode day (bước 4).
         self._gate("gather")
 
     def test_quan_gate(self):
         self._gate("quan", {"stock": {"ca_loc": 2, "bong_sung": 2, "bong_dien_dien": 2}})
 
     def test_day_gate(self):
-        self._gate("day", v3_keys=("board", "commitments"))  # bước 2: sổ đơn; market ở bước 4
+        self._gate("day", v3_keys=("board", "commitments", "market"))  # bước 2: sổ đơn; bước 4: chợ
 
     def test_quan_customer_has_no_customer_type_in_v2(self):
         """US1.4: `customer_type` là trường lồng trong `customers[]` — phải vắng ở v2/contract."""

@@ -67,6 +67,26 @@ _V3_DICT_BLOCKS = ("commitments", "fish_behavior", "strike", "market", "rep_rule
 _V3_LIST_BLOCKS = ("customer_types", "quality_tiers")
 
 
+def _check_market(market) -> None:
+    """Kiểm trường bên trong `market` mà bước 4 đọc (`arrival_ticks`, `departure_ticks`, `price`).
+
+    Chỉ kiểm KIỂU/giá trị hợp lệ, không kiểm số cân bằng (playtest chốt, spec:8): dữ liệu gõ sai phải ra
+    `BadInput` lúc nạp thay vì `KeyError` giữa ca (review bước 3, MINOR-3).
+    """
+    for key in ("arrival_ticks", "departure_ticks"):
+        value = market.get(key)
+        if type(value) is not int or value < 0:
+            raise BadInput(f"market.{key} phải là số nguyên không âm (nhận {value!r})")
+    if market["departure_ticks"] <= market["arrival_ticks"]:
+        raise BadInput("market: departure_ticks phải sau arrival_ticks")
+    price = market.get("price")
+    if not isinstance(price, dict) or not price:
+        raise BadInput("market.price phải là object không rỗng")
+    for kind, value in price.items():
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise BadInput(f"market.price.{kind} phải là số hữu hạn lớn hơn 0 (nhận {value!r})")
+
+
 def apply_v3(tuning, features):
     """Ruleset cho-noi-v3: giữ nguyên vision của v2 rồi chồng dữ liệu v3 (spec 005, US1.1/US1.7).
 
@@ -74,8 +94,10 @@ def apply_v3(tuning, features):
     CÓ đổi hành vi v3 (nhịp khách ca tối, oxy, uy tín khi khách bỏ đi, catalog shop), nên baseline v3
     khác baseline v2. Bước 2 chép thêm `commitments` vào tuning để `DaySim` dựng bảng đơn. Bước 3 chép
     `fish_behavior` + `strike` vào `tuning.gather` để `GatherSim` chạy `alert_fish_v3`/`_try_catch_v3`.
-    Các khối còn lại (`market`, `customer_types`, `quality_tiers`, `rep_rules`) chỉ kiểm kiểu rồi để
-    đó, chưa luật nào đọc.
+    Bước 4 chép `market` vào tuning (khối cấp cao nhất, như `commitments`): `DaySim._gather_tuning` đưa
+    nó vào `tuning.gather` kèm `market_reserved`, nên `--mode gather` KHÔNG có chợ (chợ thuộc vòng Ngày).
+    Các khối còn lại (`customer_types`, `quality_tiers`, `rep_rules`) chỉ kiểm kiểu rồi để đó, chưa luật
+    nào đọc.
     """
     result = _apply_vision_checked(tuning, features, VERSION_V3)
     if "vision" not in result:
@@ -88,7 +110,9 @@ def apply_v3(tuning, features):
     for key in _V3_LIST_BLOCKS:
         if not isinstance(features.get(key), list):
             raise BadInput(f"Thiếu hoặc sai kiểu dữ liệu v3: {key} (nhận {type(features.get(key)).__name__})")
+    _check_market(features["market"])
     result["commitments"] = copy.deepcopy(features["commitments"])
+    result["market"] = copy.deepcopy(features["market"])
     # Bước 3: `gather.py` đọc hai khối này khi v3 (`alert_fish_v3`, `_try_catch_v3`).
     result["gather"]["fish_behavior"] = copy.deepcopy(features["fish_behavior"])
     result["gather"]["strike"] = copy.deepcopy(features["strike"])

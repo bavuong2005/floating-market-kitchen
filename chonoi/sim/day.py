@@ -30,6 +30,7 @@ from ..errors import BadInput
 from ..rulesets import VERSION_V3
 from .commitments import build_board, make_commitment
 from .gather import GatherSim
+from .market import reserved_for
 from .quan import QuanSim
 from .shop import ShopSim, upgrade_entry
 
@@ -152,7 +153,11 @@ class DaySim:
         return s
 
     def _snapshot_v3(self) -> dict:
-        """Trường snapshot CHỈ của v3: bảng đơn + sổ đơn (plan bước 2, 2.3; `market` ở bước 4)."""
+        """Trường snapshot CHỈ của v3: bảng đơn + sổ đơn (plan bước 2, 2.3).
+
+        `market` (bước 4) do sim con ca sáng chèn qua `GatherSim._snapshot_v3`, nên nó chỉ hiện khi đang
+        ở pha gather — đúng chỗ có cửa sổ chợ.
+        """
         return {"board": copy.deepcopy(self.board), "commitments": copy.deepcopy(self.commitments)}
 
     # --- sổ đơn (v3, US2) ------------------------------------------------------
@@ -270,7 +275,12 @@ class DaySim:
         self.phase_changed = True
 
     def _gather_tuning(self):
-        """Bản sao tuning cho Ngày: áp cấp hiệu lực (vd. oxygen_max_s, hp_max) lên tuning.gather."""
+        """Bản sao tuning cho Ngày: áp cấp hiệu lực (vd. oxygen_max_s, hp_max) lên tuning.gather.
+
+        v3 (plan bước 4, quyết định 1): đưa khối `market` của ruleset vào `tuning.gather` cùng phần giữ
+        chỗ của các đơn ĐÃ NHẬN, để `GatherSim._finish('docked')` bán thặng dư. Chỉ v3 và chỉ khi ruleset
+        thật sự có `market` (v2/contract không có -> không bán, golden byte-identical).
+        """
         t = dict(self.tuning)
         g = copy.deepcopy(self.tuning["gather"])
         for uid in sorted(self.state.active_upgrades):
@@ -279,6 +289,9 @@ class DaySim:
                 for k, v in e.items():
                     if k not in UPGRADE_META_KEYS:
                         g[k] = v
+        if self.ruleset_version == VERSION_V3 and isinstance(self.tuning.get("market"), dict):
+            g["market"] = copy.deepcopy(self.tuning["market"])
+            g["market_reserved"] = reserved_for(self.commitments, self.tuning["menu"])
         t["gather"] = g
         return t
 
@@ -354,6 +367,11 @@ class DaySim:
             inv = old.inventory_items()  # ngất → giỏ đã xóa → {} hoặc [] (v1.2)
             if isinstance(inv, list):
                 inv = [dict(it) for it in inv]
+            # US4.5 (plan bước 4, quyết định 3): tiền bán thặng dư ở bến cộng vào CẢ `money` và `earned`
+            # để `money ≤ earned` và điểm cuối kỳ đúng. v2/contract: `market_earned` luôn 0 -> không đổi.
+            market_earned = getattr(old, "market_earned", 0)
+            self.state.money += market_earned
+            self.state.earned += market_earned
             self.phase = "quan"
             self.child = self._build_quan(inv)
             self._emit(out, "phase_start")

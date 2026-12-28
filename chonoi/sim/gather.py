@@ -35,6 +35,7 @@ from .freshness import (
     should_use_freshness,
 )
 from .monsters import build_monsters, serialize_monsters, step_monsters
+from .market import remove_sold, sell_surplus
 from .fish import alert_fish, alert_fish_v3, day1_behaviors, initial_schools, spawn_if_due, swim
 from .ramp import ramp_velocity
 from .shop import upgrade_entry
@@ -114,6 +115,8 @@ class GatherSim:
         self.monsters = build_monsters(self._monster_cfg, sc_monsters, self.day, ids)
         self.money = 0
         self.earned = 0
+        # US4: tiền bán thặng dư ở bến chợ (0 nếu không bán). `DaySim._advance` cộng vào money+earned.
+        self.market_earned = 0
         self.reputation = tuning["quan"]["reputation_initial"]
         self.done = False
         self.reason = None
@@ -166,8 +169,17 @@ class GatherSim:
         return s
 
     def _snapshot_v3(self) -> dict:
-        """Trường snapshot CHỈ của v3 (bước 1: chưa có trường nào; chỗ điền ở bước 2/3)."""
-        return {}
+        """Trường snapshot CHỈ của v3: cửa sổ chợ tan (US4; `board`/`commitments` do `DaySim` chèn).
+
+        `market` chỉ có trong tuning khi `DaySim` dựng ca sáng của v3 (nơi có sổ đơn để tính giữ chỗ).
+        `ticks_left` là số tick còn mở, 0 khi chợ đóng.
+        """
+        m = self.t.get("market")
+        if not isinstance(m, dict):
+            return {}
+        open_ = m["arrival_ticks"] <= self.phase_tick < m["departure_ticks"]
+        return {"market": {"open": open_,
+                           "ticks_left": max(0, m["departure_ticks"] - self.phase_tick) if open_ else 0}}
 
     # --- một bước ---------------------------------------------------------------
     def step(self, inp):
@@ -296,7 +308,29 @@ class GatherSim:
     def _finish(self, reason, events):
         self.done = True
         self.reason = reason
+        if reason == "docked":
+            # US4.2: cập bến khi thuyền chợ đang ghé -> bán thặng dư TỰ ĐỘNG (không thêm nút).
+            self._sell_market(events)
         events.append(("gather_end", {"reason": reason, "inventory": {"items": self.inventory_items()}}))
+
+    def _sell_market(self, events):
+        """Bán phần giỏ KHÔNG bị đơn giữ chỗ nếu `arrival ≤ phase_tick < departure` (US4.2/US4.3).
+
+        `market` chỉ có trong tuning khi `DaySim` dựng ca sáng v3; v2/contract và `--mode gather` không
+        có khối này nên không bán. Phần đã bán rời giỏ nên không sang ca tối; tiền ghi vào
+        `self.market_earned` để `DaySim._advance` cộng vào CẢ `money` và `earned` (US4.5).
+        """
+        m = self.t.get("market")
+        if not isinstance(m, dict):
+            return
+        if not m["arrival_ticks"] <= self.phase_tick < m["departure_ticks"]:
+            return
+        sold, earned = sell_surplus(self.hold, m["price"], self.t.get("market_reserved", {}))
+        if not sold:
+            return
+        self.hold = remove_sold(self.hold, sold)
+        self.market_earned = earned
+        events.append(("market_sold", {"items": sold, "earned": earned}))
 
     def _move(self, inp):
         speed = self.t["swim_speed"]
