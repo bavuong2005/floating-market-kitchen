@@ -78,6 +78,9 @@ def main(argv=None) -> int:
             tuning = apply_vision(tuning, load_features(VERSION))
         elif a.ruleset == VERSION_V3:
             tuning = apply_v3(tuning, load_features(VERSION_V3))
+            # Chính sách headless (spec US2.7): nhận ngay `min(max_commitments, số thẻ)` thẻ đầu theo
+            # (tier, id), chốt ở tick 0. Live KHÔNG đặt cờ này — người chơi tự chọn.
+            tuning["commitments"]["auto_accept"] = True
         if a.mode == "day":
             miss = missing_day_keys(tuning)
             if miss:

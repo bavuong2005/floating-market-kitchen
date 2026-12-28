@@ -5,6 +5,7 @@ v1.1 (TV6, T242): khối `day` (mode day), `gather.monsters[]`, `gather.fish[].a
 v1.2 (TV3, TICKET-03): `quan.stock` mảng cá thể {id, kind, fresh}; `customers[].reserved` mảng id cá thể
 (trỏ kho, còn tươi, không dùng chung, đủ công thức); thiếu reserved -> tự cấp tươi nhất trước theo
 (order_tick, id_key(table_id)); kho đếm v1.0/v1.1 vẫn hợp lệ ở mode quan.
+v3 (US2.7): `day.commitments.accept` — mảng id thẻ đơn chọn tay, thay chính sách auto_accept của headless.
 
 KHUNG: kiểm cú pháp, id trùng, bộ đếm âm, khoang vượt sức chứa, trường lạ.
 quan (Commit 1 — TV3): kiểm mâu thuẫn mức luật theo PRD-0 mục D: khách reserved vượt kho,
@@ -25,7 +26,7 @@ GATHER_PLAYER_KEYS = {"pos", "vel", "heading_deg", "hp", "oxygen_ticks", "zero_o
 NODE_KINDS = ("bong_dien_dien", "bong_sung", "keo_neo")  # keo_neo: v1.1, TV1
 FISH_KINDS = ("ca_linh", "ca_loc", "ca_keo")  # ca_keo: v1.1, TV1
 QUAN_PLAYER_KEYS = {"pos", "vel"}
-DAY_KEYS = {"money", "earned", "reputation", "upgrades", "day_plan"}  # v1.1
+DAY_KEYS = {"money", "earned", "reputation", "upgrades", "day_plan", "commitments"}  # commitments: v3
 MONSTER_KEYS = {"id", "kind", "pos", "waypoints", "target_idx", "state", "state_ticks_left", "recoil_dir"}
 MONSTER_STATES = ("patrol", "chase", "recoil")
 QUAN_KEYS = {"player", "stock", "hand", "stoves", "tables", "customers", "random_customers",
@@ -141,6 +142,8 @@ def _validate_day(b, tuning):
         lo, hi = q.get("reputation_min", 0), q.get("reputation_max", 5)
         if not (_num(b["reputation"]) and lo <= b["reputation"] <= hi):
             raise BadInput(f"day.reputation phải trong [{lo}, {hi}]")
+    if "commitments" in b:
+        _validate_day_commitments(b["commitments"], tuning)
     shop = tuning.get("shop")
     if "upgrades" in b:
         u = b["upgrades"]
@@ -179,6 +182,23 @@ def _validate_day(b, tuning):
 
 def _num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _validate_day_commitments(c, tuning):
+    """`day.commitments` (v3, US2.7): chỉ `accept` — mảng id thẻ chọn tay, thay chính sách headless.
+
+    Chỉ hợp lệ khi ruleset đã gắn khối `commitments` vào tuning (v3); contract/v2 từ chối để scenario
+    v2 không âm thầm mang dữ liệu v3.
+    """
+    if not isinstance(tuning.get("commitments"), dict):
+        raise BadInput("day.commitments chỉ dùng với ruleset cho-noi-v3")
+    if not isinstance(c, dict) or set(c) - {"accept"}:
+        raise BadInput("day.commitments chỉ có khóa 'accept'")
+    acc = c.get("accept", [])
+    if not isinstance(acc, list) or any(not isinstance(x, str) or not x for x in acc):
+        raise BadInput("day.commitments.accept phải là mảng id chuỗi khác rỗng")
+    if len(acc) != len(set(acc)):
+        raise BadInput("day.commitments.accept có id trùng")
 
 
 def _nonneg_int(name, v):

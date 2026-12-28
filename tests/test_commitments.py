@@ -1,0 +1,301 @@
+"""Sổ đơn buổi sáng (spec 005, US2): bảng thuần hàm bất kể seed, sổ cọc–phạt, chính sách headless.
+
+Phủ Test #3 (`test_commitment_board_deterministic`) và nửa "nhận đơn" của Test #4
+(`test_commitment_ledger`) của spec, cộng phần chính sách headless + scenario override của plan
+bước 2 (2.7). Nửa "giao/trượt" của Test #4 thuộc ca tối (bước 5) nên chưa có ở đây.
+
+Mọi số kỳ vọng tính lại từ dữ liệu (`commitments` trong `live-features-v3.json` + `tuning.menu`),
+không hard-code — luật đổi số thì test vẫn đúng nghĩa.
+"""
+
+import copy
+import math
+import os
+import subprocess
+import unittest
+
+from chonoi.contract import load_contract
+from chonoi.errors import BadInput
+from chonoi.ids import IdAllocator
+from chonoi.inputs import InputState
+from chonoi.rng import Streams
+from chonoi.rulesets import VERSION, VERSION_V3, apply_v3, apply_vision, load_features
+from chonoi.sim.commitments import build_board, make_commitment, tier_min_rep
+from chonoi.sim.day import DaySim
+from helpers import ROOT, Workdir, events, headless_cmd, read_jsonl, snapshots, write_json
+
+V3 = VERSION_V3
+# Ca sáng đóng ngay ở tick 0 bằng `interact` tại bến (mẫu của tests/test_day_mode.py).
+FAST = {"gather": {"hold": ["ca_loc", "bong_sung", "bong_sung"], "random_fish": False},
+        "quan": {"time_left_ticks": 1}}
+
+
+def ledger(config, menu, card_id):
+    """(payout, deposit, penalty) tính lại từ dữ liệu — công thức plan bước 2, quyết định 2."""
+    card = next(c for c in config["catalog"] if c["id"] == card_id)
+    tier = config["tiers"][card["tier"] - 1]
+    payout = math.floor(menu[card["dish"]]["price"] * tier["payout_mult"])
+    return (payout, math.floor(payout * config["deposit_ratio"]),
+            math.floor(payout * config["penalty_ratio"]))
+
+
+def _run(w, name, args):
+    """Chạy headless với môi trường sạch `CHONOI_CONTRACT`; trả (mã thoát, stderr, đường ra).
+
+    Ghim `PYTHONIOENCODING=utf-8` cho tiến trình con và giải mã `errors="replace"` để stderr tiếng Việt
+    không làm vỡ reader thread trên Windows (code page mặc định là cp1258).
+    """
+    out = w.path(name + ".jsonl")
+    env = {k: v for k, v in os.environ.items() if k != "CHONOI_CONTRACT"}
+    env["PYTHONIOENCODING"] = "utf-8"
+    proc = subprocess.run([*headless_cmd(), *args, "--out", out], cwd=ROOT, env=env,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return proc.returncode, proc.stderr, out
+
+
+class BoardTests(unittest.TestCase):
+    """Test #3: bảng là hàm thuần theo (ngày, uy tín), không phụ thuộc seed."""
+
+    def setUp(self):
+        contract = load_contract()
+        self.tuning = apply_v3(contract["tuning"], load_features(V3))
+        self.cfg = self.tuning["commitments"]
+        self.menu = self.tuning["menu"]
+
+    def test_board_is_pure_function_of_day_and_reputation(self):
+        first = build_board(self.cfg, 1, 3.0)
+        second = build_board(self.cfg, 1, 3.0)
+        self.assertEqual(first, second)
+        self.assertEqual([c["id"] for c in first], ["O1", "O2", "O3"])
+        self.assertEqual(len(first), self.cfg["board_size"])
+        self.assertNotIn("payout", first[0])  # thẻ thô: sổ cọc–phạt do make_commitment thêm
+
+    def test_board_does_not_mutate_config(self):
+        before = copy.deepcopy(self.cfg)
+        build_board(self.cfg, 3, 4.2)
+        self.assertEqual(self.cfg, before)
+
+    def test_board_filters_by_day_and_reputation(self):
+        """Lọc `from_day ≤ ngày` và uy tín đủ hạng. Bảng rộng để thấy rõ tập hợp lệ."""
+        wide = copy.deepcopy(self.cfg)
+        wide["board_size"] = len(wide["catalog"])
+        self.assertEqual([c["id"] for c in build_board(wide, 1, 3.0)], ["O1", "O2", "O3"])
+        self.assertEqual([c["id"] for c in build_board(wide, 2, 3.0)], ["O1", "O2", "O3", "O4"])
+        # uy tín 3.5 mở hạng 2 (O5–O7) từ Ngày 2; 4.2 mở hạng 3 (O8 từ Ngày 4).
+        self.assertEqual([c["id"] for c in build_board(wide, 3, 3.5)],
+                         ["O1", "O2", "O3", "O4", "O5", "O6", "O7"])
+        self.assertEqual([c["id"] for c in build_board(wide, 4, 4.2)],
+                         ["O1", "O2", "O3", "O4", "O5", "O6", "O7", "O8"])
+        self.assertEqual([c["id"] for c in build_board(wide, 5, 4.2)][-1], "O9")
+        # Ngày 1 uy tín cao vẫn chỉ thấy hạng 1: chưa có thẻ hạng 2/3 từ Ngày 1.
+        self.assertEqual({c["tier"] for c in build_board(wide, 1, 5.0)}, {1})
+        for tier in (1, 2, 3):
+            self.assertEqual(tier_min_rep(self.cfg, tier), self.cfg["tiers"][tier - 1]["min_reputation"])
+
+    def test_board_shrinks(self):
+        self.assertEqual(len(build_board(self.cfg, 1, 3.0, shrink=1)), self.cfg["board_size"] - 1)
+        self.assertEqual(build_board(self.cfg, 1, 3.0, shrink=99), [])
+        # shrink âm không làm bảng dài thêm: vẫn cắt theo số thẻ hợp lệ.
+        self.assertEqual(build_board(self.cfg, 1, 3.0, shrink=-1), build_board(self.cfg, 1, 3.0))
+
+    def test_shipped_catalog_keeps_tier_one_filling_the_board(self):
+        """Ghi nhận hành vi với catalog thật: `board_size` 3 + sắp `(tier, id)` tăng dần.
+
+        Ngày 1–5, uy tín nào cũng ra cùng ba thẻ hạng 1 đầu tiên — nghĩa là uy tín chưa đổi được bảng
+        với dữ liệu hiện tại (xem báo cáo bước 2, mục "cần quyết định").
+        """
+        for day in range(1, 6):
+            for reputation in (0.0, 3.0, 3.5, 4.2, 5.0):
+                with self.subTest(day=day, reputation=reputation):
+                    self.assertEqual([c["id"] for c in build_board(self.cfg, day, reputation)],
+                                     ["O1", "O2", "O3"])
+
+    def test_make_commitment_ledger_fields(self):
+        card = next(c for c in self.cfg["catalog"] if c["id"] == "O2")
+        made = make_commitment(self.cfg, card, self.menu)
+        payout, deposit, penalty = ledger(self.cfg, self.menu, "O2")
+        self.assertEqual((made["payout"], made["deposit"], made["penalty"]), (payout, deposit, penalty))
+        self.assertEqual(made["status"], "offered")
+        self.assertEqual(made["id"], "O2")
+
+    def test_make_commitment_rejects_dish_not_in_menu(self):
+        card = dict(self.cfg["catalog"][0], dish="khong_co_mon_nay")
+        with self.assertRaises(BadInput):
+            make_commitment(self.cfg, card, self.menu)
+
+
+class LedgerTests(unittest.TestCase):
+    """Test #4 (nửa nhận đơn): cọc vào CẢ money và earned, không cộng hai lần, quá hạn mức -> BadInput."""
+
+    def setUp(self):
+        contract = load_contract()
+        self.tuning = apply_v3(contract["tuning"], load_features(V3))
+        self.cfg = self.tuning["commitments"]
+
+    def _sim(self, scenario=None):
+        return DaySim(self.tuning, scenario or {}, Streams(1), IdAllocator())
+
+    def test_accept_adds_deposit_to_money_and_earned(self):
+        sim = self._sim()
+        card = sim.board[0]
+        _, deposit, _ = ledger(self.cfg, self.tuning["menu"], card["id"])
+        self.assertEqual(sim.accept_commitment(card["id"])[0][0], "commitment_accepted")
+        self.assertEqual(sim.money, deposit)
+        self.assertEqual(sim.earned, deposit)  # money ≤ earned nhờ cộng cả hai
+        snap = sim.snapshot()
+        self.assertEqual([c["id"] for c in snap["commitments"]], [card["id"]])
+        self.assertEqual(snap["commitments"][0]["status"], "accepted")
+
+    def test_accept_twice_raises_and_does_not_double_count(self):
+        sim = self._sim()
+        sim.accept_commitment("O1")
+        money, earned = sim.money, sim.earned
+        with self.assertRaises(BadInput):
+            sim.accept_commitment("O1")
+        self.assertEqual((sim.money, sim.earned), (money, earned))
+        self.assertEqual(len(sim.commitments), 1)
+
+    def test_accept_beyond_max_commitments_is_bad_input(self):
+        sim = self._sim()
+        limit = self.cfg["max_commitments"]
+        self.assertLess(limit, len(sim.board))
+        for card in sim.board[:limit]:
+            sim.accept_commitment(card["id"])
+        money = sim.money
+        with self.assertRaises(BadInput):
+            sim.accept_commitment(sim.board[limit]["id"])
+        self.assertEqual(sim.money, money)
+        self.assertEqual(sim.board[limit]["status"], "offered")
+
+    def test_decline_keeps_money_and_marks_status(self):
+        sim = self._sim()
+        self.assertEqual(sim.decline_commitment("O1"), [("commitment_declined", {"id": "O1"})])
+        self.assertEqual((sim.money, sim.earned), (0, 0))
+        self.assertEqual(sim.board[0]["status"], "declined")
+        with self.assertRaises(BadInput):
+            sim.accept_commitment("O1")  # đã từ chối thì không nhận được nữa
+
+    def test_unknown_card_is_bad_input(self):
+        sim = self._sim()
+        with self.assertRaises(BadInput):
+            sim.accept_commitment("O99")
+
+    def test_offered_cards_decline_when_leaving_gather(self):
+        """US2.5: đơn không nhận biến mất khi bắt đầu xuống sông, không phạt."""
+        sim = self._sim()
+        _, deposit, _ = ledger(self.cfg, self.tuning["menu"], "O1")
+        sim.accept_commitment("O1")
+        rows = sim.step(InputState((0.0, 0.0), {}, {"interact"}))  # interact tại bến -> gather_end
+        names = [row[0] for row in rows]
+        self.assertIn("gather_end", names)
+        self.assertEqual(names[-1], "phase_start")
+        self.assertEqual(sim.phase, "quan")
+        self.assertEqual([c["id"] for c in sim.board if c["status"] == "declined"], ["O2", "O3"])
+        self.assertEqual([row[1]["id"] for row in rows if row[0] == "commitment_declined"], ["O2", "O3"])
+        self.assertEqual((sim.money, sim.earned), (deposit, deposit))
+
+    def test_no_flag_means_no_auto_accept(self):
+        """R4: `auto_accept` chỉ có ở headless; tuning v3 (đường live) không tự nhận."""
+        self.assertNotIn("auto_accept", self.cfg)
+        sim = self._sim()
+        self.assertEqual(sim.commitments, [])
+        names = [row[0] for row in sim.initial_events()]
+        self.assertIn("commitment_offered", names)
+        self.assertNotIn("commitment_accepted", names)
+
+    def test_scenario_accept_list(self):
+        sim = self._sim({"day": {"commitments": {"accept": ["O3", "O1"]}}})
+        self.assertEqual([c["id"] for c in sim.commitments], ["O3", "O1"])
+        _, d3, _ = ledger(self.cfg, self.tuning["menu"], "O3")
+        _, d1, _ = ledger(self.cfg, self.tuning["menu"], "O1")
+        self.assertEqual(sim.money, d3 + d1)
+
+    def test_v2_tuning_has_empty_board(self):
+        v2 = apply_vision(load_contract()["tuning"], load_features(VERSION))
+        sim = DaySim(v2, {}, Streams(1), IdAllocator())
+        self.assertEqual((sim.board, sim.commitments), ([], []))
+        self.assertNotIn("board", sim.snapshot())
+        self.assertEqual([row[0] for row in sim.initial_events()],
+                         ["day_start", "day_plan", "phase_start"])
+
+
+class HeadlessPolicyTests(unittest.TestCase):
+    """US2.7: headless v3 nhận `min(max_commitments, số thẻ)` thẻ đầu; scenario chọn tay thì thay."""
+
+    def setUp(self):
+        contract = load_contract()
+        self.tuning = apply_v3(contract["tuning"], load_features(V3))
+        self.cfg = self.tuning["commitments"]
+        self.menu = self.tuning["menu"]
+
+    def test_headless_auto_accepts_first_cards(self):
+        with Workdir() as w:
+            rc, err, out = _run(w, "auto", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                            "--days", "1", "--ticks", "1"])
+            self.assertEqual(rc, 0, err)
+            rows = read_jsonl(out)
+        offered = events(rows, "commitment_offered")
+        self.assertEqual(len(offered), 1)
+        board = offered[0]["data"]["board"]
+        limit = self.cfg["max_commitments"]
+        accepted = [e["data"]["id"] for e in events(rows, "commitment_accepted")]
+        self.assertEqual(accepted, [c["id"] for c in board[:limit]])
+        expected = sum(ledger(self.cfg, self.menu, cid)[1] for cid in accepted)
+        snap = snapshots(rows)[0]
+        self.assertEqual((snap["money"], snap["earned"]), (expected, expected))
+        self.assertEqual([c["status"] for c in snap["commitments"]], ["accepted"] * limit)
+
+    def test_board_is_identical_for_any_seed(self):
+        """Test #3 phía headless: seed khác vẫn ra cùng bảng (hàm thuần, không RNG)."""
+        boards = []
+        with Workdir() as w:
+            for seed in (1, 7, 12345):
+                rc, err, out = _run(w, f"seed{seed}", ["--mode", "day", "--ruleset", V3,
+                                                       "--seed", str(seed), "--days", "1", "--ticks", "1"])
+                self.assertEqual(rc, 0, err)
+                rows = read_jsonl(out)
+                boards.append((events(rows, "commitment_offered")[0]["data"]["board"],
+                               snapshots(rows)[0]["board"]))
+        self.assertEqual(boards[0], boards[1])
+        self.assertEqual(boards[0], boards[2])
+
+    def test_scenario_accept_overrides_policy(self):
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": ["O3"]}}})
+            rc, err, out = _run(w, "override", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                                "--days", "1", "--ticks", "1", "--scenario", sc])
+            self.assertEqual(rc, 0, err)
+            rows = read_jsonl(out)
+        self.assertEqual([e["data"]["id"] for e in events(rows, "commitment_accepted")], ["O3"])
+        self.assertEqual(snapshots(rows)[0]["money"], ledger(self.cfg, self.menu, "O3")[1])
+
+    def test_scenario_accept_unknown_id_exits_2(self):
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": ["O99"]}}})
+            rc, err, _ = _run(w, "bad", ["--mode", "day", "--ruleset", V3, "--seed", "1",
+                                         "--days", "1", "--ticks", "1", "--scenario", sc])
+        self.assertEqual(rc, 2, err)
+
+    def test_commitments_scenario_rejected_without_v3(self):
+        with Workdir() as w:
+            sc = write_json(w.path("sc.json"), {"day": {"commitments": {"accept": ["O1"]}}})
+            rc, err, _ = _run(w, "v2", ["--mode", "day", "--seed", "1", "--days", "1",
+                                        "--ticks", "1", "--scenario", sc])
+        self.assertEqual(rc, 2, err)
+        self.assertIn(V3, err)
+
+    def test_v2_day_has_no_commitment_events_or_fields(self):
+        with Workdir() as w:
+            rc, err, out = _run(w, "v2day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "1"])
+            self.assertEqual(rc, 0, err)
+            rows = read_jsonl(out)
+        names = [r["name"] for r in events(rows)]
+        self.assertFalse([n for n in names if n.startswith("commitment_")], names)
+        snap = snapshots(rows)[0]
+        self.assertNotIn("board", snap)
+        self.assertNotIn("commitments", snap)
+        self.assertEqual((snap["money"], snap["earned"]), (0, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

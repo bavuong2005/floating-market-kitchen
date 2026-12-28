@@ -1,8 +1,9 @@
 """Gate snapshot (spec 005, US1.4): trường mới CHỈ chèn khi `ruleset_version == cho-noi-v3`.
 
-Bước 1 chưa có trường v3 nào, nên test kiểm CƠ CHẾ: gắn stub `_snapshot_v3` vào instance rồi chứng minh
-snapshot v3 nhận trường của stub còn snapshot v2/contract thì không. Gate nằm trong từng `sim.snapshot()`
-nên `runner.py` không phải sửa dòng nào.
+Bước 2 mở `board` + `commitments` cho mode day (sổ đơn); `market` vẫn chưa có (bước 4). Test kiểm CƠ
+CHẾ: v2 không bao giờ thấy trường mới, v3 chỉ thấy đúng trường đã mở, và stub `_snapshot_v3` trên
+instance chứng minh gate thật sự chạy. Gate nằm trong từng `sim.snapshot()` nên `runner.py` không
+phải sửa dòng nào.
 """
 
 import unittest
@@ -20,14 +21,17 @@ class SnapshotGateTests(unittest.TestCase):
         self.v2 = apply_vision(self.contract["tuning"], load_features(VERSION))
         self.v3 = apply_v3(self.contract["tuning"], load_features(VERSION_V3))
 
-    def _gate(self, mode, scenario=None):
-        """v2 không có trường mới; stub trên instance chỉ hiện ở v3."""
+    def _gate(self, mode, scenario=None, v3_keys=()):
+        """v2 không có trường mới; v3 chỉ có đúng trường đã mở ở bước hiện tại; stub chứng minh gate."""
         scenario = scenario or {}
         plain = Session(mode, self.v2, scenario, 1)
         gated = Session(mode, self.v3, scenario, 1)
         for key in NEW_KEYS:
             self.assertNotIn(key, plain.snapshot(), f"{mode}: v2 lộ {key}")
-            self.assertNotIn(key, gated.snapshot(), f"{mode}: bước 1 chưa có {key}")
+            if key in v3_keys:
+                self.assertIn(key, gated.snapshot(), f"{mode}: v3 thiếu {key}")
+            else:
+                self.assertNotIn(key, gated.snapshot(), f"{mode}: v3 chưa có {key}")
         plain.sim._snapshot_v3 = lambda: {"board": ["stub"]}
         gated.sim._snapshot_v3 = lambda: {"board": ["stub"]}
         self.assertNotIn("board", plain.snapshot(), f"{mode}: gate hở cho v2")
@@ -40,7 +44,7 @@ class SnapshotGateTests(unittest.TestCase):
         self._gate("quan", {"stock": {"ca_loc": 2, "bong_sung": 2, "bong_dien_dien": 2}})
 
     def test_day_gate(self):
-        self._gate("day")
+        self._gate("day", v3_keys=("board", "commitments"))  # bước 2: sổ đơn; market ở bước 4
 
     def test_quan_customer_has_no_customer_type_in_v2(self):
         """US1.4: `customer_type` là trường lồng trong `customers[]` — phải vắng ở v2/contract."""

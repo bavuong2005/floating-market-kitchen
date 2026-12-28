@@ -13,6 +13,8 @@ Máy trạng thái pha: gather --gather_end--> quan --quan_end--> shop --shop_en
 - Giữ qua Ngày: money, earned, uy tín, cấp. Mỗi Ngày dựng GatherSim/QuanSim mới từ mẫu scenario;
   oxy/Máu đầy theo `active_upgrades` (áp các trường của mục cấp lên bản sao `tuning.gather`), giỏ mới,
   kho dư bỏ sau Shop.
+- v3 (US2): đầu Ngày dựng bảng đơn THUẦN HÀM theo `(ngày, uy tín)` (`sim/commitments.py`); nhận đơn
+  cộng cọc vào CẢ `money` và `earned`; đơn không nhận thành `declined` khi xuống sông, không phạt.
 - Một `Streams` và một `IdAllocator` cho cả lượt chạy (GIẢ ĐỊNH, spec Clarifications).
 
 Gọi GatherSim/QuanSim CHỈ qua giao diện hiện có (tuning, scenario, streams, ids[, inventory]). Nếu sim con
@@ -25,6 +27,7 @@ import inspect
 
 from ..errors import BadInput
 from ..rulesets import VERSION_V3
+from .commitments import build_board, make_commitment
 from .gather import GatherSim
 from .quan import QuanSim
 from .shop import ShopSim, upgrade_entry
@@ -101,6 +104,12 @@ class DaySim:
         self.done = False
         self.reason = None
         self.phase_changed = False
+        # Sổ đơn (v3, US2): v2/contract không có `tuning.commitments` -> cfg None -> bảng rỗng, không sự kiện.
+        self.commitments_cfg = tuning.get("commitments")
+        self.board = []
+        self.commitments = []
+        ov = block.get("commitments")
+        self.accept_override = list(ov.get("accept") or []) if isinstance(ov, dict) else []
         self._pending = []
         self._start_day(1, self._pending)  # sự kiện tick 0, runner lấy qua initial_events()
 
@@ -140,8 +149,70 @@ class DaySim:
         return s
 
     def _snapshot_v3(self) -> dict:
-        """Trường snapshot CHỈ của v3 (bước 1: chưa có trường nào; `board`/`commitments`/`market` ở bước 2/4)."""
-        return {}
+        """Trường snapshot CHỈ của v3: bảng đơn + sổ đơn (plan bước 2, 2.3; `market` ở bước 4)."""
+        return {"board": copy.deepcopy(self.board), "commitments": copy.deepcopy(self.commitments)}
+
+    # --- sổ đơn (v3, US2) ------------------------------------------------------
+    def accept_commitment(self, card_id):
+        """Nhận một thẻ trên bảng; trả `[(tên sự kiện, data)]` để caller ghi (live dùng ở bước 7).
+
+        Cọc cộng vào CẢ `money` và `earned` để `money ≤ earned` và điểm cuối kỳ đúng (plan bước 2,
+        quyết định 2). Nhận lại thẻ đã nhận/từ chối, hoặc nhận quá `max_commitments` -> BadInput,
+        không đổi trạng thái (US2.2, R3).
+        """
+        card = self._card(card_id)
+        if card["status"] != "offered":
+            raise BadInput(f"đơn {card_id} không nhận được (trạng thái {card['status']})")
+        limit = self.commitments_cfg["max_commitments"]
+        if len(self.commitments) >= limit:
+            raise BadInput(f"đã nhận đủ {limit} đơn")
+        card["status"] = "accepted"
+        self.commitments.append(card)
+        self.state.money += card["deposit"]
+        self.state.earned += card["deposit"]
+        return [("commitment_accepted", {"id": card["id"], "dish": card["dish"],
+                                         "payout": card["payout"], "deposit": card["deposit"],
+                                         "penalty": card["penalty"]})]
+
+    def decline_commitment(self, card_id):
+        """Từ chối một thẻ còn `offered`: không phạt, không đổi tiền (US2.5)."""
+        card = self._card(card_id)
+        if card["status"] != "offered":
+            raise BadInput(f"đơn {card_id} không từ chối được (trạng thái {card['status']})")
+        card["status"] = "declined"
+        return [("commitment_declined", {"id": card["id"]})]
+
+    def _card(self, card_id):
+        for card in self.board:
+            if card["id"] == card_id:
+                return card
+        raise BadInput(f"đơn không có trên bảng: {card_id}")
+
+    def _open_board(self, out):
+        """Dựng bảng đầu Ngày rồi nhận theo scenario hoặc chính sách headless (US2.7)."""
+        cfg = self.commitments_cfg
+        self.board, self.commitments = [], []
+        if not cfg:
+            return
+        self.board = [make_commitment(cfg, card, self.tuning["menu"])
+                      for card in build_board(cfg, self.day, self.state.reputation)]
+        self._emit(out, "commitment_offered", {"board": copy.deepcopy(self.board)})
+        if self.accept_override:  # scenario chọn tay thay chính sách mặc định
+            picks = self.accept_override
+        elif cfg.get("auto_accept"):  # chỉ headless đặt cờ này
+            picks = [card["id"] for card in self.board[:cfg["max_commitments"]]]
+        else:
+            picks = []
+        for card_id in picks:
+            for name, data in self.accept_commitment(card_id):
+                self._emit(out, name, data)
+
+    def _decline_unaccepted(self, out):
+        """Đơn không nhận biến mất khi bắt đầu xuống sông, không phạt (US2.5)."""
+        for card in self.board:
+            if card["status"] == "offered":
+                for name, data in self.decline_commitment(card["id"]):
+                    self._emit(out, name, data)
 
     def step(self, inp):
         """Một bước gameplay; trả [(name, data, phase, day)]."""
@@ -181,6 +252,7 @@ class DaySim:
         self.phase = "gather"
         self._emit(out, "day_start")
         self._emit(out, "day_plan", copy.deepcopy(self.day_plan))
+        self._open_board(out)
         self.child = self._build_gather()
         self._emit(out, "phase_start")
         self.phase_changed = True
@@ -266,6 +338,7 @@ class DaySim:
         """Đổi pha CÙNG tick với event kết thúc; không gọi child.step → không hao thêm (T330)."""
         old = self.child
         if self.phase == "gather":
+            self._decline_unaccepted(out)  # v3: đơn không nhận biến mất khi xuống sông (US2.5)
             inv = old.inventory_items()  # ngất → giỏ đã xóa → {} hoặc [] (v1.2)
             if isinstance(inv, list):
                 inv = [dict(it) for it in inv]

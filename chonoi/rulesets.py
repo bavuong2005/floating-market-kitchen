@@ -72,8 +72,9 @@ def apply_v3(tuning, features):
 
     Bước 1 chỉ ÁP `tuning_overrides` (gather/quan) và `shop_extra` (catalog nâng cấp) — hai khối này
     CÓ đổi hành vi v3 (nhịp khách ca tối, oxy, uy tín khi khách bỏ đi, catalog shop), nên baseline v3
-    khác baseline v2. Các khối còn lại (`commitments`, `fish_behavior`, `strike`, `market`,
-    `customer_types`, `quality_tiers`, `rep_rules`) chỉ kiểm kiểu rồi để đó, chưa luật nào đọc.
+    khác baseline v2. Bước 2 chép thêm `commitments` vào tuning để `DaySim` dựng bảng đơn. Các khối
+    còn lại (`fish_behavior`, `strike`, `market`, `customer_types`, `quality_tiers`, `rep_rules`) chỉ
+    kiểm kiểu rồi để đó, chưa luật nào đọc.
     """
     result = _apply_vision_checked(tuning, features, VERSION_V3)
     if "vision" not in result:
@@ -86,6 +87,7 @@ def apply_v3(tuning, features):
     for key in _V3_LIST_BLOCKS:
         if not isinstance(features.get(key), list):
             raise BadInput(f"Thiếu hoặc sai kiểu dữ liệu v3: {key} (nhận {type(features.get(key)).__name__})")
+    result["commitments"] = copy.deepcopy(features["commitments"])
     for mode, block in features["tuning_overrides"].items():
         if mode not in ("gather", "quan"):
             raise BadInput(f"tuning_overrides có khóa mode lạ: {mode!r}")
