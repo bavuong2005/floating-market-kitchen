@@ -62,8 +62,9 @@ else
 fi
 echo
 
-# Đọc headless_cmd từ contract (không hard-code)
-HEADLESS_CMD="$(python3 -c 'import json; print(json.load(open("game.contract.json"))["headless_cmd"])')"
+# Đọc headless_cmd từ contract (không hard-code).
+# Khai báo encoding utf-8: trên Windows, open() mặc định dùng code page (cp1258) và crash khi contract có dấu.
+HEADLESS_CMD="$(python3 -c 'import json; print(json.load(open("game.contract.json", encoding="utf-8"))["headless_cmd"])')"
 if [ -z "$HEADLESS_CMD" ]; then
   echo "FAIL: không đọc được headless_cmd từ game.contract.json"
   record FAIL "Đọc headless_cmd"
