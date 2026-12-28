@@ -7,6 +7,13 @@
 - Headless: `python3 -m chonoi.headless --mode gather --seed 1 --ticks 600 --out out.jsonl`. Có thể đổi mode thành `quan` hoặc `day`.
 - Chạy `bash .agents/skills/pre-push-check/check.sh` sau khi sửa code và trước mỗi lần push. Script chạy unit test, so đầu ra headless cùng seed và kiểm tra mã thoát khi đầu vào sai.
 
+## Nhánh và pull request
+
+- **Không commit thẳng lên `main`.** Mỗi tính năng hoặc bản cập nhật hoàn tất nằm trên **một nhánh riêng**, đặt tên theo loại việc: `feat/<tên-ngắn>`, `fix/<tên-ngắn>`, `docs/<tên-ngắn>`, `refactor/<tên-ngắn>`.
+- Commit xong trên nhánh thì **push nhánh đó** (không push `main`), rồi chủ dự án tự mở pull request để merge vào `main`. Việc tạo và merge PR là thao tác của chủ dự án, không tự làm.
+- Một nhánh = một việc. Xong việc thì để nguyên nhánh cho PR, không gộp thêm việc khác vào.
+- Trước khi push, chạy `bash .agents/skills/pre-push-check/check.sh`.
+
 ## Quy ước
 
 - Luật chơi ở `chonoi/sim/`, giao diện ở `chonoi/web/`, thông số ở `game.contract.json` và dữ liệu. Đọc thông số từ dữ liệu thay vì hard-code trong luật.
