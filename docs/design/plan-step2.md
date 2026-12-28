@@ -13,8 +13,9 @@ Làm: bảng đơn thuần hàm, catalog đủ, nhận/từ chối đơn, cọc 
 
 1. **Bảng là hàm thuần** `build_board(config, day, reputation, shrink=0)`:
    - Lọc `catalog`: `from_day ≤ day` **và** `reputation ≥ tiers[tier-1].min_reputation`.
-   - Sắp theo `(tier, id)`, cắt còn `board_size − shrink`.
+   - Sắp theo **`(-tier, id)`** — hạng cao trước, để uy tín cao thật sự mở đơn tốt hơn (US6.1), rồi cắt còn `board_size − shrink`.
    - **Không dùng RNG** → cùng `(day, reputation)` cho cùng bảng bất kể seed. Đây là điểm review chéo đã chốt (C3).
+   - **Sửa so với bản đầu:** plan đầu ghi sắp `(tier, id)` tăng dần. Sai: với catalog hiện tại, O1–O3 đều hạng 1 từ Ngày 1 nên bảng **luôn** `O1,O2,O3` bất kể uy tín — uy tín không mở được đơn tốt hơn, nghịch US6.1 và AC#3. Sắp `(-tier, id)` thì uy tín 3.6 từ Ngày 2 ra đơn hạng 2 (`O5`…), uy tín 4.2 từ Ngày 4 ra đơn hạng 3 (`O8`…).
 2. **Sổ cọc–phạt**:
    - `payout = floor(menu[dish].price × tiers[tier].payout_mult)`
    - `deposit = floor(payout × deposit_ratio)`
