@@ -1,0 +1,131 @@
+"""Sinh fixture golden cho `contract` và `cho-noi-v2` từ một commit nền.
+
+Golden là bằng chứng "contract/v2 không đổi một byte" (spec 005, US1). Fixture sinh từ
+`git archive <commit>` chứ KHÔNG từ working tree, nên baseline là bằng chứng chứ không phải giả định.
+
+Chạy từ thư mục gốc repo (chỉ dùng thư viện chuẩn):
+    python3 tools/gen_golden.py                  # baseline mặc định f15bf94
+    python3 tools/gen_golden.py --only day       # sinh lại riêng các ca mode day
+    python3 tools/gen_golden.py --commit <hash>  # đổi baseline: commit riêng, message nêu rõ baseline mới
+
+Không bao giờ sinh lại golden để "làm test xanh": sửa luật, không sửa test.
+"""
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_COMMIT = "f15bf94"
+DEFAULT_OUT = "tests/fixtures/golden"
+V2 = "cho-noi-v2"
+
+# Fixture phụ: đủ cho ca tối (quan có kho -> có khách) và ca day trọn Ngày.
+DAY_STOCK = {"gather": {"hold": ["ca_loc", "ca_loc", "bong_sung", "bong_dien_dien"], "random_fish": False}}
+QUAN_STOCK = {"items": {"ca_loc": 2, "bong_sung": 2, "bong_dien_dien": 2}}
+
+# (nhãn ruleset, mode, đối số headless KHÔNG gồm --out). Seed và snapshot-every ghim tường minh.
+CASES = [
+    ("contract", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10"]),
+    ("contract", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                          "--inventory", "quan-stock.json"]),
+    ("contract", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                         "--snapshot-every", "10", "--scenario", "day-stock.json"]),
+    ("v2", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                      "--ruleset", V2]),
+    ("v2", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                    "--ruleset", V2, "--inventory", "quan-stock.json"]),
+    ("v2", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                   "--snapshot-every", "10", "--ruleset", V2, "--scenario", "day-stock.json"]),
+]
+
+
+def _write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _extract_baseline(commit, work):
+    """`git archive` -> zip -> giải nén: bản sao baseline đúng như commit, không kéo `.git`."""
+    archive = work / "baseline.zip"
+    subprocess.run(["git", "archive", "--format=zip", "-o", str(archive), commit],
+                   cwd=str(ROOT), check=True)
+    baseline = work / "baseline"
+    with zipfile.ZipFile(archive) as zf:
+        zf.extractall(baseline)
+    if not (baseline / "game.contract.json").is_file():
+        raise SystemExit(f"baseline {commit} thiếu game.contract.json")
+    return baseline
+
+
+def _run_case(baseline, out_dir, work, env, ruleset, mode, args):
+    """Chạy một ca trong bản baseline rồi chép kết quả sang fixture bằng chế độ NHỊ PHÂN."""
+    raw = work / f"{ruleset}-{mode}.jsonl"
+    cmd = [sys.executable, "-m", "chonoi.headless", *args, "--out", str(raw)]
+    proc = subprocess.run(cmd, cwd=str(baseline), env=env, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise SystemExit(f"{ruleset}/{mode}: headless exit {proc.returncode}\n{proc.stderr}")
+    target = out_dir / ruleset / f"{mode}.jsonl"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(raw, target)  # copyfile: giữ nguyên newline/BOM trên Windows
+    return {"file": f"{ruleset}/{mode}.jsonl", "mode": mode, "ruleset": ruleset,
+            "args": list(args), "sha256": _sha256(target), "bytes": target.stat().st_size}
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="gen_golden", description="Sinh fixture golden từ một commit nền.")
+    p.add_argument("--commit", default=DEFAULT_COMMIT)
+    p.add_argument("--out", default=DEFAULT_OUT)
+    p.add_argument("--only", choices=("gather", "quan", "day"))
+    a = p.parse_args(argv)
+    out_dir = Path(a.out) if os.path.isabs(a.out) else ROOT / a.out
+    selected = [c for c in CASES if a.only is None or c[1] == a.only]
+    # Không để CHONOI_CONTRACT lọt vào tiến trình con: nếu không, golden sinh bằng contract khác.
+    env = {k: v for k, v in os.environ.items() if k != "CHONOI_CONTRACT"}
+    work = Path(tempfile.mkdtemp(prefix="gen-golden-"))
+    try:
+        baseline = _extract_baseline(a.commit, work)
+        _write_json(out_dir / "day-stock.json", DAY_STOCK)
+        _write_json(out_dir / "quan-stock.json", QUAN_STOCK)
+        for name in ("day-stock.json", "quan-stock.json"):
+            shutil.copyfile(out_dir / name, baseline / name)
+        entries = [_run_case(baseline, out_dir, work, env, *case) for case in selected]
+        manifest_path = out_dir / "manifest.json"
+        cases = entries
+        if a.only and manifest_path.is_file():
+            old = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if old.get("commit") == a.commit:
+                cases = [c for c in old.get("cases", []) if c["mode"] != a.only] + entries
+        cases.sort(key=lambda c: (c["ruleset"], c["mode"]))
+        manifest = {"commit": a.commit,
+                    "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                    "cases": cases}
+        _write_json(manifest_path, manifest)
+        for c in cases:
+            print(f"{c['file']:<24} {c['bytes']:>9} byte  {c['sha256']}")
+        print(f"manifest: {manifest_path}  (commit {a.commit}, {len(cases)} ca)")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
