@@ -1,6 +1,6 @@
 {
-  "commit": "3ab6ec057c6ad16452bd981ef74df74d366251f2",
-  "generated_at": "2026-12-28T21:21:20+00:00",
+  "commit": "b8bab331041212deedc204389ae9d49328adc9b1",
+  "generated_at": "2026-12-28T23:20:21+00:00",
   "cases": [
     {
       "file": "v3/day.jsonl",
@@ -22,8 +22,8 @@
         "--scenario",
         "day-stock.json"
       ],
-      "sha256": "a1dd2569dd0eefe30a6d2da9eb09e99f3270b5f4dd0e0ea05ec166afcceba304",
-      "bytes": 4852477
+      "sha256": "5aa3b4293dfea07067a8801d2d39550c0220606e4c983c9ac101a6935a07b261",
+      "bytes": 4895569
     },
     {
       "file": "v3/gather.jsonl",
