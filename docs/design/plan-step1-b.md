@@ -249,7 +249,7 @@ Chạy theo thứ tự, từ `D:/study/personal-things/floating-market-kitchen-g
 
 ```bash
 # 1. Golden: contract/v2 phải giống hệt f15bf94 từng byte
-python3 -m unittest discover -s tests -p test_golden_baseline.py -v      # PASS 7 test (6 ca + manifest)
+python3 -m unittest discover -s tests -p test_golden_baseline.py -v      # PASS 2 test (6 ca subTest + manifest)
 
 # 2. v3 chạy được ở cả 3 mode
 python3 -m chonoi.headless --mode gather --seed 1 --ticks 600 --ruleset cho-noi-v3 --out out-v3-g.jsonl   # exit 0

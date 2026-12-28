@@ -67,7 +67,7 @@ Tổng **9–15 h** ≈ 1,5–2 ngày, khớp mức S.
 ## Kiểm chứng cuối bước 1
 
 ```bash
-python3 -m unittest discover -s tests -p test_golden_baseline.py -v   # 7 test PASS
+python3 -m unittest discover -s tests -p test_golden_baseline.py -v   # 2 test PASS (6 ca subTest + manifest)
 python3 -m chonoi.headless --mode gather --seed 1 --ticks 600 --ruleset cho-noi-v3 --out a.jsonl  # exit 0
 python3 -m chonoi.headless --mode day --seed 1 --days 1 --ticks 30000 --ruleset cho-noi-v3 --out b.jsonl  # exit 0
 PYTHONPATH=tests:. python3 -m unittest discover -s tests -v            # toàn bộ xanh

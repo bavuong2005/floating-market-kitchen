@@ -68,6 +68,38 @@ class RulesetV3Tests(unittest.TestCase):
             with self.subTest(block=key), self.assertRaises(BadInput):
                 apply_v3(self.tuning, broken)
 
+    def test_apply_v3_rejects_bad_tuning_overrides(self):
+        """Typo khóa mode hoặc khối con không phải object phải ra BadInput, không phải KeyError/ValueError."""
+        broken = copy.deepcopy(self.v3_features)
+        broken["tuning_overrides"]["gathr"] = {"oxygen_refill_per_tick": 3}
+        with self.assertRaises(BadInput):
+            apply_v3(self.tuning, broken)
+        broken = copy.deepcopy(self.v3_features)
+        broken["tuning_overrides"]["gather"] = "x"
+        with self.assertRaises(BadInput):
+            apply_v3(self.tuning, broken)
+
+    def test_apply_v3_rejects_bad_shop_extra(self):
+        broken = copy.deepcopy(self.v3_features)
+        broken["shop_extra"]["contract_book"] = "x"
+        with self.assertRaises(BadInput):
+            apply_v3(self.tuning, broken)
+        broken = copy.deepcopy(self.v3_features)
+        broken["shop_extra"]["basket"] = [{"level": 1, "price": 1}]  # trùng id trong vision.upgrades
+        with self.assertRaises(BadInput):
+            apply_v3(self.tuning, broken)
+
+    def test_apply_v3_rejects_missing_vision(self):
+        """US1.7: thiếu `vision` làm runner tắt kho cá thể + độ tươi âm thầm -> phải chặn."""
+        broken = copy.deepcopy(self.v3_features)
+        broken.pop("vision")
+        with self.assertRaises(BadInput):
+            apply_v3(self.tuning, broken)
+
+    def test_load_features_unknown_version_is_bad_input(self):
+        with self.assertRaises(BadInput):
+            load_features("cho-noi-v9")
+
 
 if __name__ == "__main__":
     unittest.main()

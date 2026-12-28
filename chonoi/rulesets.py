@@ -13,7 +13,10 @@ FEATURES_FILES = {VERSION: "live-features.json", VERSION_V3: "live-features-v3.j
 
 
 def load_features(version=VERSION):
-    return json.loads(Path(__file__).with_name(FEATURES_FILES[version]).read_text(encoding="utf-8"))
+    name = FEATURES_FILES.get(version)
+    if name is None:
+        raise BadInput("Ruleset không được hỗ trợ: " + str(version))
+    return json.loads(Path(__file__).with_name(name).read_text(encoding="utf-8"))
 
 
 def apply_vision(tuning, features):
@@ -67,18 +70,34 @@ _V3_LIST_BLOCKS = ("customer_types", "quality_tiers")
 def apply_v3(tuning, features):
     """Ruleset cho-noi-v3: giữ nguyên vision của v2 rồi chồng dữ liệu v3 (spec 005, US1.1/US1.7).
 
-    Ở bước 1 các khối mới là dữ liệu trơ: chỉ kiểm kiểu rồi gắn vào tuning, chưa luật nào đọc.
+    Bước 1 chỉ ÁP `tuning_overrides` (gather/quan) và `shop_extra` (catalog nâng cấp) — hai khối này
+    CÓ đổi hành vi v3 (nhịp khách ca tối, oxy, uy tín khi khách bỏ đi, catalog shop), nên baseline v3
+    khác baseline v2. Các khối còn lại (`commitments`, `fish_behavior`, `strike`, `market`,
+    `customer_types`, `quality_tiers`, `rep_rules`) chỉ kiểm kiểu rồi để đó, chưa luật nào đọc.
     """
     result = _apply_vision_checked(tuning, features, VERSION_V3)
+    if "vision" not in result:
+        # _apply_vision_checked trả sớm khi thiếu vision; với v3 điều đó làm runner.py:32,34 tắt
+        # kho cá thể + độ tươi ÂM THẦM, nên phải chặn ở đây thay vì tin vào marker.
+        raise BadInput("live-features-v3.json thiếu khối vision (US1.7).")
     for key in _V3_DICT_BLOCKS:
         if not isinstance(features.get(key), dict):
-            raise BadInput("Thiếu hoặc sai kiểu dữ liệu v3." + key)
+            raise BadInput(f"Thiếu hoặc sai kiểu dữ liệu v3: {key} (nhận {type(features.get(key)).__name__})")
     for key in _V3_LIST_BLOCKS:
         if not isinstance(features.get(key), list):
-            raise BadInput("Thiếu hoặc sai kiểu dữ liệu v3." + key)
-    for mode, block in features.get("tuning_overrides", {}).items():
+            raise BadInput(f"Thiếu hoặc sai kiểu dữ liệu v3: {key} (nhận {type(features.get(key)).__name__})")
+    for mode, block in features["tuning_overrides"].items():
+        if mode not in ("gather", "quan"):
+            raise BadInput(f"tuning_overrides có khóa mode lạ: {mode!r}")
+        if not isinstance(block, dict):
+            raise BadInput(f"tuning_overrides.{mode} phải là object (nhận {type(block).__name__})")
         result[mode].update(copy.deepcopy(block))
-    result["shop"]["upgrades"].update(copy.deepcopy(features["shop_extra"]))
+    for uid, catalog in features["shop_extra"].items():
+        if uid in result["shop"]["upgrades"]:
+            raise BadInput(f"shop_extra trùng id nâng cấp đã có: {uid!r}")
+        if not isinstance(catalog, list):
+            raise BadInput(f"shop_extra.{uid} phải là mảng cấp (nhận {type(catalog).__name__})")
+        result["shop"]["upgrades"][uid] = copy.deepcopy(catalog)
     result["ruleset_version"] = VERSION_V3
     return result
 

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from chonoi.checkpoint import CheckpointStore
+from chonoi.checkpoint import SAVE_VERSION, CheckpointStore, canonical, fingerprint, pack
 from chonoi.contract import load_contract
 from chonoi.rulesets import VERSION, VERSION_V3, apply_vision, load_features
 from chonoi.runner import Session
@@ -44,6 +44,18 @@ class CheckpointRulesetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "campaign.json")
             CheckpointStore(path, "same-rules").write(self._payload(), "Ngày 1")  # ruleset_version=None
+            payload, label, _ = CheckpointStore(path, "same-rules", VERSION).read()
+            self.assertEqual(label, "Ngày 1")
+            self.assertIn("session", payload)
+
+    def test_checkpoint_body_without_ruleset_key_still_loads(self):
+        """Hình dạng legacy THẬT: body không có khóa `ruleset_version` (write() hiện luôn ghi khóa null)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "campaign.json"
+            body = {"save_version": SAVE_VERSION, "rules_hash": "same-rules", "label": "Ngày 1",
+                    "payload": pack(self._payload())}
+            self.assertNotIn("ruleset_version", body)
+            path.write_text(canonical({"body": body, "checksum": fingerprint(body)}), encoding="utf-8")
             payload, label, _ = CheckpointStore(path, "same-rules", VERSION).read()
             self.assertEqual(label, "Ngày 1")
             self.assertIn("session", payload)
