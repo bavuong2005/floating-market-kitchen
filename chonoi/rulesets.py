@@ -72,9 +72,10 @@ def apply_v3(tuning, features):
 
     Bước 1 chỉ ÁP `tuning_overrides` (gather/quan) và `shop_extra` (catalog nâng cấp) — hai khối này
     CÓ đổi hành vi v3 (nhịp khách ca tối, oxy, uy tín khi khách bỏ đi, catalog shop), nên baseline v3
-    khác baseline v2. Bước 2 chép thêm `commitments` vào tuning để `DaySim` dựng bảng đơn. Các khối
-    còn lại (`fish_behavior`, `strike`, `market`, `customer_types`, `quality_tiers`, `rep_rules`) chỉ
-    kiểm kiểu rồi để đó, chưa luật nào đọc.
+    khác baseline v2. Bước 2 chép thêm `commitments` vào tuning để `DaySim` dựng bảng đơn. Bước 3 chép
+    `fish_behavior` + `strike` vào `tuning.gather` để `GatherSim` chạy `alert_fish_v3`/`_try_catch_v3`.
+    Các khối còn lại (`market`, `customer_types`, `quality_tiers`, `rep_rules`) chỉ kiểm kiểu rồi để
+    đó, chưa luật nào đọc.
     """
     result = _apply_vision_checked(tuning, features, VERSION_V3)
     if "vision" not in result:
@@ -88,6 +89,9 @@ def apply_v3(tuning, features):
         if not isinstance(features.get(key), list):
             raise BadInput(f"Thiếu hoặc sai kiểu dữ liệu v3: {key} (nhận {type(features.get(key)).__name__})")
     result["commitments"] = copy.deepcopy(features["commitments"])
+    # Bước 3: `gather.py` đọc hai khối này khi v3 (`alert_fish_v3`, `_try_catch_v3`).
+    result["gather"]["fish_behavior"] = copy.deepcopy(features["fish_behavior"])
+    result["gather"]["strike"] = copy.deepcopy(features["strike"])
     for mode, block in features["tuning_overrides"].items():
         if mode not in ("gather", "quan"):
             raise BadInput(f"tuning_overrides có khóa mode lạ: {mode!r}")

@@ -35,7 +35,7 @@ from .freshness import (
     should_use_freshness,
 )
 from .monsters import build_monsters, serialize_monsters, step_monsters
-from .fish import initial_schools, spawn_if_due, swim, alert_fish
+from .fish import alert_fish, alert_fish_v3, initial_schools, spawn_if_due, swim
 from .ramp import ramp_velocity
 from .shop import upgrade_entry
 
@@ -217,7 +217,11 @@ class GatherSim:
             self._finish("time", events)
             return events
         if self._fish_live:
-            if self.t.get("vision_fish"):
+            if self.ruleset_version == VERSION_V3:
+                # `moving` từ `inp.move`, không từ `self.vel` (ramp còn dư vận tốc khi nhả phím).
+                moving = any(abs(float(c)) > 0 for c in inp.move)
+                alert_fish_v3(self.fish, self.pos, moving, self.t["fish_behavior"], self.t["fish_speed"])
+            elif self.t.get("vision_fish"):
                 alert_fish(self.fish, self.pos, self.t["vision_fish"])
             swim(self.fish, self.t, self.rng)
             spawn_if_due(self.fish, self.t, self.rng, self.ids, self.phase_tick, events,
@@ -363,10 +367,43 @@ class GatherSim:
         """Bắt đàn cá gần nhất khi dưới nước và hết hồi chiêu (PRD-0 v1.0, TICKET-02 §1.1)."""
         if self.catch_cd_ticks > 0 or self._at_surface():
             return
+        if self.ruleset_version == VERSION_V3:
+            self._try_catch_v3(events)
+            return
         fish = self._nearest_in_radius(self.fish, self.t["catch_radius"])
         if fish is None:
             if self.t.get("vision_fish"):
                 events.append(("catch_missed", {"reason": "no_target", "pos": list(self.pos)}))
+            return
+        amount = int(self.t["fish_yield"][fish["kind"]])
+        if not self._try_add_hold_batch(fish["kind"], events, amount,
+                                        action="catch", target_key="fish_id", target_id=fish["id"]):
+            return
+        self.fish = [f for f in self.fish if f["id"] != fish["id"]]
+        self.catch_cd_ticks = int(round(self.t["catch_cooldown_s"] * TICK))
+        events.append(("fish_caught", {"fish_id": fish["id"], "kind": fish["kind"], "yield": amount}))
+
+    def _try_catch_v3(self, events):
+        """Bắt cá kiểu v3 (spec 005, US3.5–US3.7): CHỈ cá `calm` mới bắt được.
+
+        Bấm khi cá `warning`/`flee`, hoặc không có cá trong tầm -> `strike_miss`, rồi xua cá trúng +
+        mọi cá trong `noise_radius` vào `flee` (`noise_flee_ticks`) và phát `fish_fled`. Không mất
+        hàng đã có. v3 KHÔNG phát `catch_missed` cũ (R3: mỗi lần bấm chỉ một loại sự kiện trượt).
+        """
+        fish = self._nearest_in_radius(self.fish, self.t["catch_radius"])
+        strike = self.t["strike"]
+        if fish is None or fish.get("behavior", "calm") != "calm":
+            events.append(("strike_miss", {
+                "reason": "not_calm" if fish is not None else "no_target",
+                "pos": list(self.pos),
+                **({"fish_id": fish["id"]} if fish is not None else {}),
+            }))
+            for other in sort_by_id(self.fish):
+                if other is fish or math.dist(other["pos"], self.pos) <= strike["noise_radius"]:
+                    if other.get("behavior") != "flee":
+                        other["behavior"] = "flee"
+                        other["behavior_ticks"] = int(strike["noise_flee_ticks"])
+                        events.append(("fish_fled", {"fish_id": other["id"]}))
             return
         amount = int(self.t["fish_yield"][fish["kind"]])
         if not self._try_add_hold_batch(fish["kind"], events, amount,
