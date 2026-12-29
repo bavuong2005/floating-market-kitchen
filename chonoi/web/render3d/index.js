@@ -4,7 +4,7 @@ import { RenderPass } from "../vendor/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "../vendor/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "../vendor/postprocessing/OutputPass.js";
 import { AssetRegistry } from "./asset-registry.js";
-import { RiverScene3D } from "./river-scene.js";
+import { RiverScene3D } from "./river-scene.js?v=2";
 import { QuanScene3D } from "./quan-scene.js";
 import { ThumbnailBaker3D } from "./thumbnail-baker.js";
 import { PortraitRenderer3D } from "./portrait-3d.js";

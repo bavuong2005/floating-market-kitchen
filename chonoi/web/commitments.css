@@ -1,0 +1,17 @@
+#commitment-ui { color-scheme: light dark; position:fixed; z-index:15; left:16px; bottom:90px; width:min(720px,calc(100vw - 32px)); max-height:46vh; overflow:auto; box-sizing:border-box; padding:12px; color:#34271e; background:#fff9ee; border:2px solid #73503b; box-shadow:4px 4px 0 #73503b; font:14px Nunito,sans-serif; }
+#commitment-ui[hidden]{display:none}
+.v3-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#commitment-ui select,#commitment-ui button{font:inherit;padding:6px 10px;margin:4px;color:inherit;background:#e0efe4;border:2px solid #73503b;box-shadow:2px 2px 0 #73503b}
+#commitment-ui button{cursor:pointer;min-height:40px}
+#commitment-ui button:disabled{opacity:.5;cursor:default;box-shadow:none}
+#commitment-ui :focus-visible{outline:3px solid #21766f;outline-offset:3px}
+.v3-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.v3-card{border:2px solid #73503b;padding:8px;margin-top:8px;box-shadow:2px 2px 0 #73503b}
+.v3-card p{margin:6px 0}
+.v3-guests{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.v3-guests span{padding:4px;border:2px solid currentColor}
+.v3-appointment{font-weight:900;border-style:double!important}
+@media(prefers-color-scheme:dark){#commitment-ui{background:#292a2c;color:#fff0d8}#commitment-ui select,#commitment-ui button{background:#304b48}}
+#commitment-ui.high-contrast{background:#101010;color:#fff;border-color:#fff}
+@media(max-width:600px){.v3-board{grid-template-columns:1fr}#commitment-ui{bottom:76px;max-height:40vh;font-size:12px}}
+@media(prefers-reduced-motion:reduce){#commitment-ui,#commitment-ui *{animation:none!important;transition:none!important;scroll-behavior:auto}}

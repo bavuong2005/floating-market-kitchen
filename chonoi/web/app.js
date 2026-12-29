@@ -1,5 +1,6 @@
+import { createCommitmentUi } from "./commitments.js?v=1";
 import { CAST, POSES } from "./cast.js";
-import { createWorld3D } from "./render3d/index.js";
+import { createWorld3D } from "./render3d/index.js?v=2";
 import {
   createHudRenderer,
   DISH_NAME,
@@ -1463,6 +1464,7 @@ poll();
 
 // --- Vòng lặp chính 60-120 FPS ---
 const hud = createHudRenderer(ctx, state, world3d);
+const commitmentUi = createCommitmentUi(state);
 let lastFrame = performance.now();
 let lastW = 0, lastH = 0, lastDpr = 0;
 
@@ -1528,6 +1530,7 @@ function frame() {
 
   // 2. Vẽ HUD 2D hiện đại đè sắc nét lên trên
   hud.render(w, h);
+  commitmentUi.render();
   if (opening.isConnected && !opening.classList.contains("ready")) {
     loading.value = loading.max;
     opening.classList.add("ready");

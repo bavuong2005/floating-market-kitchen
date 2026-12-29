@@ -1105,6 +1105,13 @@ export class RiverScene3D {
         entry = { mesh, kind: f.kind, x: f.pos[0], y: f.pos[1] };
         this.fishMeshes.set(f.id, entry);
       }
+      if (!entry.calmRing) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.035, 8, 40), new THREE.MeshBasicMaterial({ color: 0xfff4ad, depthTest: false }));
+        ring.renderOrder = 20;
+        entry.mesh.add(ring);
+        entry.calmRing = ring;
+      }
+      entry.calmRing.visible = f.behavior === "calm";
       entry.x = damp(entry.x, f.pos[0], 16, dt);
       entry.y = damp(entry.y, f.pos[1], 16, dt);
       entry.mesh.position.set(entry.x, -entry.y, 0);
@@ -1132,6 +1139,8 @@ export class RiverScene3D {
     for (const [id, entry] of this.fishMeshes) {
       if (!seenFish.has(id)) {
         this.scene.remove(entry.mesh);
+        entry.calmRing?.geometry.dispose();
+        entry.calmRing?.material.dispose();
         this.fishMeshes.delete(id);
       }
     }
