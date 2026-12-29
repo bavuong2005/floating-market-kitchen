@@ -87,6 +87,25 @@ def _check_market(market) -> None:
             raise BadInput(f"market.price.{kind} phải là số hữu hạn lớn hơn 0 (nhận {value!r})")
 
 
+def _check_commitments(commitments) -> None:
+    """Kiểm trường của `commitments` mà LUẬT đọc (bước 4 là bước đầu tiên đọc `portions`).
+
+    `portions` phải là số nguyên dương: `0`/âm làm giữ chỗ sai (bán khống hàng đã hứa), số thực làm bán
+    nửa con, thiếu khóa thì `KeyError` giữa ca (review bước 4, MINOR-2). Lỗi gõ dữ liệu phải ra `BadInput`
+    lúc nạp, đúng lời hứa "exit 2 = đầu vào sai kiểm trước khi ghi đầu ra" của `headless.py`.
+    """
+    catalog = commitments.get("catalog")
+    if not isinstance(catalog, list) or not catalog:
+        raise BadInput("commitments.catalog phải là mảng không rỗng")
+    for card in catalog:
+        if not isinstance(card, dict):
+            raise BadInput(f"commitments.catalog: thẻ phải là object (nhận {type(card).__name__})")
+        portions = card.get("portions")
+        if type(portions) is not int or portions < 1:
+            raise BadInput(f"commitments.catalog[{card.get('id')!r}]: portions phải là số nguyên dương "
+                           f"(nhận {portions!r})")
+
+
 def apply_v3(tuning, features):
     """Ruleset cho-noi-v3: giữ nguyên vision của v2 rồi chồng dữ liệu v3 (spec 005, US1.1/US1.7).
 
@@ -95,7 +114,10 @@ def apply_v3(tuning, features):
     khác baseline v2. Bước 2 chép thêm `commitments` vào tuning để `DaySim` dựng bảng đơn. Bước 3 chép
     `fish_behavior` + `strike` vào `tuning.gather` để `GatherSim` chạy `alert_fish_v3`/`_try_catch_v3`.
     Bước 4 chép `market` vào tuning (khối cấp cao nhất, như `commitments`): `DaySim._gather_tuning` đưa
-    nó vào `tuning.gather` kèm `market_reserved`, nên `--mode gather` KHÔNG có chợ (chợ thuộc vòng Ngày).
+    nó vào `tuning.gather` kèm tham chiếu sổ đơn (`market_commitments`) + menu (`market_menu`) để giữ chỗ
+    được tính LÚC BÁN, nên `--mode gather` KHÔNG có chợ (chợ thuộc vòng Ngày).
+    `_check_market`/`_check_commitments` kiểm trường bên trong hai khối này để lỗi gõ dữ liệu ra
+    `BadInput` lúc nạp thay vì `KeyError` giữa ca (review bước 3 MINOR-3, review bước 4 MINOR-2).
     Các khối còn lại (`customer_types`, `quality_tiers`, `rep_rules`) chỉ kiểm kiểu rồi để đó, chưa luật
     nào đọc.
     """
@@ -111,6 +133,7 @@ def apply_v3(tuning, features):
         if not isinstance(features.get(key), list):
             raise BadInput(f"Thiếu hoặc sai kiểu dữ liệu v3: {key} (nhận {type(features.get(key)).__name__})")
     _check_market(features["market"])
+    _check_commitments(features["commitments"])
     result["commitments"] = copy.deepcopy(features["commitments"])
     result["market"] = copy.deepcopy(features["market"])
     # Bước 3: `gather.py` đọc hai khối này khi v3 (`alert_fish_v3`, `_try_catch_v3`).

@@ -35,7 +35,7 @@ from .freshness import (
     should_use_freshness,
 )
 from .monsters import build_monsters, serialize_monsters, step_monsters
-from .market import remove_sold, sell_surplus
+from .market import market_open, remove_sold, reserved_for, sell_surplus
 from .fish import alert_fish, alert_fish_v3, day1_behaviors, initial_schools, spawn_if_due, swim
 from .ramp import ramp_velocity
 from .shop import upgrade_entry
@@ -172,12 +172,13 @@ class GatherSim:
         """Trường snapshot CHỈ của v3: cửa sổ chợ tan (US4; `board`/`commitments` do `DaySim` chèn).
 
         `market` chỉ có trong tuning khi `DaySim` dựng ca sáng của v3 (nơi có sổ đơn để tính giữ chỗ).
-        `ticks_left` là số tick còn mở, 0 khi chợ đóng.
+        `ticks_left` là số tick còn mở, 0 khi chợ đóng. Vị từ cửa sổ lấy từ `market_open` — cùng hàm mà
+        đường bán dùng, nên snapshot và luật bán không thể lệch biên (review bước 4, MINOR-1).
         """
         m = self.t.get("market")
         if not isinstance(m, dict):
             return {}
-        open_ = m["arrival_ticks"] <= self.phase_tick < m["departure_ticks"]
+        open_ = market_open(self.phase_tick, m)
         return {"market": {"open": open_,
                            "ticks_left": max(0, m["departure_ticks"] - self.phase_tick) if open_ else 0}}
 
@@ -314,18 +315,21 @@ class GatherSim:
         events.append(("gather_end", {"reason": reason, "inventory": {"items": self.inventory_items()}}))
 
     def _sell_market(self, events):
-        """Bán phần giỏ KHÔNG bị đơn giữ chỗ nếu `arrival ≤ phase_tick < departure` (US4.2/US4.3).
+        """Bán phần giỏ KHÔNG bị đơn giữ chỗ nếu thuyền chợ đang ghé bến (US4.2/US4.3).
 
         `market` chỉ có trong tuning khi `DaySim` dựng ca sáng v3; v2/contract và `--mode gather` không
         có khối này nên không bán. Phần đã bán rời giỏ nên không sang ca tối; tiền ghi vào
         `self.market_earned` để `DaySim._advance` cộng vào CẢ `money` và `earned` (US4.5).
+
+        Giữ chỗ được tính LẠI Ở ĐÂY từ sổ đơn hiện tại (`market_commitments`, tham chiếu sống tới
+        `DaySim.commitments`), không dùng giá trị đóng băng lúc dựng ca sáng: nhận đơn giữa ca sáng thì
+        chợ vẫn tôn trọng phần đã hứa (review bước 4, MAJOR-1).
         """
         m = self.t.get("market")
-        if not isinstance(m, dict):
+        if not isinstance(m, dict) or not market_open(self.phase_tick, m):
             return
-        if not m["arrival_ticks"] <= self.phase_tick < m["departure_ticks"]:
-            return
-        sold, earned = sell_surplus(self.hold, m["price"], self.t.get("market_reserved", {}))
+        reserved = reserved_for(self.t.get("market_commitments") or [], self.t.get("market_menu") or {})
+        sold, earned = sell_surplus(self.hold, m["price"], reserved)
         if not sold:
             return
         self.hold = remove_sold(self.hold, sold)

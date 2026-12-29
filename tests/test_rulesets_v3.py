@@ -89,6 +89,24 @@ class RulesetV3Tests(unittest.TestCase):
         with self.assertRaises(BadInput):
             apply_v3(self.tuning, broken)
 
+    def test_apply_v3_rejects_bad_catalog_portions(self):
+        """MINOR-2: `portions` là dependency của bước 4 -> phải là số nguyên dương, lỗi ra `BadInput` lúc nạp.
+
+        `0`/âm làm giữ chỗ sai (bán khống hàng đã hứa), số thực làm bán nửa con, thiếu khóa thì `KeyError`
+        giữa ca. Đúng lời hứa "exit 2 = đầu vào sai kiểm trước khi ghi đầu ra" của `headless.py`.
+        """
+        for bad in (0, -2, 2.5, "2", True, None):
+            broken = copy.deepcopy(self.v3_features)
+            broken["commitments"]["catalog"][0]["portions"] = bad
+            with self.subTest(portions=bad), self.assertRaises(BadInput):
+                apply_v3(self.tuning, broken)
+        broken = copy.deepcopy(self.v3_features)
+        broken["commitments"]["catalog"][0].pop("portions")
+        with self.assertRaises(BadInput):
+            apply_v3(self.tuning, broken)
+        # Đối chứng: dữ liệu thật vẫn nạp được.
+        self.assertTrue(apply_v3(self.tuning, self.v3_features)["commitments"]["catalog"])
+
     def test_apply_v3_rejects_missing_vision(self):
         """US1.7: thiếu `vision` làm runner tắt kho cá thể + độ tươi âm thầm -> phải chặn."""
         broken = copy.deepcopy(self.v3_features)

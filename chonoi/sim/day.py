@@ -30,7 +30,6 @@ from ..errors import BadInput
 from ..rulesets import VERSION_V3
 from .commitments import build_board, make_commitment
 from .gather import GatherSim
-from .market import reserved_for
 from .quan import QuanSim
 from .shop import ShopSim, upgrade_entry
 
@@ -277,9 +276,14 @@ class DaySim:
     def _gather_tuning(self):
         """Bản sao tuning cho Ngày: áp cấp hiệu lực (vd. oxygen_max_s, hp_max) lên tuning.gather.
 
-        v3 (plan bước 4, quyết định 1): đưa khối `market` của ruleset vào `tuning.gather` cùng phần giữ
-        chỗ của các đơn ĐÃ NHẬN, để `GatherSim._finish('docked')` bán thặng dư. Chỉ v3 và chỉ khi ruleset
-        thật sự có `market` (v2/contract không có -> không bán, golden byte-identical).
+        v3 (plan bước 4, quyết định 1): đưa khối `market` của ruleset vào `tuning.gather` để
+        `GatherSim._finish('docked')` bán thặng dư. Chỉ v3 và chỉ khi ruleset thật sự có `market`
+        (v2/contract không có -> không bán, golden byte-identical).
+
+        Giữ chỗ KHÔNG đóng băng ở đây (review bước 4, MAJOR-1): `market_commitments` là **tham chiếu
+        sống** tới `self.commitments`, và `market_menu` là menu, để `GatherSim._sell_market` tính lại
+        `reserved_for(...)` NGAY LÚC BÁN. Nhờ vậy nhận đơn giữa ca sáng (API công khai, bước 7 sẽ nối)
+        vẫn không bị chợ bán mất phần đã hứa. Hai khóa này không lộ ra snapshot/output.
         """
         t = dict(self.tuning)
         g = copy.deepcopy(self.tuning["gather"])
@@ -291,7 +295,8 @@ class DaySim:
                         g[k] = v
         if self.ruleset_version == VERSION_V3 and isinstance(self.tuning.get("market"), dict):
             g["market"] = copy.deepcopy(self.tuning["market"])
-            g["market_reserved"] = reserved_for(self.commitments, self.tuning["menu"])
+            g["market_commitments"] = self.commitments  # tham chiếu, KHÔNG chép (giữ chỗ tính lúc bán)
+            g["market_menu"] = self.tuning["menu"]
         t["gather"] = g
         return t
 

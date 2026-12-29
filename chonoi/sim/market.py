@@ -3,12 +3,23 @@
 Thuần hàm: không RNG, không đọc giờ hệ thống. Cửa sổ và giá đọc từ khối `market` của
 `chonoi/live-features-v3.json` (AGENTS.md: số cân bằng nằm trong dữ liệu, không hard-code trong luật).
 
+- `market_open`: cửa sổ nửa mở `[arrival_ticks, departure_ticks)` — MỘT chỗ duy nhất định nghĩa vị từ
+  này, dùng chung cho đường bán và snapshot (review bước 4, MINOR-1).
 - `reserved_for`: phần giỏ bị đơn ĐÃ NHẬN giữ chỗ (`Σ recipe[dish][kind] × portions`).
 - `sell_surplus`: chỉ bán `hold[kind] − reserved[kind]`, theo loại, thứ tự `sorted(kind)` (US4.3).
 - `remove_sold`: bỏ phần đã bán khỏi giỏ; kho cá thể bỏ cá thể `id` nhỏ nhất trước (plan bước 4, R4).
 """
 
 from ..ids import id_key
+
+
+def market_open(phase_tick, market) -> bool:
+    """Thuyền chợ đang ghé bến? Cửa sổ NỬA MỞ `[arrival_ticks, departure_ticks)` (US4.1/US4.4).
+
+    Một chỗ duy nhất: `GatherSim._sell_market` (được bán) và `GatherSim._snapshot_v3` (`market.open`)
+    cùng gọi hàm này, nên hai đường không thể lệch biên (review bước 4, MINOR-1).
+    """
+    return market["arrival_ticks"] <= phase_tick < market["departure_ticks"]
 
 
 def reserved_for(commitments, menu) -> dict:
