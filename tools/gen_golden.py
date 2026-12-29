@@ -38,29 +38,82 @@ V3 = "cho-noi-v3"
 DAY_STOCK = {"gather": {"hold": ["ca_loc", "ca_loc", "bong_sung", "bong_dien_dien"], "random_fish": False}}
 QUAN_STOCK = {"items": {"ca_loc": 2, "bong_sung": 2, "bong_dien_dien": 2}}
 
-# (nhãn ruleset, mode, đối số headless KHÔNG gồm --out). Seed và snapshot-every ghim tường minh.
+# Ca golden v3 ĐƯỜNG THÀNH CÔNG (review toàn nhánh, MAJOR-4): lưới cũ chỉ phủ đường thất bại
+# (0 `commitment_served`/`market_sold`/`fish_caught`/`paid`), nên hồi quy ở đường thành công không
+# làm golden đỏ. Ca này đi qua CLI thật với `--scenario` + `--inputs`:
+#   - `fish_caught`: bắt cá `calm` ở tick 0 (cá fixture đứng yên, `random_fish: false`);
+#   - `market_sold`: cập bến trong cửa sổ chợ `[arrival_ticks, departure_ticks)` bán thặng dư
+#     (O1 giữ 2 bông súng, chợ bán 1 bông súng + 1 cá lóc dư — chợ tôn trọng phần giữ chỗ);
+#   - `paid` + `served`: khách lẻ C9 dựng sẵn `assigned` với món chín dựng sẵn -> bưng + giao -> trả tiền.
+# `commitment_served` KHÔNG phủ được qua CLI: `_interact` ở bếp gọi `start_cooking(target, customer)`
+# không truyền `base_price`, mà v3 (có `vision`) luôn dùng kho cá thể -> `start_cooking` trả None. Đây
+# là lỗ hổng CÓ SẴN ngoài phạm vi MAJOR-1/2/4; ghi lại để lần sau vá (không tự sửa ở đây).
+V3_DAY_SUCCESS_SCENARIO = {
+    "gather": {
+        "hold": ["bong_sung", "bong_sung", "bong_sung"],
+        "fish": [{"id": "F1", "kind": "ca_loc", "pos": [2, 2.5]}],
+        "random_fish": False,
+        "player": {"pos": [2, 2.5]},
+    },
+    "quan": {
+        "time_left_ticks": 10800,
+        "random_customers": False,
+        "customers": [
+            {"id": "C9", "table_id": "T2", "dish_id": "chao_trang", "order_status": "assigned",
+             "order_tick": 0},
+        ],
+        "stoves": [
+            {"id": "B1", "state": "ready",
+             "dish": {"order_id": "C9", "dish_id": "chao_trang", "base_price": 10}},
+        ],
+    },
+    "day": {"commitments": {"accept": {"1": ["O1"]}}},
+}
+V3_DAY_SUCCESS_INPUTS = {
+    "frames": [
+        {"tick": 0, "catch": True},
+        {"tick": 1, "catch": False, "move": [0.0, -1.0]},
+        {"tick": 36, "move": [0.0, 0.0]},
+        {"tick": 3630, "interact": True},
+        {"tick": 3631, "interact": False, "move": [-0.894, 0.447]},
+        {"tick": 3732, "move": [0.0, 0.0]},
+        {"tick": 3733, "interact": True},
+        {"tick": 3734, "interact": False, "move": [0.878, -0.479]},
+        {"tick": 3923, "move": [0.0, 0.0]},
+        {"tick": 3924, "interact": True},
+        {"tick": 3925, "interact": False},
+    ],
+}
+
+# (nhãn ruleset, mode, nhãn tệp, đối số headless KHÔNG gồm --out). Seed và snapshot-every ghim tường minh.
+# `mode` là `--mode` thật; `nhãn tệp` cho phép nhiều ca cùng mode (vd. thêm ca `day` đường thành công).
 CASES = [
-    ("contract", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10"]),
-    ("contract", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
-                          "--inventory", "quan-stock.json"]),
-    ("contract", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
-                         "--snapshot-every", "10", "--scenario", "day-stock.json"]),
-    ("v2", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
-                      "--ruleset", V2]),
-    ("v2", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
-                    "--ruleset", V2, "--inventory", "quan-stock.json"]),
-    ("v2", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
-                   "--snapshot-every", "10", "--ruleset", V2, "--scenario", "day-stock.json"]),
+    ("contract", "gather", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10"]),
+    ("contract", "quan", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                                  "--inventory", "quan-stock.json"]),
+    ("contract", "day", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                                "--snapshot-every", "10", "--scenario", "day-stock.json"]),
+    ("v2", "gather", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                                "--ruleset", V2]),
+    ("v2", "quan", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                            "--ruleset", V2, "--inventory", "quan-stock.json"]),
+    ("v2", "day", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                          "--snapshot-every", "10", "--ruleset", V2, "--scenario", "day-stock.json"]),
 ]
 
-# Golden v3: cùng bộ ca như v2 để khoá hành vi v3 của cả ba mode (bước 2 mở sổ đơn ở mode day).
+# Golden v3: cùng bộ ca như v2 để khoá hành vi v3 của cả ba mode (bước 2 mở sổ đơn ở mode day),
+# cộng MỘT ca `day` đường thành công (MAJOR-4) để lưới chống drift phủ cả đường thắng.
 V3_CASES = [
-    ("v3", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
-                      "--ruleset", V3]),
-    ("v3", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
-                    "--ruleset", V3, "--inventory", "quan-stock.json"]),
-    ("v3", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
-                   "--snapshot-every", "10", "--ruleset", V3, "--scenario", "day-stock.json"]),
+    ("v3", "gather", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                                "--ruleset", V3]),
+    ("v3", "quan", "quan", ["--mode", "quan", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
+                            "--ruleset", V3, "--inventory", "quan-stock.json"]),
+    ("v3", "day", "day", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                          "--snapshot-every", "10", "--ruleset", V3, "--scenario", "day-stock.json"]),
+    ("v3", "day", "day-success", ["--mode", "day", "--seed", "1", "--days", "1", "--ticks", "30000",
+                                  "--snapshot-every", "10", "--ruleset", V3,
+                                  "--scenario", "v3-day-success-scenario.json",
+                                  "--inputs", "v3-day-success-inputs.json"]),
 ]
 
 
@@ -92,17 +145,17 @@ def _extract_baseline(commit, work):
     return baseline
 
 
-def _run_case(baseline, out_dir, work, env, ruleset, mode, args):
+def _run_case(baseline, out_dir, work, env, ruleset, mode, label, args):
     """Chạy một ca trong bản baseline rồi chép kết quả sang fixture bằng chế độ NHỊ PHÂN."""
-    raw = work / f"{ruleset}-{mode}.jsonl"
+    raw = work / f"{ruleset}-{label}.jsonl"
     cmd = [sys.executable, "-m", "chonoi.headless", *args, "--out", str(raw)]
     proc = subprocess.run(cmd, cwd=str(baseline), env=env, capture_output=True, text=True)
     if proc.returncode != 0:
-        raise SystemExit(f"{ruleset}/{mode}: headless exit {proc.returncode}\n{proc.stderr}")
-    target = out_dir / ruleset / f"{mode}.jsonl"
+        raise SystemExit(f"{ruleset}/{label}: headless exit {proc.returncode}\n{proc.stderr}")
+    target = out_dir / ruleset / f"{label}.jsonl"
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(raw, target)  # copyfile: giữ nguyên newline/BOM trên Windows
-    return {"file": f"{ruleset}/{mode}.jsonl", "mode": mode, "ruleset": ruleset,
+    return {"file": f"{ruleset}/{label}.jsonl", "mode": mode, "ruleset": ruleset,
             "args": list(args), "sha256": _sha256(target), "bytes": target.stat().st_size}
 
 
@@ -133,7 +186,10 @@ def main(argv=None) -> int:
         baseline = _extract_baseline(commit, work)
         _write_json(out_dir / "day-stock.json", DAY_STOCK)
         _write_json(out_dir / "quan-stock.json", QUAN_STOCK)
-        for name in ("day-stock.json", "quan-stock.json"):
+        _write_json(out_dir / "v3-day-success-scenario.json", V3_DAY_SUCCESS_SCENARIO)
+        _write_json(out_dir / "v3-day-success-inputs.json", V3_DAY_SUCCESS_INPUTS)
+        for name in ("day-stock.json", "quan-stock.json",
+                     "v3-day-success-scenario.json", "v3-day-success-inputs.json"):
             shutil.copyfile(out_dir / name, baseline / name)
         entries = [_run_case(baseline, out_dir, work, env, *case) for case in selected]
         cases = entries

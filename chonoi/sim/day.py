@@ -209,13 +209,24 @@ class DaySim:
         raise BadInput(f"đơn không có trên bảng: {card_id}")
 
     def _open_board(self, out):
-        """Dựng bảng đầu Ngày rồi nhận theo scenario (theo Ngày) hoặc chính sách headless (US2.7)."""
+        """Dựng bảng đầu Ngày rồi nhận theo scenario (theo Ngày) hoặc chính sách headless (US2.7).
+
+        US5.6/US5.7 — hình phạt kép (review toàn nhánh, MAJOR-1): số đơn `missed`/`broken` của Ngày
+        TRƯỚC làm bảng hôm nay co `board_shrink_on_miss` thẻ mỗi đơn, kẹp để bảng không bao giờ về 0
+        (`board_size − 1` là mức co tối đa). Đọc thẳng `self.commitments` TRƯỚC khi thay bằng sổ mới:
+        ở đầu Ngày k, sổ còn là sổ của Ngày k−1 (tham chiếu sống của ca tối hôm trước), nên không cần
+        bộ đếm riêng — cũng nhờ vậy checkpoint không phải lưu thêm trạng thái. Ngày 1 sổ rỗng -> co 0.
+        """
         cfg = self.commitments_cfg
+        shrink = 0
+        if cfg:
+            misses = sum(1 for card in self.commitments if card.get("status") in ("missed", "broken"))
+            shrink = min(cfg.get("board_shrink_on_miss", 0) * misses, cfg["board_size"] - 1)
         self.board, self.commitments = [], []
         if not cfg:
             return
         self.board = [make_commitment(cfg, card, self.tuning["menu"])
-                      for card in build_board(cfg, self.day, self.state.reputation)]
+                      for card in build_board(cfg, self.day, self.state.reputation, shrink=shrink)]
         self._emit(out, "commitment_offered", {"board": copy.deepcopy(self.board)})
         key = str(self.day)
         if key in self.accept_override:  # scenario chọn tay cho Ngày này (mảng rỗng = không nhận)

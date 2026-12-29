@@ -683,6 +683,12 @@ class QuanSim:
         commit["status"] = "broken"
         amount = commit["penalty"]
         applied = self._apply_penalty(amount)
+        # US5.7 — nguyên liệu về KHO CHUNG (review toàn nhánh, MAJOR-2): nhả khi khách hẹn CHƯA vào bàn
+        # thì phần giữ vẫn nằm trong `commitment_reserves` (chỉ `_seat_commitment_v3` mới pop). Bỏ mục
+        # đó để `_held_ids`/`_available` thôi trừ nguyên liệu — nếu không, chúng mất tích tới hết ca.
+        # Khách đã vào bàn thì reserve đã pop sẵn (no-op); phần đang giữ nằm ở `customer["reserved"]`
+        # và tự về kho khi khách bị gỡ khỏi `self.customers` ở vòng lặp trên.
+        self.commitment_reserves.pop(commit_id, None)
         self._untag_prepared(commit_id)  # món nấu trước cho đơn nhả thành món thường
         self.reputation = self._clamp_reputation(self.reputation + cfg["break_reputation_delta"])
         out.append(("commitment_broken", {"id": commit_id, "penalty": amount,
