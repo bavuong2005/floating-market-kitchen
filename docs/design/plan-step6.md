@@ -24,11 +24,12 @@ Uy tín từ chỉ số chết thành tài nguyên thật, ba tác dụng:
 
 | # | Việc | Tệp |
 |---|---|---|
-| 6.1 | `interval_eff` theo uy tín, kẹp sàn | `chonoi/sim/quan.py` |
-| 6.2 | Giá khách lẻ theo uy tín | `chonoi/sim/quan.py` |
-| 6.3 | `max_commitments` từ `contract_book` | `chonoi/sim/day.py` |
-| 6.4 | Test #14–#16 | `tests/test_reputation.py` (mới) |
-| 6.5 | Sinh lại golden v3 | `tools/gen_golden.py` |
+| 6.1 | `apply_v3`: đưa `rep_rules` vào tuning (hiện `None`) | `chonoi/rulesets.py` |
+| 6.2 | `interval_eff` theo uy tín, kẹp `interval_floor_s` (`quan.py:1226`) | `chonoi/sim/quan.py` |
+| 6.3 | Giá khách lẻ theo uy tín (chỉ khách lẻ, không khách hẹn) | `chonoi/sim/quan.py` |
+| 6.4 | `max_commitments` từ `contract_book` khi đã mua (`day.py:173`) | `chonoi/sim/day.py` |
+| 6.5 | Test #14–#16 | `tests/test_reputation.py` (mới) |
+| 6.6 | Sinh lại golden v3 | `tools/gen_golden.py` |
 
 ## Ràng buộc
 - v2/contract: không có `rep_rules` → nhịp và giá như cũ. **Golden phải PASS.**
