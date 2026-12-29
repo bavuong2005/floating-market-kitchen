@@ -76,7 +76,7 @@ Cầu lớn hơn công suất nên phải chọn phục vụ ai; ba kiểu khác
 2. Kiểu khách chọn bằng **luồng mới** `Streams.get("customer_type")`; `dish_pool` map: `fast` = món có `cook_s` nhỏ nhất trong menu, `favourite` = `vision.guests` khớp ngày, `order` = món của đơn hẹn đang chờ.
 3. **Hàng chờ**: khi hết bàn trống, khách vào danh sách chờ thay vì bị bỏ (`quan.py:702-703` hiện `return`). Nhờ vậy cầu mới thật sự lớn hơn công suất và người chơi buộc phải chọn.
 4. Khách hẹn: món cố định, **giữ nguyên liệu trước** (tạo ở `_spawn_customer`, tiêu thụ ở `_reserved_ingredients`), đến đúng slot, kiên nhẫn `commitment_patience_s`.
-5. **Cửa sổ giao** = `[arrival_tick, arrival_tick + window_ticks)`. Giao trong cửa sổ → `commitment_served`, trả `payout − deposit`. Giao sau `window_ticks` nhưng trước khi khách bỏ đi → `payout × late_ratio − deposit`.
+5. **Cửa sổ giao** = `[arrival_tick, arrival_tick + window_ticks)`. Giao trong cửa sổ → `commitment_served`, trả `payout − deposit`. Giao sau `window_ticks` nhưng trước khi khách bỏ đi → `payout × late_ratio − deposit`. `window_ticks` = **1200 tick (20 s)**: phải đủ để nấu tại chỗ món chậm nhất (`lau_mam` 12 s). Nhỏ hơn thì đơn hẹn luôn trễ và thành khoản lỗ. Món chậm vẫn nên nấu trước; pre-cook khớp đơn được gắn vào đơn khi khách đến.
 6. Bỏ đi → `commitment_missed`: phạt, uy tín `miss_reputation_delta`, mai bảng hẹn co `board_shrink_on_miss` thẻ.
 7. Nhả đơn (`release`): nguyên liệu về kho chung, `commitment_broken`, mất cọc, uy tín `break_reputation_delta`, mai bảng co. Chỉ nhả được khi ca đang chạy.
 8. `fresh_min_eff = tiers[đơn.tier].fresh_min`; chỉ khi `fresh_min_eff > 0` mới kiểm. Giao món có độ tươi < `fresh_min_eff` → `commitment_rejected` (phạt ×`stale_penalty_ratio`, uy tín `stale_reputation_delta`). **Chỉ tier 3 có `fresh_min` > 0.**
@@ -117,7 +117,7 @@ Bản sao **đầy đủ** `vision` của v2 (kể cả `vision.fish` kiểu das
 "commitments": {
   "max_commitments": 2, "board_size": 3,
   "deposit_ratio": 0.3, "penalty_ratio": 1.0,
-  "commitment_patience_s": 45, "late_ratio": 0.7, "window_ticks": 300,
+  "commitment_patience_s": 45, "late_ratio": 0.7, "window_ticks": 1200,
   "miss_reputation_delta": -0.5, "break_reputation_delta": -0.75,
   "stale_reputation_delta": -0.25, "stale_penalty_ratio": 0.5,
   "board_shrink_on_miss": 1,
@@ -153,6 +153,7 @@ Bản sao **đầy đủ** `vision` của v2 (kể cả `vision.fish` kiểu das
   {"id": "quen",   "patience_s": 70, "eat_s": 12, "tip_rate": 0.25, "rep_on_served": 0.3, "dish_pool": "favourite"},
   {"id": "hen",    "patience_s": 50, "eat_s": 8,  "tip_rate": 0.0,  "rep_on_served": 0.2, "dish_pool": "order"}
 ],
+"customer_queue": {"max_waiting": 6},
 "quality_tiers": [[90, 1.0], [70, 0.85], [50, 0.7], [0, 0.5]],
 "rep_rules": {"traffic_gain_s": 1.5, "price_gain": 0.05, "interval_floor_s": 4},
 "tuning_overrides": {
