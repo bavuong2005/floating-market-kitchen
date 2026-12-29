@@ -263,6 +263,9 @@ class CommitmentNightTests(unittest.TestCase):
         quan.pos = list(stove["pos"])
         quan.step(HIT)
         # Cửa sổ giao còn mở tại thời điểm giao (US5.5: `[arrival, arrival + window_ticks)`).
+        # Với dữ liệu hiện tại `window_ticks` (300 tick = 5 s) NGẮN HƠN `cook_s` của món (6 s), nên
+        # nấu xong rồi giao luôn thì luôn trễ; ca này dời mốc đến để kiểm nhánh ĐÚNG HẠN, còn nhánh
+        # trễ có ca riêng bên dưới. Đây là vấn đề CÂN BẰNG DỮ LIỆU (playtest chốt), không phải lỗi luật.
         customer["commitment_arrival"] = quan.phase_tick - CFG["window_ticks"] + 5
         table = next(t for t in quan.tables if t["id"] == customer["table_id"])
         quan.pos = list(table["pos"])
@@ -336,7 +339,6 @@ class CommitmentNightTests(unittest.TestCase):
         quan = sim.child
         run(quan, CFG["slots"]["early"][0])
         rep = quan.reputation
-        held = sum(MENU["ca_loc_nuong_trui"]["recipe"].values())
         evs = quan.release_commitment("O3")
         self.assertEqual([name for name, _ in evs], ["customer_left", "commitment_broken"])
         self.assertEqual(evs[0][1]["reason"], "released")
