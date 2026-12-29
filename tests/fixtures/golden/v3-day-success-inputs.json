@@ -64,6 +64,55 @@
     {
       "tick": 3925,
       "interact": false
+    },
+    {
+      "tick": 4825,
+      "move": [
+        -0.878,
+        0.479
+      ]
+    },
+    {
+      "tick": 5011,
+      "move": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "tick": 5012,
+      "interact": true
+    },
+    {
+      "tick": 5013,
+      "interact": false
+    },
+    {
+      "tick": 5284,
+      "interact": true
+    },
+    {
+      "tick": 5285,
+      "interact": false,
+      "move": [
+        0.757,
+        -0.653
+      ]
+    },
+    {
+      "tick": 5421,
+      "move": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "tick": 5422,
+      "interact": true
+    },
+    {
+      "tick": 5423,
+      "interact": false
     }
   ]
 }
