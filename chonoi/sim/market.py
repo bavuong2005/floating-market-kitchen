@@ -23,13 +23,18 @@ def market_open(phase_tick, market) -> bool:
 
 
 def reserved_for(commitments, menu) -> dict:
-    """Giữ chỗ theo loại cho các đơn `accepted`; đơn `offered`/`declined` không giữ chỗ (US4.3)."""
+    """Giữ chỗ theo loại cho các đơn `accepted`; đơn `offered`/`declined` không giữ chỗ (US4.3).
+
+    MỘT công thức cho mỗi đơn, KHÔNG nhân `portions` (review bước 5, MAJOR-3): ca tối chỉ tiêu một
+    công thức nguyên liệu cho mỗi đơn hẹn (một khách đại diện cả đơn), nên giữ `recipe × portions`
+    làm chợ không bán được phần thừa và hàng bị treo qua ca tối.
+    """
     out = {}
     for c in commitments:
         if c.get("status") != "accepted":
             continue
         for kind, n in menu[c["dish"]]["recipe"].items():
-            out[kind] = out.get(kind, 0) + n * c["portions"]
+            out[kind] = out.get(kind, 0) + n
     return out
 
 

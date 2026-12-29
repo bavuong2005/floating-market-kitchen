@@ -32,7 +32,7 @@ class QuanSim:
     ruleset_version = None
 
     def __init__(self, tuning, scenario, streams, ids, inventory=None, plan_dishes=None, order_style=None,
-                 day=1, active_upgrades=None, commitments=None):
+                 day=1, active_upgrades=None, commitments=None, wallet_money=0, wallet_earned=0):
         t = tuning["quan"]
         self.t = t
         self.menu = tuning["menu"]
@@ -80,6 +80,11 @@ class QuanSim:
         self.commitments = list(commitments or [])  # sổ đơn đã nhận — THAM CHIẾU tới DaySim (v3)
         self._extra = []         # sự kiện phụ phát ngay sau sự kiện chính (giao đơn hẹn)
         self.commitment_spawns = self._plan_commitment_spawns()
+        self.commitment_reserves = {}   # commit_id -> id cá thể (hoặc dict loại) giữ từ đầu ca tối
+        # Ví của Ngày lúc ca tối mở (review bước 5, MINOR-1): cọc đã cộng vào ví Ngày, nên phạt phải
+        # kẹp theo TỔNG ví chứ không theo riêng ca này.
+        self.wallet_money = wallet_money
+        self.wallet_earned = wallet_earned
         self.rng = streams
         self.ids = ids
         p = scenario.get("player", {})
@@ -157,6 +162,7 @@ class QuanSim:
         self.shift_earned = 0
         self.done = False
         self.reason = None
+        self._reserve_commitment_ingredients()  # sau khi kho + `_units` sẵn sàng
 
     def can_close_early(self):
         if (not self.fallback_enabled or self.customers or self.queue
@@ -249,6 +255,70 @@ class QuanSim:
             out.append({"commitment": commit, "slot": name, "arrival": slots[name][0]})
         return out
 
+    def _reserve_commitment_ingredients(self):
+        """Giữ nguyên liệu của đơn đã nhận NGAY khi ca tối mở (review bước 5, MAJOR-2).
+
+        Trước đây đơn chỉ giữ nguyên liệu lúc khách hẹn vào bàn, nên khách lẻ tới trước slot lấy mất
+        nguyên liệu và đơn trượt vô cớ (6/6 seed với giỏ tối thiểu). Giữ sớm = kho khả dụng của khách
+        lẻ bị trừ phần đã hứa; đơn hẹn dùng đúng phần đó, không đi tranh kho chung.
+        """
+        self.commitment_reserves = {}
+        if not self.commitments_cfg or not self.commitments:
+            return
+        taken = set()
+        for item in self.commitment_spawns:
+            commit = item["commitment"]
+            if commit.get("status") != "accepted":
+                continue
+            recipe = self.menu[commit["dish"]].get("recipe", {})
+            if self._item_mode:
+                picked = self._pick_freshest(recipe, exclude=taken)
+                if picked is None:
+                    continue  # không đủ: tới slot `_seat_commitment_v3` sẽ trượt `no_ingredients`
+                taken.update(picked)
+                self.commitment_reserves[commit["id"]] = picked
+            else:
+                avail = dict(self.stock)
+                for reserved in self.commitment_reserves.values():
+                    for kind, n in reserved.items():
+                        avail[kind] = avail.get(kind, 0) - n
+                if any(avail.get(kind, 0) < n for kind, n in recipe.items()):
+                    continue
+                self.commitment_reserves[commit["id"]] = dict(recipe)
+
+    def _commitment_ingredients(self, commit):
+        """Nguyên liệu giữ cho đơn từ đầu ca; phần đã ươn/không còn thì thử giữ lại đúng công thức."""
+        recipe = self.menu[commit["dish"]].get("recipe", {})
+        reserved = self.commitment_reserves.get(commit["id"])
+        if self._item_mode:
+            stock_by_id = {item["id"]: item for item in self.stock}
+            threshold = self._threshold_units()
+            if reserved and all(iid in stock_by_id and self._units[iid] >= threshold for iid in reserved):
+                return list(reserved)
+            return self._pick_freshest(recipe, exclude=self._held_ids())
+        avail = self._available()
+        if reserved and all(avail.get(k, 0) >= n for k, n in reserved.items()):
+            return dict(reserved)
+        return dict(recipe) if all(avail.get(k, 0) >= n for k, n in recipe.items()) else None
+
+    def _prepared_commitment_dish(self, commit_id):
+        """Món đã nấu trước cho đơn này: đang ở bếp (nấu/chín), trên tay, hoặc ở quầy."""
+        candidates = [stove["dish"] for stove in self.stoves] + [self.hand]
+        if self.counter:
+            candidates += list(self.counter["slots"])
+        return next((dish for dish in candidates
+                     if isinstance(dish, dict) and dish.get("commitment_id") == commit_id), None)
+
+    def _unseated_commitment_for(self, dish_id):
+        """Đơn đã nhận khớp món mà CHƯA có khách (để nấu trước — review bước 5, MAJOR-1)."""
+        if not self.commitments_cfg:
+            return None
+        taken = {c.get("commitment_id") for c in self.customers} | {p.get("commitment_id") for p in self.queue}
+        return next((item["commitment"] for item in self.commitment_spawns
+                     if item["commitment"].get("status") == "accepted"
+                     and item["commitment"]["dish"] == dish_id
+                     and item["commitment"]["id"] not in taken), None)
+
     def _free_tables(self) -> list:
         """Bàn trống dùng được (không có khách, không bẩn), id nhỏ trước."""
         occupied = {c["table_id"] for c in self.customers}
@@ -293,18 +363,41 @@ class QuanSim:
     def _clamp_reputation(self, value):
         return max(self.t["reputation_min"], min(self.t["reputation_max"], value))
 
+    def _apply_penalty(self, amount) -> int:
+        """Trừ `amount` khỏi ví, KẸP TỔNG ví (`wallet_*` + ca này) về 0 (review bước 5, MINOR-1).
+
+        `scenario.py` khẳng định bất biến `0 ≤ money ≤ earned`, và HUD/shop giả định ví không âm.
+        `wallet_money`/`wallet_earned` là ví của Ngày lúc ca tối mở (`DaySim.state`), vì cọc đã cộng
+        vào ví Ngày chứ không vào ca này. Trả số THỰC SỰ trừ khỏi ví để event ghi `penalty_applied`.
+        """
+        applied = min(amount, max(0, self.wallet_money + self.money))
+        earned_applied = min(amount, max(0, self.wallet_earned + self.earned))
+        self.money -= applied
+        self.earned -= earned_applied
+        self.shift_earned = max(0, self.shift_earned - applied)
+        return applied
+
     def _miss_commitment(self, commit, reason) -> list:
         """US5.6: đơn trượt -> phạt, uy tín `miss_reputation_delta`. Cọc đã nhận được giữ lại
         (§Đường ghi tiền/US2.4: `money −= penalty`, giữ cọc)."""
         cfg = self.commitments_cfg
         commit["status"] = "missed"
         amount = commit["penalty"]
-        self.money -= amount
-        self.earned -= amount
-        self.shift_earned -= amount
+        applied = self._apply_penalty(amount)
         self.reputation = self._clamp_reputation(self.reputation + cfg["miss_reputation_delta"])
+        self._untag_prepared(commit["id"])  # món nấu trước cho đơn trượt thành món thường
         return [("commitment_missed", {"id": commit["id"], "dish": commit["dish"], "reason": reason,
-                                       "penalty": amount, "reputation": self.reputation})]
+                                       "penalty": amount, "penalty_applied": applied,
+                                       "reputation": self.reputation})]
+
+    def _untag_prepared(self, commit_id):
+        """Bỏ `commitment_id` khỏi món nấu trước của đơn đã trượt/nhả — món không bị treo cả ca."""
+        dishes = [stove["dish"] for stove in self.stoves] + [self.hand]
+        if self.counter:
+            dishes += list(self.counter["slots"])
+        for dish in dishes:
+            if isinstance(dish, dict) and dish.get("commitment_id") == commit_id:
+                dish.pop("commitment_id", None)
 
     def _settle_commitment(self, customer, dish) -> list:
         """Giao món cho khách hẹn (US5.5/US5.8): fresh_min của hạng, cửa sổ giao, trả `payout − deposit`.
@@ -321,14 +414,13 @@ class QuanSim:
         fresh_min = tier["fresh_min"]
         if fresh_min > 0 and fresh_u is not None and fresh_u < fresh_min * self.FRESH_SCALE:
             amount = math.floor(commit["penalty"] * cfg["stale_penalty_ratio"])
-            self.money -= amount
-            self.earned -= amount
-            self.shift_earned -= amount
+            applied = self._apply_penalty(amount)
             self.reputation = self._clamp_reputation(self.reputation + cfg["stale_reputation_delta"])
             commit["status"] = "rejected"
             return [("commitment_rejected", {"id": commit["id"], "dish": commit["dish"],
                                              "fresh_avg_u": fresh_u, "fresh_min": fresh_min,
-                                             "penalty": amount, "reputation": self.reputation})]
+                                             "penalty": amount, "penalty_applied": applied,
+                                             "reputation": self.reputation})]
         window_end = customer.get("commitment_arrival", self.phase_tick) + cfg["window_ticks"]
         late = self.phase_tick >= window_end
         payout = math.floor(commit["payout"] * cfg["late_ratio"]) if late else commit["payout"]
@@ -375,6 +467,8 @@ class QuanSim:
             boat_portions = self.tide["portions"] - len(self.boat_tray)
         for dish in [*(s["dish"] for s in self.stoves), self.hand, *counter_dishes]:
             if self.manual_cooking and isinstance(dish, dict) and dish.get("order_id") is None:
+                if dish.get("commitment_id"):
+                    continue  # món nấu TRƯỚC cho đơn hẹn: không bán cho khách lẻ
                 if boat_portions and dish["dish_id"] == self.tide["dish"]:
                     boat_portions -= 1
                     continue
@@ -441,23 +535,28 @@ class QuanSim:
     def _seat_commitment_v3(self, pending, table_id, events):
         """Khách hẹn vào bàn (US5.4): món cố định, GIỮ NGUYÊN LIỆU TRƯỚC, kiên nhẫn `commitment_patience_s`.
 
+        Nếu đã nấu trước đúng món cho đơn này (review bước 5, MAJOR-1) thì gắn món đó vào đơn —
+        khách `assigned`, không giữ nguyên liệu lần hai, không bắt nấu lại.
         Không đủ nguyên liệu để giữ chỗ -> đơn trượt ngay (`commitment_missed`, lý do `no_ingredients`).
         """
         commit = pending["commitment"]
         dish_id = commit["dish"]
-        recipe = self.menu[dish_id].get("recipe", {})
-        if self._item_mode:
-            reserved = self._pick_freshest(recipe, exclude=self._held_ids())
+        prepared = self._prepared_commitment_dish(commit["id"])
+        if prepared is not None:
+            prepared["order_id"] = pending["id"]
+            reserved = [] if self._item_mode else {}
+            order_status = "assigned"
         else:
-            avail = self._available()
-            reserved = dict(recipe) if all(avail.get(k, 0) >= n for k, n in recipe.items()) else None
-        if reserved is None:
-            events.extend(self._miss_commitment(commit, "no_ingredients"))
-            return
+            reserved = self._commitment_ingredients(commit)
+            if reserved is None:
+                events.extend(self._miss_commitment(commit, "no_ingredients"))
+                return
+            order_status = "reserved"
+        self.commitment_reserves.pop(commit["id"], None)  # phần giữ đã vào khách/món nấu trước
         patience = round(self.commitments_cfg["commitment_patience_s"] * TICK)
         customer = {
             "id": pending["id"], "table_id": table_id, "dish_id": dish_id, "order_tick": self.phase_tick,
-            "state": "waiting", "order_status": "reserved",
+            "state": "waiting", "order_status": order_status,
             "patience_ticks_left": patience, "eat_ticks_left": 0, "reserved": reserved,
             "base_price": None, "tip": None,
             "customer_type": pending.get("customer_type"),
@@ -469,7 +568,8 @@ class QuanSim:
         events.append(("customer_arrived", {"order_id": customer["id"], "table_id": table_id,
                                             "dish_id": dish_id,
                                             "customer_type": customer["customer_type"],
-                                            "commitment_id": commit["id"]}))
+                                            "commitment_id": commit["id"],
+                                            "prepared": prepared is not None}))
 
     def _seat_from_queue(self, events):
         """Bàn vừa trống: khách chờ LÂU NHẤT vào trước (FIFO). Khách chờ không mất kiên nhẫn (plan 5.1)."""
@@ -547,11 +647,11 @@ class QuanSim:
             self.commitment_spawns.remove(item)
         commit["status"] = "broken"
         amount = commit["penalty"]
-        self.money -= amount
-        self.earned -= amount
-        self.shift_earned -= amount
+        applied = self._apply_penalty(amount)
+        self._untag_prepared(commit_id)  # món nấu trước cho đơn nhả thành món thường
         self.reputation = self._clamp_reputation(self.reputation + cfg["break_reputation_delta"])
         out.append(("commitment_broken", {"id": commit_id, "penalty": amount,
+                                          "penalty_applied": applied,
                                           "reputation": self.reputation}))
         return out
 
@@ -571,6 +671,10 @@ class QuanSim:
         ingredients = recipe["recipe"]
         dish = {"dish_id": dish_id, "order_id": customer["id"],
                 "base_price": recipe["price"] if base_price is None else base_price}
+        if customer.get("commitment_id"):
+            # Nấu TRƯỚC cho đơn hẹn (review bước 5, MAJOR-1): món mang `commitment_id` để lúc khách
+            # hẹn tới được gắn thẳng vào đơn thay vì bắt nấu lại.
+            dish["commitment_id"] = customer["commitment_id"]
         cook_ticks = max(1, round(recipe["cook_s"] * TICK))
         if self.vision:
             stove_upgrade = self.vision["stove"]
@@ -591,7 +695,10 @@ class QuanSim:
             if self.ruleset_version == VERSION_V3:
                 # US5.9: trung bình ĐƠN VỊ NGUYÊN `u` của nguyên liệu đã dùng (không float), lưu vào
                 # món để lúc giao kiểm `fresh_min` (tier 3) và nhân hệ số `quality_tiers` vào giá.
-                dish["fresh_avg_u"] = sum(self._units[item["id"]] for item in items) // len(items)
+                # Công thức RỖNG (`chao_trang` dự phòng) không có nguyên liệu -> `None`, KHÔNG chia 0
+                # (review bước 5, BLOCKER-1: `POST /cook` nổ `ZeroDivisionError`).
+                dish["fresh_avg_u"] = (sum(self._units[item["id"]] for item in items) // len(items)
+                                       if items else None)
             event_items = {"items": [dict(item) for item in items]}
         else:
             if any(self.stock.get(kind, 0) < quantity for kind, quantity in ingredients.items()):
@@ -614,6 +721,13 @@ class QuanSim:
             if customer["order_status"] == "reserved":
                 dish = customer["dish_id"]
                 waiting_by_dish[dish] = waiting_by_dish.get(dish, 0) + 1
+        # v3 (review bước 5, MAJOR-1): đơn đã nhận CHƯA có khách cũng là "đang chờ" -> cho phép nấu
+        # trước đúng món của đơn, dùng phần nguyên liệu đã giữ cho đơn từ đầu ca.
+        seated = {c.get("commitment_id") for c in self.customers} | {p.get("commitment_id") for p in self.queue}
+        for item in self.commitment_spawns:
+            commit = item["commitment"]
+            if commit.get("status") == "accepted" and commit["id"] not in seated:
+                waiting_by_dish[commit["dish"]] = waiting_by_dish.get(commit["dish"], 0) + 1
         menu = {}
         for dish_id, info in self.menu.items():
             if self.selected_menu is not None and dish_id not in self.selected_menu and dish_id != self.fallback_dish_id:
@@ -703,16 +817,29 @@ class QuanSim:
             raise ValueError("Món này chưa đủ nguyên liệu.")
         customer = self._reserved_order_for(dish_id)
         order = customer
+        commit = None
         if order is None:
-            recipe = info["recipe"]
-            reserved = self._pick_freshest(recipe, exclude=self._held_ids()) if self._item_mode else recipe
-            order = {"id": None, "dish_id": dish_id, "reserved": reserved}
+            # Nấu TRƯỚC cho đơn đã nhận (review bước 5, MAJOR-1): dùng phần nguyên liệu đã giữ cho
+            # đơn và gắn `commitment_id` vào món; khách hẹn tới sẽ nhận món này thay vì bắt nấu lại.
+            commit = self._unseated_commitment_for(dish_id)
+            if commit is not None:
+                reserved = self._commitment_ingredients(commit)
+                if reserved is None:
+                    raise ValueError("Không thể nấu món này.")
+                order = {"id": None, "dish_id": dish_id, "reserved": reserved,
+                         "commitment_id": commit["id"]}
+            else:
+                recipe = info["recipe"]
+                reserved = self._pick_freshest(recipe, exclude=self._held_ids()) if self._item_mode else recipe
+                order = {"id": None, "dish_id": dish_id, "reserved": reserved}
         stove = next(s for s in self.stoves if s["id"] == stove_id)
         event = self.start_cooking(stove, order, base_price=info["price"])
         if event is None:
             raise ValueError("Không thể nấu món này.")
         if customer is not None:
             customer.update(order_status="assigned", reserved=[] if self._item_mode else {})
+        elif commit is not None:
+            self.commitment_reserves.pop(commit["id"], None)  # nguyên liệu đã vào món nấu trước
         self.manual_cooking = True
         return event
 
@@ -949,6 +1076,9 @@ class QuanSim:
             for c in self.customers:
                 for k, n in c.get("reserved", {}).items():
                     avail[k] = avail.get(k, 0) - n
+            for reserved in self.commitment_reserves.values():
+                for k, n in reserved.items():
+                    avail[k] = avail.get(k, 0) - n
         if self.special_order and self.special_order["status"] == "waiting" and not include_special:
             dish = self.special_order["dish"]
             prepared = [stove["dish"] for stove in self.stoves] + [self.hand]
@@ -992,7 +1122,11 @@ class QuanSim:
         return [item["id"] for item in spoiled]
 
     def _held_ids(self, except_order=None) -> set:
-        """Các id cá thể đang bị đơn khác giữ (v1.2)."""
+        """Các id cá thể đang bị đơn khác giữ (v1.2), cộng phần GIỮ CHO ĐƠN HẸN từ đầu ca tối.
+
+        Phần giữ cho đơn hẹn (review bước 5, MAJOR-2) bị trừ khỏi kho khả dụng của khách lẻ, nên
+        khách vãng lai không lấy mất nguyên liệu mà đơn đã hứa.
+        """
         held = set()
         for c in self.customers:
             if c is except_order:
@@ -1000,6 +1134,8 @@ class QuanSim:
             reserved = c.get("reserved")
             if isinstance(reserved, list):
                 held.update(reserved)
+        for ids in self.commitment_reserves.values():
+            held.update(ids)
         return held
 
     def _pick_freshest(self, recipe, exclude=()):

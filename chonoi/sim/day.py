@@ -352,6 +352,10 @@ class DaySim:
             # US5: sổ đơn đã nhận đi vào ca tối — THAM CHIẾU, không bản chép, để trạng thái
             # `served`/`missed`/`rejected`/`broken` ghi ngược vào sổ của Ngày (snapshot `commitments`).
             kw["commitments"] = self.commitments
+            # Ví Ngày lúc ca tối mở: cọc đã cộng vào `state`, nên phạt phải kẹp theo TỔNG ví
+            # (review bước 5, MINOR-1: `0 ≤ money ≤ earned`).
+            kw["wallet_money"] = self.state.money
+            kw["wallet_earned"] = self.state.earned
         t = dict(self.tuning)
         t["quan"] = dict(self.tuning["quan"], allow_fallback=True)
         if "plan_dishes" not in kw:

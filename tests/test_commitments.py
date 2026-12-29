@@ -303,7 +303,8 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(sim.phase, "shop")
         self.assertAlmostEqual(sim.state.reputation, 3.6, places=6)
         self.assertEqual([c["status"] for c in sim.commitments], ["missed"])
-        self.assertEqual((sim.money, sim.earned), (d1 - penalty1, d1 - penalty1))
+        # Ví KẸP về 0 khi phạt vượt ví (review bước 5, MINOR-1: `0 ≤ money ≤ earned`).
+        self.assertEqual((sim.money, sim.earned), (max(0, d1 - penalty1), max(0, d1 - penalty1)))
         rows = sim.step(InputState((0.0, 0.0), {}, {"shop_done"}))  # shop_end -> Ngày 2
         self.assertEqual((sim.day, sim.phase), (2, "gather"))
         self.assertEqual([row[0] for row in rows if row[0] == "commitment_offered"], ["commitment_offered"])
@@ -313,7 +314,9 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(sim.commitments, [])  # sổ đơn reset mỗi Ngày
         sim.accept_commitment("O5")
         _, d5, _ = ledger(self.cfg, self.tuning["menu"], "O5")
-        self.assertEqual((sim.money, sim.earned), (d1 - penalty1 + d5, d1 - penalty1 + d5))
+        # Ví Ngày 1 đã kẹp 0 -> Ngày 2 chỉ cộng cọc mới (review bước 5, MINOR-1).
+        self.assertEqual((sim.money, sim.earned),
+                         (max(0, d1 - penalty1) + d5, max(0, d1 - penalty1) + d5))
 
     def test_v2_tuning_has_empty_board(self):
         v2 = apply_vision(load_contract()["tuning"], load_features(VERSION))
@@ -520,7 +523,9 @@ class HeadlessPolicyTests(unittest.TestCase):
         penalties = sum(ledger(self.cfg, self.menu, cid)[2] for cid in ("O1", "O5"))
         end = rows[-1]
         self.assertEqual((end["reason"], end["days_completed"]), ("days_complete", 2))
-        self.assertEqual((end["money"], end["earned"]), (deposits - penalties, deposits - penalties))
+        # Ví KẸP về 0 khi phạt vượt ví (review bước 5, MINOR-1).
+        expected = max(0, deposits - penalties)
+        self.assertEqual((end["money"], end["earned"]), (expected, expected))
         self.assertEqual(sorted(e["data"]["id"] for e in events(rows, "commitment_missed")), ["O1", "O5"])
 
     def test_v2_day_has_no_commitment_events_or_fields(self):

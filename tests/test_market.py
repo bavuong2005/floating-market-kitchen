@@ -95,13 +95,23 @@ class PureMarketTests(unittest.TestCase):
         return dict(card, status=status)
 
     def test_reserved_for_counts_accepted_only(self):
-        """US4.3: giữ chỗ = Σ recipe[dish][kind] × portions của đơn `accepted`; offered/declined không."""
+        """US4.3: giữ chỗ = Σ recipe[dish][kind] của đơn `accepted`; offered/declined không giữ."""
         cards = [self._card("O3"), self._card("O1", "offered"), self._card("O2", "declined")]
         reserved = reserved_for(cards, self.menu)
-        recipe = self.menu["ca_loc_nuong_trui"]["recipe"]
-        portions = next(c["portions"] for c in self.tuning["commitments"]["catalog"] if c["id"] == "O3")
-        self.assertEqual(reserved, {kind: n * portions for kind, n in recipe.items()})
-        self.assertEqual(reserved, {"ca_loc": 2})  # O3: ca_loc_nuong_trui × 2 suất
+        self.assertEqual(reserved, self.menu["ca_loc_nuong_trui"]["recipe"])
+
+    def test_reserved_for_ignores_portions(self):
+        """MAJOR-3 (review bước 5): ca tối chỉ tiêu MỘT công thức mỗi đơn -> giữ chỗ không nhân `portions`.
+
+        Giữ `recipe × portions` làm chợ không bán được phần thừa và hàng bị treo qua ca tối.
+        """
+        card = next(c for c in self.tuning["commitments"]["catalog"] if c["id"] == "O1")
+        self.assertGreater(card["portions"], 1, "catalog phải có đơn nhiều suất để ca này có nghĩa")
+        reserved = reserved_for([dict(card, status="accepted")], self.menu)
+        self.assertEqual(reserved, self.menu[card["dish"]]["recipe"])
+        hold = [kind for kind, n in reserved.items() for _ in range(n * 3)]
+        sold, _ = sell_surplus(hold, self.price, reserved)
+        self.assertEqual(sold, {kind: n * 2 for kind, n in reserved.items()})
 
     def test_sell_surplus_subtracts_reserved_and_sorts_kinds(self):
         """Chỉ bán `hold − reserved`, theo loại; thứ tự `sorted(kind)` để tất định."""
@@ -148,37 +158,40 @@ class GatherMarketTests(unittest.TestCase):
         self.price = self.market["price"]
         self.arrival = self.market["arrival_ticks"]
         self.departure = self.market["departure_ticks"]
+        self.commitments = accepted(self.tuning, "O3")
+        self.reserved = reserved_for(self.commitments, self.tuning["menu"])
+        self.hold = ["ca_loc", "ca_loc", "ca_loc"]
+        self.surplus = len(self.hold) - self.reserved["ca_loc"]
 
     def test_dock_inside_window_sells_surplus(self):
-        """Test #7: cập bến tick 4000, giỏ {ca_loc: 3}, giữ chỗ {ca_loc: 2} -> bán 1, `earned` 30."""
-        sim = make_sim(with_market(self.tuning, accepted(self.tuning, "O3")), ["ca_loc", "ca_loc", "ca_loc"],
-                       dock_tick=self.arrival + 400)
+        """Test #7: cập bến trong cửa sổ -> bán phần giỏ KHÔNG bị đơn giữ chỗ."""
+        sim = make_sim(with_market(self.tuning, self.commitments), self.hold, dock_tick=self.arrival + 400)
         rows = dock(sim)
         self.assertIn("market_sold", names(rows))
         sold = next(row[1] for row in rows if row[0] == "market_sold")
-        self.assertEqual(sold, {"items": {"ca_loc": 1}, "earned": self.price["ca_loc"]})
-        self.assertEqual(sold["earned"], 30)  # dữ liệu hiện tại: ca_loc = 30
-        self.assertEqual(sim.market_earned, 30)
-        self.assertEqual(len(sim.hold), 2)  # phần đã bán rời giỏ, không sang ca tối
-        self.assertEqual([it["kind"] for it in sim.hold], ["ca_loc", "ca_loc"])
+        self.assertEqual(sold, {"items": {"ca_loc": self.surplus},
+                                "earned": self.surplus * self.price["ca_loc"]})
+        self.assertEqual(sim.market_earned, self.surplus * self.price["ca_loc"])
+        self.assertEqual(len(sim.hold), self.reserved["ca_loc"])  # phần đã bán rời giỏ
+        self.assertEqual([it["kind"] for it in sim.hold], ["ca_loc"] * self.reserved["ca_loc"])
 
     def test_dock_after_departure_sells_nothing(self):
         """Test #8: cập bến sau `departure_ticks` -> không bán, không `market_sold`, hàng còn nguyên."""
-        sim = make_sim(with_market(self.tuning, accepted(self.tuning, "O3")), ["ca_loc", "ca_loc", "ca_loc"],
+        sim = make_sim(with_market(self.tuning, self.commitments), self.hold,
                        dock_tick=self.departure + 500)
         rows = dock(sim)
         self.assertNotIn("market_sold", names(rows))
         self.assertEqual(names(rows)[-1], "gather_end")
         self.assertEqual(sim.market_earned, 0)
-        self.assertEqual(len(sim.hold), 3)
+        self.assertEqual(len(sim.hold), len(self.hold))
 
     def test_dock_before_arrival_sells_nothing(self):
-        sim = make_sim(with_market(self.tuning, accepted(self.tuning, "O3")), ["ca_loc", "ca_loc", "ca_loc"],
+        sim = make_sim(with_market(self.tuning, self.commitments), self.hold,
                        dock_tick=self.arrival - 600)
         rows = dock(sim)
         self.assertNotIn("market_sold", names(rows))
         self.assertEqual(sim.market_earned, 0)
-        self.assertEqual(len(sim.hold), 3)
+        self.assertEqual(len(sim.hold), len(self.hold))
 
     def test_window_boundaries(self):
         """MINOR-1: cửa sổ NỬA MỞ — 3599 đóng, 3600 mở, 8999 mở, 9000 đóng (đường BÁN)."""
@@ -186,20 +199,19 @@ class GatherMarketTests(unittest.TestCase):
                  (self.departure - 1, True), (self.departure, False))
         for tick, sells in cases:
             with self.subTest(tick=tick):
-                sim = make_sim(with_market(self.tuning, accepted(self.tuning, "O3")),
-                               ["ca_loc", "ca_loc", "ca_loc"], dock_tick=tick)
+                sim = make_sim(with_market(self.tuning, self.commitments), self.hold, dock_tick=tick)
                 rows = dock(sim)
                 self.assertEqual("market_sold" in names(rows), sells)
-                self.assertEqual(len(sim.hold), 2 if sells else 3)
+                self.assertEqual(len(sim.hold), self.reserved["ca_loc"] if sells else len(self.hold))
 
     def test_all_hold_reserved_sells_nothing(self):
         """R2: giỏ toàn hàng giữ chỗ -> bán 0, KHÔNG phát `market_sold`."""
-        sim = make_sim(with_market(self.tuning, accepted(self.tuning, "O3")), ["ca_loc", "ca_loc"],
-                       dock_tick=self.arrival + 400)
+        hold = ["ca_loc"] * self.reserved["ca_loc"]
+        sim = make_sim(with_market(self.tuning, self.commitments), hold, dock_tick=self.arrival + 400)
         rows = dock(sim)
         self.assertNotIn("market_sold", names(rows))
         self.assertEqual(sim.market_earned, 0)
-        self.assertEqual(len(sim.hold), 2)
+        self.assertEqual(len(sim.hold), len(hold))
 
     def test_v2_has_no_market_and_sells_nothing(self):
         """v2/contract không có khối `market` -> không bán dù cập bến trong giờ chợ."""
@@ -241,7 +253,7 @@ class DayMarketHandoffTests(unittest.TestCase):
         self.price = self.market["price"]
 
     def _scenario(self):
-        # Giỏ 3 ca_loc; nhận O3 (ca_loc_nuong_trui × 2 suất) -> giữ chỗ 2 ca_loc -> bán đúng 1.
+        # Giỏ 3 ca_loc; nhận O3 (ca_loc_nuong_trui) -> giữ chỗ MỘT công thức (1 ca_loc) -> bán 2.
         return {"gather": {"hold": ["ca_loc", "ca_loc", "ca_loc"], "random_fish": False},
                 "quan": {"time_left_ticks": 1},
                 "day": {"commitments": {"accept": {"1": ["O3"]}}}}
@@ -250,22 +262,25 @@ class DayMarketHandoffTests(unittest.TestCase):
         # `version="1.2"` như `runner.build_sim`: giỏ cá thể + độ tươi, đúng đường production.
         sim = DaySim(self.tuning, self._scenario(), Streams(1), IdAllocator(), version="1.2")
         card = next(c for c in sim.commitments if c["id"] == "O3")
+        reserved = reserved_for(sim.commitments, self.tuning["menu"])
+        surplus = 3 - reserved["ca_loc"]
         sim.child.phase_tick = 4000 - 1  # bước interact -> cập bến đúng tick 4000 (trong cửa sổ)
         rows = sim.step(InputState((0.0, 0.0), {}, {"interact"}))
         self.assertEqual((sim.phase, sim.day), ("quan", 1))
         sold = next(row[1] for row in rows if row[0] == "market_sold")
-        self.assertEqual(sold, {"items": {"ca_loc": 1}, "earned": self.price["ca_loc"]})
-        self.assertEqual(sim.money, card["deposit"] + self.price["ca_loc"])
+        self.assertEqual(sold, {"items": {"ca_loc": surplus}, "earned": surplus * self.price["ca_loc"]})
+        self.assertEqual(sim.money, card["deposit"] + surplus * self.price["ca_loc"])
         self.assertEqual(sim.earned, sim.money)  # money ≤ earned nhờ cộng cả hai (R1)
         # Hàng giữ chỗ vẫn sang ca tối; chỉ phần đã bán rời giỏ.
         gather_end = next(row[1] for row in rows if row[0] == "gather_end")
-        self.assertEqual([it["kind"] for it in gather_end["inventory"]["items"]], ["ca_loc", "ca_loc"])
+        self.assertEqual([it["kind"] for it in gather_end["inventory"]["items"]],
+                         ["ca_loc"] * reserved["ca_loc"])
 
     def test_commitment_accepted_mid_shift_is_respected(self):
         """MAJOR-1: nhận đơn SAU khi `GatherSim` đã dựng -> chợ vẫn giữ chỗ phần đã hứa.
 
         Trước khi vá, giữ chỗ đóng băng lúc dựng ca sáng (rỗng), nên chợ bán cả 3 `ca_loc` và ca tối
-        nhận giỏ rỗng cho đơn O3 cần 2 `ca_loc`. Giờ `market_commitments` là tham chiếu sống.
+        nhận giỏ rỗng cho đơn O3. Giờ `market_commitments` là tham chiếu sống.
         """
         sc = self._scenario()
         sc["day"] = {"commitments": {"accept": {"1": []}}}  # không nhận đơn lúc mở bảng
@@ -274,16 +289,24 @@ class DayMarketHandoffTests(unittest.TestCase):
         self.assertIs(sim.child.t["market_commitments"], sim.commitments)  # tham chiếu, không bản chép
         sim.child.phase_tick = 4000 - 1
         sim.accept_commitment("O3")  # nhận đơn GIỮA ca sáng
+        reserved = reserved_for(sim.commitments, self.tuning["menu"])
+        surplus = 3 - reserved["ca_loc"]
         rows = sim.step(InputState((0.0, 0.0), {}, {"interact"}))
         sold = next(row[1] for row in rows if row[0] == "market_sold")
-        self.assertEqual(sold, {"items": {"ca_loc": 1}, "earned": self.price["ca_loc"]})
+        self.assertEqual(sold, {"items": {"ca_loc": surplus}, "earned": surplus * self.price["ca_loc"]})
         gather_end = next(row[1] for row in rows if row[0] == "gather_end")
-        self.assertEqual([it["kind"] for it in gather_end["inventory"]["items"]], ["ca_loc", "ca_loc"])
+        self.assertEqual([it["kind"] for it in gather_end["inventory"]["items"]],
+                         ["ca_loc"] * reserved["ca_loc"])
 
     def test_headless_day_sells_surplus_and_ledger_matches(self):
         """Test #7 end-to-end: `--mode day --ruleset cho-noi-v3`, cập bến tick 4000 (trong cửa sổ)."""
         arrival = self.market["arrival_ticks"]
         dock_tick = 4000  # trong `[arrival, departure)`; frame tick N -> bước kết thúc ở tick N + 1
+        card = next(c for c in self.tuning["commitments"]["catalog"] if c["id"] == "O3")
+        made = make_commitment(self.tuning["commitments"], card, self.tuning["menu"])
+        reserved = reserved_for([dict(made, status="accepted")], self.tuning["menu"])
+        surplus = 3 - reserved["ca_loc"]
+        earned = surplus * self.price["ca_loc"]
         with Workdir() as w:
             sc = write_json(w.path("s.json"), self._scenario())
             inp = write_json(w.path("i.json"), {"frames": [{"tick": dock_tick - 1, "interact": True}]})
@@ -294,23 +317,24 @@ class DayMarketHandoffTests(unittest.TestCase):
             rows = read_jsonl(out)
         sold = events(rows, "market_sold")
         self.assertEqual([(e["tick"], e["data"]) for e in sold],
-                         [(dock_tick, {"items": {"ca_loc": 1}, "earned": self.price["ca_loc"]})])
-        card = next(c for c in self.tuning["commitments"]["catalog"] if c["id"] == "O3")
-        made = make_commitment(self.tuning["commitments"], card, self.tuning["menu"])
+                         [(dock_tick, {"items": {"ca_loc": surplus}, "earned": earned})])
         deposit = made["deposit"]
         after = [s for s in snapshots(rows) if s["tick"] == dock_tick][0]
         self.assertEqual((after["phase"], after["money"], after["earned"]),
-                         ("quan", deposit + self.price["ca_loc"], deposit + self.price["ca_loc"]))
+                         ("quan", deposit + earned, deposit + earned))
         # Snapshot pha gather lộ cửa sổ chợ: tick 3600 mở, còn 5400 tick tới `departure_ticks`.
         window = [s for s in snapshots(rows) if s["phase"] == "gather" and s["tick"] == arrival]
         self.assertEqual(window[0]["market"],
                          {"open": True, "ticks_left": self.market["departure_ticks"] - arrival})
         end = rows[-1]
-        # Bước 5: ca tối chỉ `time_left_ticks: 1` nên đơn O3 trượt lúc đóng ca -> trừ `penalty`.
-        expected = deposit + self.price["ca_loc"] - made["penalty"]
+        # Bước 5: ca tối chỉ `time_left_ticks: 1` nên đơn O3 trượt lúc đóng ca -> trừ `penalty`,
+        # KẸP ví về 0 (review bước 5, MINOR-1: `0 ≤ money ≤ earned`).
+        expected = max(0, deposit + earned - made["penalty"])
         self.assertEqual((end["reason"], end["money"], end["earned"]),
                          ("days_complete", expected, expected))
-        self.assertEqual([e["data"]["id"] for e in events(rows, "commitment_missed")], ["O3"])
+        missed = events(rows, "commitment_missed")
+        self.assertEqual([e["data"]["id"] for e in missed], ["O3"])
+        self.assertEqual(missed[0]["data"]["penalty_applied"], made["penalty"], "ví đủ trả phạt")
 
 
 if __name__ == "__main__":

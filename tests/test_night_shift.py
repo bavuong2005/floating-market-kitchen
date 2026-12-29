@@ -63,6 +63,11 @@ def by_name(evs, name):
     return [data for ename, data in evs if ename == name]
 
 
+def wallet(sim):
+    """Tổng ví của Ngày khi dựng `QuanSim` trực tiếp: ví Ngày lúc mở ca + phần ca này kiếm/trừ."""
+    return sim.wallet_money + sim.money, sim.wallet_earned + sim.earned
+
+
 def one_table(tuning=TUNING, types=None):
     """Fixture đúng MỘT bàn (T1) — để ép hàng chờ; không sửa contract thật."""
     t = copy.deepcopy(tuning)
@@ -250,29 +255,31 @@ class CommitmentNightTests(unittest.TestCase):
             self.assertEqual(available.get(kind, 0), total - count)
 
     def test_serve_inside_window_pays_payout_minus_deposit(self):
+        """MAJOR-1: nấu TẠI CHỖ rồi giao luôn vẫn ĐÚNG HẠN với `window_ticks` trong dữ liệu.
+
+        Ca này KHÔNG dời `commitment_arrival`: khách tới slot, người chơi nấu đúng món của đơn ngay
+        khi khách tới, giao ngay khi chín — phải `late=False`. Trước khi nới `window_ticks`, ca này
+        luôn trễ vì cửa sổ 5 s ngắn hơn `cook_s`.
+        """
         payout, deposit, _ = ledger("O3")
         sim = day_sim(["O3"])
         sim.step(HIT)
         quan = sim.child
         run(quan, CFG["slots"]["early"][0])
         customer = next(c for c in quan.customers if c.get("commitment_id") == "O3")
+        self.assertEqual(customer["commitment_arrival"], CFG["slots"]["early"][0])
         stove = next(s for s in quan.stoves if s["state"] == "idle")
         quan.pos = list(stove["pos"])
         quan.cook_choice(stove["id"], customer["dish_id"])
         run(quan, MENU[customer["dish_id"]]["cook_s"] * 60 + 2)
         quan.pos = list(stove["pos"])
         quan.step(HIT)
-        # Cửa sổ giao còn mở tại thời điểm giao (US5.5: `[arrival, arrival + window_ticks)`).
-        # Với dữ liệu hiện tại `window_ticks` (300 tick = 5 s) NGẮN HƠN `cook_s` của món (6 s), nên
-        # nấu xong rồi giao luôn thì luôn trễ; ca này dời mốc đến để kiểm nhánh ĐÚNG HẠN, còn nhánh
-        # trễ có ca riêng bên dưới. Đây là vấn đề CÂN BẰNG DỮ LIỆU (playtest chốt), không phải lỗi luật.
-        customer["commitment_arrival"] = quan.phase_tick - CFG["window_ticks"] + 5
         table = next(t for t in quan.tables if t["id"] == customer["table_id"])
         quan.pos = list(table["pos"])
         evs = quan.step(HIT)
         self.assertEqual([name for name, _ in evs], ["served", "commitment_served"])
         served = evs[1][1]
-        self.assertFalse(served["late"])
+        self.assertFalse(served["late"], "nấu tại chỗ món chậm nhất vẫn phải trong cửa sổ giao")
         self.assertEqual(served["amount"], payout - deposit)
         # Cọc đã cộng lúc nhận -> ví chỉ tăng thêm `payout − deposit` (không cộng cọc hai lần).
         self.assertEqual(sim.money, deposit + payout - deposit)
@@ -281,6 +288,77 @@ class CommitmentNightTests(unittest.TestCase):
         self.assertEqual(sim.snapshot()["commitments"][0]["status"], "served")
         self.assertEqual([c for c in quan.customers if c.get("commitment_id")], [],
                          "khách hẹn không đi tiếp chu trình ăn/paid")
+
+    def test_window_fits_slowest_dish(self):
+        """MAJOR-1: `window_ticks` phải đủ cho món CHẬM NHẤT trong menu nấu tại chỗ."""
+        slowest = max(MENU[dish]["cook_s"] for dish in MENU if MENU[dish]["recipe"])
+        self.assertGreaterEqual(CFG["window_ticks"], round(slowest * TICK),
+                                "cửa sổ giao phải phủ được `cook_s` của món chậm nhất")
+
+    def test_precooked_dish_is_attached_to_commitment(self):
+        """MAJOR-1: nấu TRƯỚC món của đơn -> khách hẹn tới nhận món đã nấu, không bắt nấu lại."""
+        payout, deposit, _ = ledger("O3")
+        sim = day_sim(["O3"])
+        sim.step(HIT)
+        quan = sim.child
+        dish_id = next(c for c in CFG["catalog"] if c["id"] == "O3")["dish"]
+        # Nấu trước NGAY đầu ca, khi khách hẹn chưa tới.
+        stove = next(s for s in quan.stoves if s["state"] == "idle")
+        quan.pos = list(stove["pos"])
+        started = quan.cook_choice(stove["id"], dish_id)
+        self.assertEqual(started[1]["order_id"], None, "nấu trước chưa gắn khách")
+        self.assertEqual(started[1]["commitment_id"], "O3", "món nấu trước phải mang mã đơn")
+        run(quan, MENU[dish_id]["cook_s"] * 60 + 2)  # chín trước khi khách hẹn tới
+        evs = run(quan, CFG["slots"]["early"][0])
+        arrived = by_name(evs, "customer_arrived")
+        self.assertEqual([(d["commitment_id"], d["prepared"]) for d in arrived], [("O3", True)])
+        customer = next(c for c in quan.customers if c.get("commitment_id") == "O3")
+        self.assertEqual(customer["order_status"], "assigned")
+        self.assertEqual(customer["reserved"], [], "món đã nấu rồi thì không giữ nguyên liệu lần hai")
+        # Bưng món đã nấu rồi giao: không nấu lại.
+        quan.pos = list(stove["pos"])
+        picked = quan.step(HIT)
+        self.assertEqual(picked[0][0], "dish_picked")
+        table = next(t for t in quan.tables if t["id"] == customer["table_id"])
+        quan.pos = list(table["pos"])
+        served = quan.step(HIT)
+        self.assertEqual([name for name, _ in served], ["served", "commitment_served"])
+        self.assertFalse(served[1][1]["late"])
+        self.assertEqual(served[1][1]["amount"], payout - deposit)
+        self.assertEqual(sim.money, deposit + payout - deposit)
+
+    def test_precooked_dish_is_released_when_commitment_misses(self):
+        """Món nấu trước cho đơn trượt/nhả không bị treo: bỏ `commitment_id` để bán được cho khách lẻ."""
+        card = accepted_card("O3")
+        dish_id = card["dish"]
+        recipe = MENU[dish_id]["recipe"]
+        kinds = [kind for kind, n in sorted(recipe.items()) for _ in range(n)]
+        stock = [{"id": f"I{index}", "kind": kind, "fresh": 100} for index, kind in enumerate(kinds, 1)]
+        sim = QuanSim(TUNING, {"stock": stock, "time_left_ticks": 8000, "random_customers": False},
+                      Streams(1), IdAllocator(), commitments=[card],
+                      wallet_money=card["deposit"], wallet_earned=card["deposit"])
+        stove = next(s for s in sim.stoves if s["state"] == "idle")
+        sim.pos = list(stove["pos"])
+        sim.cook_choice(stove["id"], dish_id)  # nấu trước
+        self.assertEqual(stove["dish"]["commitment_id"], "O3")
+        sim.release_commitment("O3")  # nhả đơn -> món thành món thường
+        self.assertNotIn("commitment_id", stove["dish"])
+
+    def test_commitment_ingredients_are_protected_from_walkins(self):
+        """MAJOR-2: giỏ đúng mức tối thiểu cho đơn -> khách lẻ tới trước slot KHÔNG lấy mất."""
+        card = accepted_card("O3")
+        recipe = MENU[card["dish"]]["recipe"]
+        stock = [{"id": f"I{index}", "kind": kind, "fresh": 100}
+                 for kind, count in sorted(recipe.items()) for index in range(1, count + 1)]
+        sim = QuanSim(TUNING, {"stock": stock, "time_left_ticks": 8000}, Streams(1), IdAllocator(),
+                      commitments=[card], wallet_money=card["deposit"], wallet_earned=card["deposit"])
+        self.assertEqual(sim.commitment_reserves, {"O3": [item["id"] for item in stock]})
+        self.assertEqual(sim._available(), {}, "nguyên liệu của đơn không còn cho khách lẻ")
+        evs = run(sim, CFG["slots"]["early"][0])
+        self.assertEqual(by_name(evs, "commitment_missed"), [], "khách lẻ không được làm đơn trượt")
+        customer = next(c for c in sim.customers if c.get("commitment_id") == "O3")
+        self.assertEqual(sorted(customer["reserved"]), sorted(item["id"] for item in stock))
+        self.assertEqual(customer["order_status"], "reserved")
 
     def test_serve_after_window_pays_late_ratio(self):
         payout, deposit, _ = ledger("O3")
@@ -307,8 +385,9 @@ class CommitmentNightTests(unittest.TestCase):
         missed = by_name(evs, "commitment_missed")
         self.assertEqual([(d["id"], d["reason"]) for d in missed], [("O3", "patience")])
         self.assertEqual(missed[0]["penalty"], penalty)
-        self.assertEqual(sim.money, deposit - penalty)
-        self.assertEqual(sim.earned, deposit - penalty)
+        # Ví chỉ có cọc -> phạt KẸP về 0, `penalty_applied` = phần thực sự trừ (review bước 5, MINOR-1).
+        self.assertEqual(missed[0]["penalty_applied"], deposit)
+        self.assertEqual((sim.money, sim.earned), (0, 0))
         self.assertAlmostEqual(quan.reputation, rep0 + CFG["miss_reputation_delta"], places=6)
         self.assertEqual([c["status"] for c in sim.commitments], ["missed"])
 
@@ -321,7 +400,7 @@ class CommitmentNightTests(unittest.TestCase):
         evs = run(quan, CFG["slots"]["early"][0])
         self.assertEqual([(d["id"], d["reason"]) for d in by_name(evs, "commitment_missed")],
                          [("O3", "no_ingredients")])
-        self.assertEqual(sim.money, deposit - penalty)
+        self.assertEqual(sim.money, max(0, deposit - penalty))
         self.assertEqual([c for c in quan.customers if c.get("commitment_id")], [])
 
     def test_closing_misses_unserved_commitment(self):
@@ -330,7 +409,7 @@ class CommitmentNightTests(unittest.TestCase):
         sim.step(HIT)  # cập bến -> ca tối mở
         evs = [(name, data) for name, data, *_ in sim.step(IDLE)]  # tick duy nhất của ca tối
         self.assertEqual([d["id"] for d in by_name(evs, "commitment_missed")], ["O3"])
-        self.assertEqual(sim.money, deposit - penalty)
+        self.assertEqual(sim.money, max(0, deposit - penalty))
 
     def test_release_breaks_commitment_and_returns_ingredients(self):
         _, deposit, penalty = ledger("O3")
@@ -342,7 +421,7 @@ class CommitmentNightTests(unittest.TestCase):
         evs = quan.release_commitment("O3")
         self.assertEqual([name for name, _ in evs], ["customer_left", "commitment_broken"])
         self.assertEqual(evs[0][1]["reason"], "released")
-        self.assertEqual(sim.money, deposit - penalty)
+        self.assertEqual(sim.money, max(0, deposit - penalty))  # ví kẹp 0 (MINOR-1)
         self.assertAlmostEqual(quan.reputation, rep + CFG["break_reputation_delta"], places=6)
         self.assertEqual([c["status"] for c in sim.commitments], ["broken"])
         self.assertEqual([c for c in quan.customers if c.get("commitment_id")], [])
@@ -368,8 +447,10 @@ class FreshAndQualityTests(unittest.TestCase):
         card = accepted_card(card_id)
         stock = {"ca_linh": 3, "ca_keo": 2, "keo_neo": 2, "bong_dien_dien": 2, "ca_loc": 3,
                  "bong_sung": 2}
+        # Ví Ngày đã có cọc lúc nhận đơn (như `DaySim.accept_commitment`) -> phạt kẹp theo TỔNG ví.
         sim = QuanSim(TUNING, {"stock": stock, "random_customers": False, "time_left_ticks": 8000},
-                      Streams(1), IdAllocator(), commitments=[card])
+                      Streams(1), IdAllocator(), commitments=[card],
+                      wallet_money=card["deposit"], wallet_earned=card["deposit"])
         run(sim, CFG["slots"]["early"][0])
         customer = next(c for c in sim.customers if c.get("commitment_id") == card_id)
         return card, sim, customer
@@ -400,7 +481,8 @@ class FreshAndQualityTests(unittest.TestCase):
         rejected = by_name(evs, "commitment_rejected")
         self.assertEqual([d["id"] for d in rejected], ["O8"])
         self.assertEqual(rejected[0]["penalty"], math.floor(card["penalty"] * CFG["stale_penalty_ratio"]))
-        self.assertEqual(sim.money, -rejected[0]["penalty"])
+        self.assertEqual(wallet(sim), (0, 0))  # ví kẹp 0 (review bước 5, MINOR-1)
+        self.assertEqual(rejected[0]["penalty_applied"], card["deposit"])
         self.assertAlmostEqual(sim.reputation, 3.0 + CFG["stale_reputation_delta"], places=6)
         self.assertEqual(card["status"], "rejected")
 
@@ -465,6 +547,60 @@ class CloseAndGateTests(unittest.TestCase):
         self.assertTrue(left, "không phục vụ ai -> khách phải bỏ đi")
         self.assertLessEqual({d["reason"] for d in left}, {"patience", "closing", "queue_full"})
         self.assertEqual(sim.snapshot()["queue"], [], "hết ca thì hàng chờ phải được giải phóng")
+
+
+class FallbackDishTests(unittest.TestCase):
+    """BLOCKER-1 (review bước 5): nấu món dự phòng `chao_trang` (công thức RỖNG) dưới v3 không nổ."""
+
+    def test_cook_fallback_dish_does_not_crash(self):
+        """`POST /cook` -> `cook_choice('chao_trang')` với giỏ rỗng: `fresh_avg_u` là `None`, không chia 0.
+
+        Đường thật: mất giỏ dưới nước -> ca tối chỉ còn món dự phòng. v2 không có nhánh này nên không
+        nổ; đây là hồi quy của bước 5.
+        """
+        fallback = TUNING["quan"]["fallback_dish"]
+        self.assertEqual(MENU[fallback]["recipe"], {}, "ca này chỉ có nghĩa khi món dự phòng rỗng công thức")
+        sim = QuanSim(TUNING, {"stock": [], "time_left_ticks": 8000}, Streams(1), IdAllocator())
+        customer = {"id": "C9", "table_id": "T1", "dish_id": fallback, "order_tick": 0,
+                    "state": "waiting", "order_status": "reserved", "patience_ticks_left": 900,
+                    "eat_ticks_left": 0, "reserved": [], "customer_type": None}
+        sim.customers.append(customer)
+        sim.ids.reserve("C9")
+        stove = next(s for s in sim.stoves if s["state"] == "idle")
+        sim.pos = list(stove["pos"])
+        event = sim.cook_choice(stove["id"], fallback)  # trước khi vá: ZeroDivisionError
+        self.assertEqual(event[0], "cook_started")
+        self.assertIsNone(event[1]["fresh_avg_u"], "món không có nguyên liệu thì không có độ tươi trung bình")
+        # Giao món dự phòng cũng không nổ (`fresh_avg_u` None -> bỏ kiểm `fresh_min`, giá gốc).
+        run(sim, MENU[fallback]["cook_s"] * 60 + 2)
+        sim.pos = list(stove["pos"])
+        sim.step(HIT)
+        sim.pos = list(next(t for t in sim.tables if t["id"] == "T1")["pos"])
+        self.assertIn("served", [name for name, _ in sim.step(HIT)])
+
+
+class WalletClampTests(unittest.TestCase):
+    """MINOR-1 (review bước 5): ví không âm — phạt kẹp về 0, event ghi `penalty_applied` thực tế."""
+
+    def test_penalty_clamped_to_empty_wallet(self):
+        card = accepted_card("O3")
+        sim = QuanSim(TUNING, {"stock": [], "time_left_ticks": 8000}, Streams(1), IdAllocator(),
+                      commitments=[card])  # ví Ngày = 0 (không có cọc) -> không còn gì để phạt
+        evs = run(sim, CFG["slots"]["early"][0])
+        missed = by_name(evs, "commitment_missed")
+        self.assertEqual([d["id"] for d in missed], ["O3"])
+        self.assertEqual(missed[0]["penalty"], card["penalty"], "phạt danh nghĩa vẫn ghi đủ")
+        self.assertEqual(missed[0]["penalty_applied"], 0, "ví rỗng -> không trừ được đồng nào")
+        self.assertEqual(wallet(sim), (0, 0), "ví không âm")
+
+    def test_penalty_partially_applied_with_small_wallet(self):
+        card = accepted_card("O3")
+        sim = QuanSim(TUNING, {"stock": [], "time_left_ticks": 8000}, Streams(1), IdAllocator(),
+                      commitments=[card], wallet_money=5, wallet_earned=5)
+        evs = run(sim, CFG["slots"]["early"][0])
+        missed = by_name(evs, "commitment_missed")
+        self.assertEqual(missed[0]["penalty_applied"], 5)
+        self.assertEqual(wallet(sim), (0, 0))
 
 
 if __name__ == "__main__":

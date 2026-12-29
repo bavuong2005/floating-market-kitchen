@@ -33,7 +33,7 @@
   "commitments": {
     "max_commitments": 2, "board_size": 3,
     "deposit_ratio": 0.3, "penalty_ratio": 1.0,
-    "commitment_patience_s": 45, "late_ratio": 0.7, "window_ticks": 300,
+    "commitment_patience_s": 45, "late_ratio": 0.7, "window_ticks": 1200,
     "miss_reputation_delta": -0.5, "break_reputation_delta": -0.75,
     "stale_reputation_delta": -0.25, "stale_penalty_ratio": 0.5,
     "board_shrink_on_miss": 1,
