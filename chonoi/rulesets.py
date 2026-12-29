@@ -154,6 +154,21 @@ def _check_customer_queue(queue) -> None:
         raise BadInput(f"customer_queue.max_waiting phải là số nguyên không âm (nhận {value!r})")
 
 
+def _check_rep_rules(rules) -> None:
+    """Kiểm `rep_rules` mà ca tối (bước 6, US6.2/US6.3) đọc: nhịp khách và giá khách lẻ theo uy tín.
+
+    `interval_floor_s` phải LỚN HƠN 0: nhịp khách dùng làm số chia của lịch đến (`% interval`), nên `0`
+    làm nổ `ZeroDivisionError` giữa ca. `traffic_gain_s`/`price_gain` là hệ số nhân, phải hữu hạn, không âm.
+    """
+    for key in ("traffic_gain_s", "price_gain"):
+        value = rules.get(key)
+        if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+            raise BadInput(f"rep_rules.{key} phải là số hữu hạn không âm (nhận {value!r})")
+    floor = rules.get("interval_floor_s")
+    if type(floor) not in (int, float) or not math.isfinite(floor) or floor <= 0:
+        raise BadInput(f"rep_rules.interval_floor_s phải là số hữu hạn lớn hơn 0 (nhận {floor!r})")
+
+
 def apply_v3(tuning, features):
     """Ruleset cho-noi-v3: giữ nguyên vision của v2 rồi chồng dữ liệu v3 (spec 005, US1.1/US1.7).
 
@@ -168,7 +183,10 @@ def apply_v3(tuning, features):
     `BadInput` lúc nạp thay vì `KeyError` giữa ca (review bước 3 MINOR-3, review bước 4 MINOR-2).
     Bước 5 chép thêm `customer_types`, `quality_tiers` và `customer_queue` vào tuning: ca tối đọc kiểu
     khách (per-type thắng `tuning.quan` cho `patience_s`/`eat_s`/`tip_rate`), hệ số chất lượng món đã
-    phục vụ (`fresh_avg_u`) và cap hàng chờ. `rep_rules` vẫn chỉ kiểm kiểu — luật uy tín là bước 6.
+    phục vụ (`fresh_avg_u`) và cap hàng chờ. Bước 6 chép `rep_rules` vào tuning (khối cấp cao nhất, như
+    `commitments`/`market`): ca tối đọc `traffic_gain_s` (nhịp khách), `price_gain` (giá khách lẻ) và
+    `interval_floor_s` (sàn nhịp) để uy tín thành tài nguyên thật (US6.2/US6.3). v2/contract không có
+    khối này -> nhịp và giá như cũ.
     """
     result = _apply_vision_checked(tuning, features, VERSION_V3)
     if "vision" not in result:
@@ -186,8 +204,11 @@ def apply_v3(tuning, features):
     _check_customer_types(features["customer_types"])
     _check_quality_tiers(features["quality_tiers"])
     _check_customer_queue(features["customer_queue"])
+    _check_rep_rules(features["rep_rules"])
     result["commitments"] = copy.deepcopy(features["commitments"])
     result["market"] = copy.deepcopy(features["market"])
+    # Bước 6: luật uy tín (nhịp khách + giá khách lẻ). v2/contract không có `rep_rules` -> đường cũ.
+    result["rep_rules"] = copy.deepcopy(features["rep_rules"])
     # Bước 5: ca tối đọc ba khối này — kiểu khách (per-type thắng tuning.quan), hệ số chất lượng món
     # đã phục vụ, và cap hàng chờ. v2/contract không có chúng nên đường cũ nguyên vẹn.
     result["customer_types"] = copy.deepcopy(features["customer_types"])

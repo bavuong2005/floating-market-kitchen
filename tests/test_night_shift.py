@@ -105,7 +105,13 @@ class QueueTests(unittest.TestCase):
     """Test #8: hết bàn trống -> khách vào HÀNG CHỜ (không bị bỏ), vào bàn khi có bàn trống."""
 
     def setUp(self):
-        self.sim = QuanSim(one_table(), {"stock": dict(FULL_STOCK)}, Streams(1), IdAllocator())
+        tuning = one_table()
+        # Bước 6 (US6.2): nhịp khách phụ thuộc uy tín, mà khách hết kiên nhẫn làm uy tín tụt
+        # (`left_reputation_delta`) -> lịch đến KHÔNG còn là bội số của một interval cố định. Ca này đo
+        # CAP hàng chờ, nên ghim uy tín đứng yên để phép đếm theo lịch còn đúng; nhịp theo uy tín có
+        # test riêng ở `tests/test_reputation.py`.
+        tuning["quan"]["left_reputation_delta"] = 0
+        self.sim = QuanSim(tuning, {"stock": dict(FULL_STOCK)}, Streams(1), IdAllocator())
         self.first = Q["first_customer_tick"]
         self.interval = int(round(Q["customer_interval_s"] * TICK))
 

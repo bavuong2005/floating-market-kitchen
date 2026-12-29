@@ -160,6 +160,19 @@ class DaySim:
         return {"board": copy.deepcopy(self.board), "commitments": copy.deepcopy(self.commitments)}
 
     # --- sổ đơn (v3, US2) ------------------------------------------------------
+    def _max_commitments(self) -> int:
+        """US7.2: mua `contract_book` mở thêm một đơn (3 thay vì `commitments.max_commitments`).
+
+        Đọc `state.upgrades` (cấp đã mua, giữ xuyên Ngày) nên có hiệu lực từ Ngày SAU khi mua, như các
+        nâng cấp khác. v2/contract không có id này trong `tuning.shop.upgrades` -> giữ nguyên số cũ.
+        """
+        limit = self.commitments_cfg["max_commitments"]
+        level = self.state.upgrades.get("contract_book", 0)
+        entry = upgrade_entry(self.tuning["shop"], "contract_book", level) if level else None
+        if entry and isinstance(entry.get("max_commitments"), int):
+            limit = max(limit, entry["max_commitments"])
+        return limit
+
     def accept_commitment(self, card_id):
         """Nhận một thẻ trên bảng; trả `[(tên sự kiện, data)]` để caller ghi (live dùng ở bước 7).
 
@@ -170,7 +183,7 @@ class DaySim:
         card = self._card(card_id)
         if card["status"] != "offered":
             raise BadInput(f"đơn {card_id} không nhận được (trạng thái {card['status']})")
-        limit = self.commitments_cfg["max_commitments"]
+        limit = self._max_commitments()
         if len(self.commitments) >= limit:
             raise BadInput(f"đã nhận đủ {limit} đơn")
         card["status"] = "accepted"
@@ -208,7 +221,7 @@ class DaySim:
         if key in self.accept_override:  # scenario chọn tay cho Ngày này (mảng rỗng = không nhận)
             picks = list(self.accept_override[key])
         elif cfg.get("auto_accept"):  # chỉ headless đặt cờ này
-            picks = [card["id"] for card in self.board[:cfg["max_commitments"]]]
+            picks = [card["id"] for card in self.board[:self._max_commitments()]]
         else:
             picks = []
         board_ids = [card["id"] for card in self.board]

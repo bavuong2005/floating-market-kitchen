@@ -66,6 +66,9 @@ class QuanSim:
         # v3 (bước 5, US5): ba kiểu khách, hàng chờ, sổ đơn ca tối. v2/contract không có các khối này
         # -> `customer_types` rỗng, `commitments` rỗng, hàng chờ luôn rỗng: đường cũ nguyên vẹn.
         self.commitments_cfg = tuning.get("commitments") if self.ruleset_version == VERSION_V3 else None
+        # Bước 6 (US6.2/US6.3): luật uy tín — nhịp khách + giá khách lẻ. Chỉ v3: v2/contract không có
+        # `rep_rules` -> None -> nhịp và giá như cũ (golden contract/v2 byte-identical).
+        self.rep_rules = tuning.get("rep_rules") if self.ruleset_version == VERSION_V3 else None
         types = tuning.get("customer_types") if self.commitments_cfg else None
         self.customer_types = list(types) if isinstance(types, list) else []
         self._ctype_by_id = {entry["id"]: entry for entry in self.customer_types}
@@ -362,6 +365,32 @@ class QuanSim:
 
     def _clamp_reputation(self, value):
         return max(self.t["reputation_min"], min(self.t["reputation_max"], value))
+
+    # --- uy tín thành tài nguyên (bước 6, US6.2/US6.3) -------------------------------------------
+    def _reputation_interval_ticks(self) -> int:
+        """US6.2: uy tín cao -> khách đông hơn. `interval_eff = base − (rep − rep0) × traffic_gain_s`,
+        kẹp SÀN `interval_floor_s` để không âm (R1). Tính mỗi lần spawn theo uy tín HIỆN TẠI.
+
+        Chỉ v3: v2/contract không có `rep_rules` -> đúng `customer_interval_s` như cũ.
+        """
+        interval_s = self.t["customer_interval_s"]
+        rules = self.rep_rules
+        if rules:
+            rep0 = self.t["reputation_initial"]
+            interval_s = max(rules["interval_floor_s"],
+                             interval_s - (self.reputation - rep0) * rules["traffic_gain_s"])
+        return int(round(interval_s * TICK))
+
+    def _reputation_price(self, price) -> int:
+        """US6.3: giá khách LẺ theo uy tín: `price × (1 + (rep − rep0) × price_gain)`, làm tròn `floor`.
+
+        Chỉ áp cho khách lẻ: khách hẹn trả theo `payout` của đơn (US5.5), không đi qua đường này.
+        """
+        rules = self.rep_rules
+        if not rules:
+            return price
+        rep0 = self.t["reputation_initial"]
+        return math.floor(price * (1 + (self.reputation - rep0) * rules["price_gain"]))
 
     def _apply_penalty(self, amount) -> int:
         """Trừ `amount` khỏi ví, KẸP TỔNG ví (`wallet_*` + ca này) về 0 (review bước 5, MINOR-1).
@@ -1014,6 +1043,9 @@ class QuanSim:
                 ctype = self._ctype_of(customer)  # US5.1: per-type thắng `tuning.quan`
                 price = event[1]["base_price"]
                 if self.ruleset_version == VERSION_V3:
+                    # US6.3: giá khách LẺ theo uy tín, rồi nhân hệ số chất lượng (US5.9). Khách hẹn
+                    # đã trả theo `payout` ở nhánh trên nên không đi qua đây.
+                    price = self._reputation_price(price)
                     price = self._quality_price(price, event[1].get("fresh_avg_u"))
                 patience_s = ctype["patience_s"] if ctype else self.t["patience_s"]
                 tip_rate = ctype["tip_rate"] if ctype else self.t["tip_rate"]
@@ -1223,7 +1255,7 @@ class QuanSim:
         if self.time_left_ticks <= 0 or not self.random_customers:
             return
         first = self.t["first_customer_tick"]
-        interval = int(round(self.t["customer_interval_s"] * TICK))
+        interval = self._reputation_interval_ticks()
         due = self.phase_tick == first or (self.phase_tick > first and (self.phase_tick - first) % interval == 0)
         if not due:
             return
