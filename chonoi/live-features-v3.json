@@ -69,6 +69,7 @@
     {"id": "quen",   "patience_s": 70, "eat_s": 12, "tip_rate": 0.25, "rep_on_served": 0.3, "dish_pool": "favourite"},
     {"id": "hen",    "patience_s": 50, "eat_s": 8,  "tip_rate": 0.0,  "rep_on_served": 0.2, "dish_pool": "order"}
   ],
+  "customer_queue": {"max_waiting": 6},
   "quality_tiers": [[90, 1.0], [70, 0.85], [50, 0.7], [0, 0.5]],
   "rep_rules": {"traffic_gain_s": 1.5, "price_gain": 0.05, "interval_floor_s": 4},
   "tuning_overrides": {

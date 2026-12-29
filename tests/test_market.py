@@ -296,7 +296,8 @@ class DayMarketHandoffTests(unittest.TestCase):
         self.assertEqual([(e["tick"], e["data"]) for e in sold],
                          [(dock_tick, {"items": {"ca_loc": 1}, "earned": self.price["ca_loc"]})])
         card = next(c for c in self.tuning["commitments"]["catalog"] if c["id"] == "O3")
-        deposit = make_commitment(self.tuning["commitments"], card, self.tuning["menu"])["deposit"]
+        made = make_commitment(self.tuning["commitments"], card, self.tuning["menu"])
+        deposit = made["deposit"]
         after = [s for s in snapshots(rows) if s["tick"] == dock_tick][0]
         self.assertEqual((after["phase"], after["money"], after["earned"]),
                          ("quan", deposit + self.price["ca_loc"], deposit + self.price["ca_loc"]))
@@ -305,8 +306,11 @@ class DayMarketHandoffTests(unittest.TestCase):
         self.assertEqual(window[0]["market"],
                          {"open": True, "ticks_left": self.market["departure_ticks"] - arrival})
         end = rows[-1]
+        # Bước 5: ca tối chỉ `time_left_ticks: 1` nên đơn O3 trượt lúc đóng ca -> trừ `penalty`.
+        expected = deposit + self.price["ca_loc"] - made["penalty"]
         self.assertEqual((end["reason"], end["money"], end["earned"]),
-                         ("days_complete", deposit + self.price["ca_loc"], deposit + self.price["ca_loc"]))
+                         ("days_complete", expected, expected))
+        self.assertEqual([e["data"]["id"] for e in events(rows, "commitment_missed")], ["O3"])
 
 
 if __name__ == "__main__":

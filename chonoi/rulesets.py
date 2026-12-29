@@ -63,7 +63,7 @@ def _apply_vision_checked(tuning, features, expected_version):
 
 # Khối dữ liệu v3 mà bước 1 chỉ kiểm KIỂU (số còn tinh chỉnh sau playtest, spec:8).
 _V3_DICT_BLOCKS = ("commitments", "fish_behavior", "strike", "market", "rep_rules",
-                   "tuning_overrides", "shop_extra")
+                   "tuning_overrides", "shop_extra", "customer_queue")
 _V3_LIST_BLOCKS = ("customer_types", "quality_tiers")
 
 
@@ -106,6 +106,54 @@ def _check_commitments(commitments) -> None:
                            f"(nhận {portions!r})")
 
 
+def _check_customer_types(types) -> None:
+    """Kiểm `customer_types` mà ca tối (bước 5) đọc: `patience_s`/`eat_s`/`tip_rate`/`dish_pool`.
+
+    Lỗi gõ dữ liệu phải ra `BadInput` lúc nạp thay vì `KeyError` giữa ca (bài học review bước 3/4).
+    `id` là khóa tra cứu kiểu khách nên phải duy nhất; `dish_pool` phải thuộc ba nhóm luật biết.
+    """
+    if not isinstance(types, list) or not types:
+        raise BadInput("customer_types phải là mảng không rỗng")
+    seen = set()
+    for entry in types:
+        if not isinstance(entry, dict):
+            raise BadInput(f"customer_types: mỗi kiểu phải là object (nhận {type(entry).__name__})")
+        tid = entry.get("id")
+        if not isinstance(tid, str) or not tid or tid in seen:
+            raise BadInput(f"customer_types: id phải là chuỗi khác rỗng, không trùng (nhận {tid!r})")
+        seen.add(tid)
+        for key in ("patience_s", "eat_s", "tip_rate", "rep_on_served"):
+            value = entry.get(key)
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise BadInput(f"customer_types[{tid!r}].{key} phải là số hữu hạn không âm (nhận {value!r})")
+        if entry["patience_s"] <= 0:
+            raise BadInput(f"customer_types[{tid!r}].patience_s phải lớn hơn 0")
+        if entry.get("dish_pool") not in ("fast", "favourite", "order"):
+            raise BadInput(f"customer_types[{tid!r}].dish_pool phải là fast|favourite|order "
+                           f"(nhận {entry.get('dish_pool')!r})")
+
+
+def _check_quality_tiers(tiers) -> None:
+    """Kiểm `quality_tiers` = mảng `[ngưỡng tươi, hệ số giá]` (US5.9), ngưỡng tính bằng điểm tươi."""
+    if not isinstance(tiers, list) or not tiers:
+        raise BadInput("quality_tiers phải là mảng không rỗng")
+    for item in tiers:
+        if not (isinstance(item, list) and len(item) == 2):
+            raise BadInput(f"quality_tiers: mỗi mục phải là [ngưỡng, hệ số] (nhận {item!r})")
+        threshold, mult = item
+        if type(threshold) not in (int, float) or not math.isfinite(threshold) or threshold < 0:
+            raise BadInput(f"quality_tiers: ngưỡng tươi phải là số hữu hạn không âm (nhận {threshold!r})")
+        if type(mult) not in (int, float) or not math.isfinite(mult) or mult < 0:
+            raise BadInput(f"quality_tiers: hệ số giá phải là số hữu hạn không âm (nhận {mult!r})")
+
+
+def _check_customer_queue(queue) -> None:
+    """Kiểm `customer_queue` (cap hàng chờ, plan bước 5 R1): `max_waiting` là số nguyên không âm."""
+    value = queue.get("max_waiting")
+    if type(value) is not int or value < 0:
+        raise BadInput(f"customer_queue.max_waiting phải là số nguyên không âm (nhận {value!r})")
+
+
 def apply_v3(tuning, features):
     """Ruleset cho-noi-v3: giữ nguyên vision của v2 rồi chồng dữ liệu v3 (spec 005, US1.1/US1.7).
 
@@ -118,8 +166,9 @@ def apply_v3(tuning, features):
     được tính LÚC BÁN, nên `--mode gather` KHÔNG có chợ (chợ thuộc vòng Ngày).
     `_check_market`/`_check_commitments` kiểm trường bên trong hai khối này để lỗi gõ dữ liệu ra
     `BadInput` lúc nạp thay vì `KeyError` giữa ca (review bước 3 MINOR-3, review bước 4 MINOR-2).
-    Các khối còn lại (`customer_types`, `quality_tiers`, `rep_rules`) chỉ kiểm kiểu rồi để đó, chưa luật
-    nào đọc.
+    Bước 5 chép thêm `customer_types`, `quality_tiers` và `customer_queue` vào tuning: ca tối đọc kiểu
+    khách (per-type thắng `tuning.quan` cho `patience_s`/`eat_s`/`tip_rate`), hệ số chất lượng món đã
+    phục vụ (`fresh_avg_u`) và cap hàng chờ. `rep_rules` vẫn chỉ kiểm kiểu — luật uy tín là bước 6.
     """
     result = _apply_vision_checked(tuning, features, VERSION_V3)
     if "vision" not in result:
@@ -134,8 +183,16 @@ def apply_v3(tuning, features):
             raise BadInput(f"Thiếu hoặc sai kiểu dữ liệu v3: {key} (nhận {type(features.get(key)).__name__})")
     _check_market(features["market"])
     _check_commitments(features["commitments"])
+    _check_customer_types(features["customer_types"])
+    _check_quality_tiers(features["quality_tiers"])
+    _check_customer_queue(features["customer_queue"])
     result["commitments"] = copy.deepcopy(features["commitments"])
     result["market"] = copy.deepcopy(features["market"])
+    # Bước 5: ca tối đọc ba khối này — kiểu khách (per-type thắng tuning.quan), hệ số chất lượng món
+    # đã phục vụ, và cap hàng chờ. v2/contract không có chúng nên đường cũ nguyên vẹn.
+    result["customer_types"] = copy.deepcopy(features["customer_types"])
+    result["quality_tiers"] = copy.deepcopy(features["quality_tiers"])
+    result["customer_queue"] = copy.deepcopy(features["customer_queue"])
     # Bước 3: `gather.py` đọc hai khối này khi v3 (`alert_fish_v3`, `_try_catch_v3`).
     result["gather"]["fish_behavior"] = copy.deepcopy(features["fish_behavior"])
     result["gather"]["strike"] = copy.deepcopy(features["strike"])

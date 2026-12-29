@@ -282,19 +282,28 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual((sim.money, sim.earned), (0, 0))
 
     def test_multi_day_board_follows_reputation_and_deposits_accumulate(self):
-        """MINOR-4: đường `_start_day` Ngày 2+ (nơi chứa MAJOR-1) — bảng đổi theo uy tín, cọc cộng dồn."""
+        """MINOR-4: đường `_start_day` Ngày 2+ (nơi chứa MAJOR-1) — bảng đổi theo uy tín, cọc cộng dồn.
+
+        Bước 5: ca tối chỉ 1 tick nên đóng cửa ngay, đơn đã nhận không kịp giao -> `commitment_missed`
+        (phạt, giữ cọc, uy tín `miss_reputation_delta`). Uy tín đặt trước lúc đóng ca là
+        `3.6 − miss_reputation_delta` để sau khi trượt còn đúng 3.6 (ngưỡng hạng 2) — test vẫn kiểm
+        đúng điều nó muốn kiểm: uy tín kế thừa mở hạng 2 ở Ngày 2 và cọc cộng dồn.
+        """
         sim = self._sim({"gather": dict(FAST["gather"]), "quan": {"time_left_ticks": 1},
                          "day": {"reputation": 3.0}}, days=2)
         day1 = [c["id"] for c in sim.board]
         self.assertEqual(day1, ["O1", "O2", "O3"])
         sim.accept_commitment("O1")
-        _, d1, _ = ledger(self.cfg, self.tuning["menu"], "O1")
+        _, d1, penalty1 = ledger(self.cfg, self.tuning["menu"], "O1")
         self.assertEqual((sim.money, sim.earned), (d1, d1))
         sim.step(InputState((0.0, 0.0), {}, {"interact"}))  # ca sáng đóng -> quan
         self.assertEqual(sim.phase, "quan")
-        sim.child.reputation = 3.6  # quán phục vụ tốt; quan_end chép uy tín vào DayState
-        sim.step(InputState((0.0, 0.0), {}, set()))  # quan_end -> shop
-        self.assertEqual((sim.phase, sim.state.reputation), ("shop", 3.6))
+        sim.child.reputation = 3.6 - self.cfg["miss_reputation_delta"]
+        sim.step(InputState((0.0, 0.0), {}, set()))  # quan_end -> shop (đơn O1 trượt vì đóng ca)
+        self.assertEqual(sim.phase, "shop")
+        self.assertAlmostEqual(sim.state.reputation, 3.6, places=6)
+        self.assertEqual([c["status"] for c in sim.commitments], ["missed"])
+        self.assertEqual((sim.money, sim.earned), (d1 - penalty1, d1 - penalty1))
         rows = sim.step(InputState((0.0, 0.0), {}, {"shop_done"}))  # shop_end -> Ngày 2
         self.assertEqual((sim.day, sim.phase), (2, "gather"))
         self.assertEqual([row[0] for row in rows if row[0] == "commitment_offered"], ["commitment_offered"])
@@ -304,7 +313,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(sim.commitments, [])  # sổ đơn reset mỗi Ngày
         sim.accept_commitment("O5")
         _, d5, _ = ledger(self.cfg, self.tuning["menu"], "O5")
-        self.assertEqual((sim.money, sim.earned), (d1 + d5, d1 + d5))
+        self.assertEqual((sim.money, sim.earned), (d1 - penalty1 + d5, d1 - penalty1 + d5))
 
     def test_v2_tuning_has_empty_board(self):
         v2 = apply_vision(load_contract()["tuning"], load_features(VERSION))
@@ -489,10 +498,16 @@ class HeadlessPolicyTests(unittest.TestCase):
         self.assertEqual((end["reason"], end["days_completed"]), ("days_complete", 3))
 
     def test_multi_day_accept_by_day_two_days(self):
-        """MINOR-4: `--days 2` với `accept` theo Ngày — Ngày 2 dùng khóa "2", không lặp khóa "1"."""
+        """MINOR-4: `--days 2` với `accept` theo Ngày — Ngày 2 dùng khóa "2", không lặp khóa "1".
+
+        Bước 5: ca tối 1 tick -> mỗi Ngày đơn đã nhận trượt lúc đóng ca (phạt, giữ cọc). Uy tín đầu
+        kỳ đặt là `3.6 − miss_reputation_delta` để sau Ngày 1 (một lần trượt) còn đúng 3.6 và O5
+        (hạng 2, ngưỡng 3.5) vẫn lên bảng Ngày 2.
+        """
         with Workdir() as w:
             sc = write_json(w.path("sc.json"), fast_scenario(
-                reputation=3.6, commitments={"accept": {"1": ["O1"], "2": ["O5"]}}))
+                reputation=3.6 - self.cfg["miss_reputation_delta"],
+                commitments={"accept": {"1": ["O1"], "2": ["O5"]}}))
             inp = write_json(w.path("i.json"), fast_frames(2))
             rc, err, out = _run(w, "days2", ["--mode", "day", "--ruleset", V3, "--seed", "1",
                                              "--days", "2", "--ticks", "8", "--scenario", sc,
@@ -502,9 +517,11 @@ class HeadlessPolicyTests(unittest.TestCase):
         accepted = [(e["day"], e["data"]["id"]) for e in events(rows, "commitment_accepted")]
         self.assertEqual(accepted, [(1, "O1"), (2, "O5")])
         deposits = sum(ledger(self.cfg, self.menu, cid)[1] for cid in ("O1", "O5"))
+        penalties = sum(ledger(self.cfg, self.menu, cid)[2] for cid in ("O1", "O5"))
         end = rows[-1]
         self.assertEqual((end["reason"], end["days_completed"]), ("days_complete", 2))
-        self.assertEqual((end["money"], end["earned"]), (deposits, deposits))
+        self.assertEqual((end["money"], end["earned"]), (deposits - penalties, deposits - penalties))
+        self.assertEqual(sorted(e["data"]["id"] for e in events(rows, "commitment_missed")), ["O1", "O5"])
 
     def test_v2_day_has_no_commitment_events_or_fields(self):
         with Workdir() as w:

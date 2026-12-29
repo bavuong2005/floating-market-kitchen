@@ -348,6 +348,10 @@ class DaySim:
         kw = _kwargs_for(QuanSim, plan_dishes=dishes,
                          order_style=self.tuning["quan"].get("default_service_style"),
                          day=self.day, active_upgrades=dict(self.state.active_upgrades))
+        if self.ruleset_version == VERSION_V3:
+            # US5: sổ đơn đã nhận đi vào ca tối — THAM CHIẾU, không bản chép, để trạng thái
+            # `served`/`missed`/`rejected`/`broken` ghi ngược vào sổ của Ngày (snapshot `commitments`).
+            kw["commitments"] = self.commitments
         t = dict(self.tuning)
         t["quan"] = dict(self.tuning["quan"], allow_fallback=True)
         if "plan_dishes" not in kw:

@@ -32,7 +32,7 @@ class QuanSim:
     ruleset_version = None
 
     def __init__(self, tuning, scenario, streams, ids, inventory=None, plan_dishes=None, order_style=None,
-                 day=1, active_upgrades=None):
+                 day=1, active_upgrades=None, commitments=None):
         t = tuning["quan"]
         self.t = t
         self.menu = tuning["menu"]
@@ -63,6 +63,23 @@ class QuanSim:
                 self.counter = {"id": "QUAY", **counter, "slots": [None] * counter["slots"]}
         self.special_order = None
         self.table_patience_bonus = {}
+        # v3 (bước 5, US5): ba kiểu khách, hàng chờ, sổ đơn ca tối. v2/contract không có các khối này
+        # -> `customer_types` rỗng, `commitments` rỗng, hàng chờ luôn rỗng: đường cũ nguyên vẹn.
+        self.commitments_cfg = tuning.get("commitments") if self.ruleset_version == VERSION_V3 else None
+        types = tuning.get("customer_types") if self.commitments_cfg else None
+        self.customer_types = list(types) if isinstance(types, list) else []
+        self._ctype_by_id = {entry["id"]: entry for entry in self.customer_types}
+        # Kiểu "khách hẹn" suy từ DỮ LIỆU (dish_pool "order"), không hard-code id trong luật.
+        self.commitment_type = next((entry for entry in self.customer_types
+                                     if entry.get("dish_pool") == "order"), None)
+        tiers = tuning.get("quality_tiers") if self.commitments_cfg else None
+        self.quality_tiers = list(tiers) if isinstance(tiers, list) else []
+        queue_cfg = tuning.get("customer_queue") or {}
+        self.queue_cap = int(queue_cfg.get("max_waiting", 0)) if self.commitments_cfg else 0
+        self.queue = []          # khách chờ bàn (chưa có bàn, chưa gọi món) — chỉ v3 dùng
+        self.commitments = list(commitments or [])  # sổ đơn đã nhận — THAM CHIẾU tới DaySim (v3)
+        self._extra = []         # sự kiện phụ phát ngay sau sự kiện chính (giao đơn hẹn)
+        self.commitment_spawns = self._plan_commitment_spawns()
         self.rng = streams
         self.ids = ids
         p = scenario.get("player", {})
@@ -142,7 +159,8 @@ class QuanSim:
         self.reason = None
 
     def can_close_early(self):
-        if not self.fallback_enabled or self.customers or any(stove["state"] != "idle" for stove in self.stoves):
+        if (not self.fallback_enabled or self.customers or self.queue
+                or any(stove["state"] != "idle" for stove in self.stoves)):
             return False
         if self.dirty_tables:
             return False
@@ -150,6 +168,8 @@ class QuanSim:
             return False
         if self.special_order and self.special_order["status"] == "waiting":
             return False
+        if any(card.get("status") == "accepted" for card in self.commitments):
+            return False  # US5.10: còn đơn đã nhận chưa giao thì chưa đóng ca được
         if self.phase_tick < self.t["first_customer_tick"]:
             return False
         available = self._available()
@@ -181,6 +201,9 @@ class QuanSim:
                 customers.append(c)
         else:
             customers = sort_by_id(self.customers)
+        if self.ruleset_version == VERSION_V3:
+            # US1.4: `customer_type` có trên MỌI khách v3, kể cả khách dựng sẵn từ scenario.
+            customers = [{**c, "customer_type": c.get("customer_type")} for c in customers]
         s = {
             "player": {"pos": self.pos},
             "can_close_early": self.can_close_early(),
@@ -200,8 +223,337 @@ class QuanSim:
         return s
 
     def _snapshot_v3(self) -> dict:
-        """Trường snapshot CHỈ của v3 (bước 1: chưa có trường nào; `customer_type` chèn ở bước 5)."""
-        return {}
+        """Trường snapshot CHỈ của v3 (bước 5): hàng chờ; `customer_type` nằm trong từng khách.
+
+        Hàng chờ không có trong danh sách trường của spec §Snapshot nhưng cần cho test #8
+        (`test_night_scarcity`) và cho UI bước 7 vẽ người đang đợi ngoài quán.
+        """
+        return {"queue": [{"id": pending["id"], "customer_type": pending.get("customer_type"),
+                           "arrived_tick": pending.get("arrived_tick")}
+                          for pending in sort_by_id(self.queue)]}
+
+    # --- ca tối v3 (bước 5, US5): hàng chờ, ba kiểu khách, khách hẹn từ đơn đã nhận ---------------
+    def _plan_commitment_spawns(self) -> list:
+        """Mỗi đơn ĐÃ NHẬN = 1 khách hẹn, gán slot theo thứ tự nhận: early → mid → late (US2.3).
+
+        Plan bước 5, quyết định 4: KHÔNG nở thành `portions` khách riêng (đơn giản hoá) — một khách
+        đại diện cho cả đơn, giữ đúng một công thức nguyên liệu.
+        """
+        if not self.commitments_cfg or not self.commitments:
+            return []
+        names = ("early", "mid", "late")
+        slots = self.commitments_cfg["slots"]
+        out = []
+        for index, commit in enumerate(self.commitments):
+            name = names[index] if index < len(names) else names[-1]
+            out.append({"commitment": commit, "slot": name, "arrival": slots[name][0]})
+        return out
+
+    def _free_tables(self) -> list:
+        """Bàn trống dùng được (không có khách, không bẩn), id nhỏ trước."""
+        occupied = {c["table_id"] for c in self.customers}
+        return sorted((tb["id"] for tb in self.tables
+                       if tb["id"] not in occupied and tb["id"] not in self.dirty_tables), key=id_key)
+
+    def _ctype_of(self, customer):
+        """Kiểu khách của một khách (None khi v2/contract hoặc kiểu không có trong dữ liệu)."""
+        return self._ctype_by_id.get(customer.get("customer_type")) if customer.get("customer_type") else None
+
+    def _choose_customer_type(self):
+        """US5.2: kiểu khách chọn bằng LUỒNG MỚI `customer_type` — không đụng luồng `customer_dish`."""
+        if not self.customer_types:
+            return None
+        return self.rng.get("customer_type").choice(self.customer_types)
+
+    def _pool_dish(self, ctype, dishes):
+        """Plan 5.3: `fast` = món `cook_s` nhỏ nhất, `favourite` = món `vision.guests` khớp ngày,
+        `order` = món của đơn hẹn đang chờ. Không khớp -> None (rơi xuống chọn ngẫu nhiên như cũ)."""
+        pool = ctype.get("dish_pool")
+        if pool == "fast":
+            return min(dishes, key=lambda dish: (self.menu[dish]["cook_s"], dish)) if dishes else None
+        if pool == "favourite":
+            for guest in (self.vision or {}).get("guests", []):
+                if guest["from_day"] <= self.day_number and guest["dish"] in dishes:
+                    return guest["dish"]
+            return None
+        if pool == "order":
+            for commit in self.commitments:
+                if commit.get("status") == "accepted" and commit["dish"] in dishes:
+                    return commit["dish"]
+        return None
+
+    def _drop_customer(self, pending, events, reason):
+        """Khách không vào được quán (hàng chờ đầy / đóng ca): rời đi, KHÔNG mất tích khỏi log."""
+        events.append(("customer_left", {"order_id": pending["id"], "table_id": None,
+                                         "reason": reason, "reputation": self.reputation}))
+
+    def _commitment_by_id(self, commit_id):
+        return next((card for card in self.commitments if card["id"] == commit_id), None)
+
+    def _clamp_reputation(self, value):
+        return max(self.t["reputation_min"], min(self.t["reputation_max"], value))
+
+    def _miss_commitment(self, commit, reason) -> list:
+        """US5.6: đơn trượt -> phạt, uy tín `miss_reputation_delta`. Cọc đã nhận được giữ lại
+        (§Đường ghi tiền/US2.4: `money −= penalty`, giữ cọc)."""
+        cfg = self.commitments_cfg
+        commit["status"] = "missed"
+        amount = commit["penalty"]
+        self.money -= amount
+        self.earned -= amount
+        self.shift_earned -= amount
+        self.reputation = self._clamp_reputation(self.reputation + cfg["miss_reputation_delta"])
+        return [("commitment_missed", {"id": commit["id"], "dish": commit["dish"], "reason": reason,
+                                       "penalty": amount, "reputation": self.reputation})]
+
+    def _settle_commitment(self, customer, dish) -> list:
+        """Giao món cho khách hẹn (US5.5/US5.8): fresh_min của hạng, cửa sổ giao, trả `payout − deposit`.
+
+        Cọc đã cộng vào ví lúc accept nên ở đây chỉ trả phần còn lại (R3 — không cộng hai lần).
+        """
+        commit = self._commitment_by_id(customer.get("commitment_id"))
+        cfg = self.commitments_cfg
+        if commit is None or cfg is None:
+            return []
+        self.customers.remove(customer)
+        fresh_u = dish.get("fresh_avg_u")
+        tier = cfg["tiers"][commit["tier"] - 1]
+        fresh_min = tier["fresh_min"]
+        if fresh_min > 0 and fresh_u is not None and fresh_u < fresh_min * self.FRESH_SCALE:
+            amount = math.floor(commit["penalty"] * cfg["stale_penalty_ratio"])
+            self.money -= amount
+            self.earned -= amount
+            self.shift_earned -= amount
+            self.reputation = self._clamp_reputation(self.reputation + cfg["stale_reputation_delta"])
+            commit["status"] = "rejected"
+            return [("commitment_rejected", {"id": commit["id"], "dish": commit["dish"],
+                                             "fresh_avg_u": fresh_u, "fresh_min": fresh_min,
+                                             "penalty": amount, "reputation": self.reputation})]
+        window_end = customer.get("commitment_arrival", self.phase_tick) + cfg["window_ticks"]
+        late = self.phase_tick >= window_end
+        payout = math.floor(commit["payout"] * cfg["late_ratio"]) if late else commit["payout"]
+        amount = payout - commit["deposit"]
+        self.money += amount
+        self.earned += amount
+        self.shift_earned += amount
+        commit["status"] = "served"
+        return [("commitment_served", {"id": commit["id"], "dish": commit["dish"], "amount": amount,
+                                       "payout": commit["payout"], "deposit": commit["deposit"],
+                                       "late": late, "fresh_avg_u": fresh_u})]
+
+    def _quality_price(self, price, fresh_u):
+        """US5.9: nhân giá món đã phục vụ theo `quality_tiers`; so bằng ĐƠN VỊ NGUYÊN `u`."""
+        if fresh_u is None or not self.quality_tiers:
+            return price
+        for threshold, mult in self.quality_tiers:
+            if fresh_u >= threshold * self.FRESH_SCALE:
+                return math.floor(price * mult)
+        return math.floor(price * self.quality_tiers[-1][1])
+
+    def _spawn_customer_v3(self, events):
+        """Khách thường của v3: chọn kiểu rồi vào bàn, hết bàn thì vào HÀNG CHỜ (US5.3) — không bị bỏ."""
+        ctype = self._choose_customer_type()
+        pending = {"id": self.ids.new("C"), "arrived_tick": self.phase_tick,
+                   "customer_type": ctype["id"] if ctype else None}
+        free = self._free_tables()
+        if free:
+            self._seat_customer_v3(pending, free[0], events)
+        elif len(self.queue) < self.queue_cap:
+            self.queue.append(pending)
+        else:
+            self._drop_customer(pending, events, "queue_full")
+
+    def _seat_customer_v3(self, pending, table_id, events):
+        """Đặt khách thường vào bàn: món theo `dish_pool` của kiểu, giữ chỗ, kiên nhẫn theo kiểu."""
+        ctype = self._ctype_of(pending)
+        avail = self._available(include_special=True)
+        prepared = {}
+        counter_dishes = self.counter["slots"] if self.counter else []
+        boat_portions = 0
+        if (hasattr(self, "boat_tray") and self.phase_tick < self.tide["departure"]
+                and self.tide["dish"] in (self.selected_menu or [])):
+            boat_portions = self.tide["portions"] - len(self.boat_tray)
+        for dish in [*(s["dish"] for s in self.stoves), self.hand, *counter_dishes]:
+            if self.manual_cooking and isinstance(dish, dict) and dish.get("order_id") is None:
+                if boat_portions and dish["dish_id"] == self.tide["dish"]:
+                    boat_portions -= 1
+                    continue
+                prepared.setdefault(dish["dish_id"], dish)
+        if boat_portions:
+            for kind, n in self.menu[self.tide["dish"]]["recipe"].items():
+                avail[kind] = max(0, avail.get(kind, 0) - n * boat_portions)
+        dishes = sorted(d for d, info in self.menu.items()
+                        if d != self.fallback_dish_id
+                        if (self.plan_dishes is None or d in self.plan_dishes)
+                        and all(avail.get(k, 0) >= n for k, n in info.get("recipe", {}).items()))
+        dish_id = self._pool_dish(ctype, dishes) if ctype else None
+        if dish_id is None and prepared:
+            dish_id = sorted(prepared)[0]  # phần đã nấu sẵn vẫn bán được dù hết nguyên liệu
+        if dish_id is None:
+            if not dishes:
+                if self.fallback_dish and not self.fallback_used and self.fallback_dish in self.menu:
+                    dish_id = self.fallback_dish
+                    self.fallback_used = True
+                else:
+                    if not self.no_dish_reported:
+                        events.append(("no_dish", {}))
+                        self.no_dish_reported = True
+                    return
+            else:
+                dish_id = self.rng.get("customer_dish").choice(dishes)
+        order_id = pending["id"]
+        prepared_dish = prepared.get(dish_id)
+        if prepared_dish is not None:
+            prepared_dish["order_id"] = order_id
+            reserved = [] if self._item_mode else {}
+        elif self._item_mode:
+            reserved = self._pick_freshest(self.menu[dish_id].get("recipe", {}), exclude=self._held_ids())
+            if reserved is None:  # phòng hộ: `dishes` đã lọc theo kho khả dụng
+                events.append(("no_dish", {}))
+                return
+        else:
+            reserved = dict(self.menu[dish_id]["recipe"])
+        guest = None
+        if self.vision:
+            guest = next((item for item in self.vision["guests"]
+                          if item["from_day"] <= self.day_number and item["id"] not in self.guests_seen
+                          and item["dish"] == dish_id), None)
+        patience_s = ctype["patience_s"] if ctype else self.t["patience_s"]
+        patience = round((patience_s + self.table_patience_bonus.get(table_id, 0)) * TICK)
+        if guest:
+            patience += round(guest["patience_bonus_s"] * TICK)
+            self.guests_seen.add(guest["id"])
+        customer = {
+            "id": order_id, "table_id": table_id, "dish_id": dish_id, "order_tick": self.phase_tick,
+            "state": "waiting", "order_status": "assigned" if prepared_dish is not None else "reserved",
+            "patience_ticks_left": patience, "eat_ticks_left": 0, "reserved": reserved,
+            "base_price": None, "tip": None,
+            "customer_type": ctype["id"] if ctype else None,
+            **({"guest_id": guest["id"], "guest_name": guest["name"], "guest_sprite": guest["sprite"]}
+               if guest else {}),
+        }
+        if self.vision:
+            customer["patience_max_ticks"] = patience
+        self.customers.append(customer)
+        events.append(("customer_arrived", {"order_id": order_id, "table_id": table_id, "dish_id": dish_id,
+                                            "customer_type": customer["customer_type"]}))
+
+    def _seat_commitment_v3(self, pending, table_id, events):
+        """Khách hẹn vào bàn (US5.4): món cố định, GIỮ NGUYÊN LIỆU TRƯỚC, kiên nhẫn `commitment_patience_s`.
+
+        Không đủ nguyên liệu để giữ chỗ -> đơn trượt ngay (`commitment_missed`, lý do `no_ingredients`).
+        """
+        commit = pending["commitment"]
+        dish_id = commit["dish"]
+        recipe = self.menu[dish_id].get("recipe", {})
+        if self._item_mode:
+            reserved = self._pick_freshest(recipe, exclude=self._held_ids())
+        else:
+            avail = self._available()
+            reserved = dict(recipe) if all(avail.get(k, 0) >= n for k, n in recipe.items()) else None
+        if reserved is None:
+            events.extend(self._miss_commitment(commit, "no_ingredients"))
+            return
+        patience = round(self.commitments_cfg["commitment_patience_s"] * TICK)
+        customer = {
+            "id": pending["id"], "table_id": table_id, "dish_id": dish_id, "order_tick": self.phase_tick,
+            "state": "waiting", "order_status": "reserved",
+            "patience_ticks_left": patience, "eat_ticks_left": 0, "reserved": reserved,
+            "base_price": None, "tip": None,
+            "customer_type": pending.get("customer_type"),
+            "commitment_id": commit["id"], "commitment_arrival": pending["arrival"],
+        }
+        if self.vision:
+            customer["patience_max_ticks"] = patience
+        self.customers.append(customer)
+        events.append(("customer_arrived", {"order_id": customer["id"], "table_id": table_id,
+                                            "dish_id": dish_id,
+                                            "customer_type": customer["customer_type"],
+                                            "commitment_id": commit["id"]}))
+
+    def _seat_from_queue(self, events):
+        """Bàn vừa trống: khách chờ LÂU NHẤT vào trước (FIFO). Khách chờ không mất kiên nhẫn (plan 5.1)."""
+        if not self.queue:
+            return
+        for table_id in self._free_tables():
+            if not self.queue:
+                break
+            pending = self.queue.pop(0)
+            if pending.get("commitment_id"):
+                self._seat_commitment_v3(pending, table_id, events)
+            else:
+                self._seat_customer_v3(pending, table_id, events)
+
+    def _spawn_commitments(self, events):
+        """Khách hẹn đến đúng slot (US5.4); không còn bàn thì xếp hàng (không bị cap hàng chờ)."""
+        for item in list(self.commitment_spawns):
+            if item["arrival"] > self.phase_tick:
+                continue
+            self.commitment_spawns.remove(item)
+            commit = item["commitment"]
+            if commit.get("status") != "accepted":
+                continue
+            pending = {"id": self.ids.new("C"), "arrived_tick": item["arrival"],
+                       "customer_type": self.commitment_type["id"] if self.commitment_type else None,
+                       "commitment_id": commit["id"], "commitment": commit, "arrival": item["arrival"]}
+            free = self._free_tables()
+            if free:
+                self._seat_commitment_v3(pending, free[0], events)
+            else:
+                self.queue.append(pending)
+
+    def _close_queue(self, events):
+        """Hết ca: khách còn xếp hàng rời quán (không trừ uy tín); đơn hẹn chưa tới bàn -> trượt."""
+        for pending in list(self.queue):
+            self.queue.remove(pending)
+            commit = (self._commitment_by_id(pending["commitment_id"])
+                      if pending.get("commitment_id") else None)
+            if commit is not None and commit.get("status") == "accepted":
+                events.extend(self._miss_commitment(commit, "closing"))
+            self._drop_customer(pending, events, "closing")
+
+    def _close_commitment_spawns(self, events):
+        """Hết ca mà khách hẹn chưa tới slot: đơn trượt (không để sổ đơn treo `accepted`)."""
+        for item in list(self.commitment_spawns):
+            self.commitment_spawns.remove(item)
+            commit = item["commitment"]
+            if commit.get("status") == "accepted":
+                events.extend(self._miss_commitment(commit, "closing"))
+
+    def release_commitment(self, commit_id) -> list:
+        """Nhả đơn (US5.7): khách hẹn rời quán, nguyên liệu về kho chung, `commitment_broken`.
+
+        Sổ cọc–phạt theo §Đường ghi tiền/US2.4: `money −= penalty`, giữ cọc (cọc đã nhận lúc accept);
+        `money`/`earned` cùng trừ để `money ≤ earned` và điểm cuối kỳ đúng. Chỉ nhả khi ca đang chạy.
+        """
+        commit = self._commitment_by_id(commit_id)
+        cfg = self.commitments_cfg
+        if commit is None or cfg is None or commit.get("status") != "accepted":
+            raise BadInput(f"đơn {commit_id} không nhả được (trạng thái "
+                           f"{commit.get('status') if commit else 'không có'})")
+        if self.done or self.time_left_ticks <= 0:
+            raise BadInput("ca đã đóng, không nhả đơn được")
+        out = []
+        for customer in [c for c in self.customers if c.get("commitment_id") == commit_id]:
+            self.customers.remove(customer)
+            self._release_dishes(customer["id"])
+            out.append(("customer_left", {"order_id": customer["id"], "table_id": customer["table_id"],
+                                          "reason": "released", "reputation": self.reputation}))
+        for pending in [p for p in self.queue if p.get("commitment_id") == commit_id]:
+            self.queue.remove(pending)
+            out.append(("customer_left", {"order_id": pending["id"], "table_id": None,
+                                          "reason": "released", "reputation": self.reputation}))
+        for item in [s for s in self.commitment_spawns if s["commitment"] is commit]:
+            self.commitment_spawns.remove(item)
+        commit["status"] = "broken"
+        amount = commit["penalty"]
+        self.money -= amount
+        self.earned -= amount
+        self.shift_earned -= amount
+        self.reputation = self._clamp_reputation(self.reputation + cfg["break_reputation_delta"])
+        out.append(("commitment_broken", {"id": commit_id, "penalty": amount,
+                                          "reputation": self.reputation}))
+        return out
 
     # Vòng tick chọn bếp/bàn và đơn hợp lệ trước khi gọi các hàm này.
     # Mỗi thao tác trả (tên sự kiện, dữ liệu) hoặc None nếu không thực hiện được.
@@ -236,6 +588,10 @@ class QuanSim:
             used_ids = {item["id"] for item in items}
             self.stock[:] = [item for item in self.stock if item["id"] not in used_ids]
             dish["base_price"] = base_price
+            if self.ruleset_version == VERSION_V3:
+                # US5.9: trung bình ĐƠN VỊ NGUYÊN `u` của nguyên liệu đã dùng (không float), lưu vào
+                # món để lúc giao kiểm `fresh_min` (tier 3) và nhân hệ số `quality_tiers` vào giá.
+                dish["fresh_avg_u"] = sum(self._units[item["id"]] for item in items) // len(items)
             event_items = {"items": [dict(item) for item in items]}
         else:
             if any(self.stock.get(kind, 0) < quantity for kind, quantity in ingredients.items()):
@@ -431,8 +787,14 @@ class QuanSim:
             event = self._interact()
             if event:
                 events.append(event)
+            if self._extra:  # v3: sự kiện phụ của giao đơn hẹn (sau `served`)
+                events.extend(self._extra)
+                self._extra = []
         self._pay_customers(events)
         self._customers_leave(events)  # (e) patience / closing, theo id_key(table_id)
+        if self.ruleset_version == VERSION_V3:
+            self._seat_from_queue(events)    # (e2) bàn vừa trống -> khách chờ lâu nhất vào trước
+            self._spawn_commitments(events)  # (f2) khách hẹn từ đơn đã nhận, đến theo slot
         self._spawn_customer(events)   # (f) còn giờ: khách thường theo lịch
         if self.time_left_ticks <= 0:
             self.done = True
@@ -518,16 +880,26 @@ class QuanSim:
                 continue
             event = self.serve_dish(target, customer)
             if event:
+                if customer.get("commitment_id"):
+                    # Khách hẹn: thanh toán theo hợp đồng NGAY khi giao (không đi qua chu trình `paid`).
+                    self._extra.extend(self._settle_commitment(customer, event[1]))
+                    return event
+                ctype = self._ctype_of(customer)  # US5.1: per-type thắng `tuning.quan`
                 price = event[1]["base_price"]
-                threshold = self.t["patience_s"] * TICK * self.t["tip_min_patience_ratio"]
-                tip = math.floor(price * self.t["tip_rate"]) if customer["patience_ticks_left"] >= threshold else 0
+                if self.ruleset_version == VERSION_V3:
+                    price = self._quality_price(price, event[1].get("fresh_avg_u"))
+                patience_s = ctype["patience_s"] if ctype else self.t["patience_s"]
+                tip_rate = ctype["tip_rate"] if ctype else self.t["tip_rate"]
+                eat_s = ctype["eat_s"] if ctype else self.t["eat_s"]
+                threshold = patience_s * TICK * self.t["tip_min_patience_ratio"]
+                tip = math.floor(price * tip_rate) if customer["patience_ticks_left"] >= threshold else 0
                 if self.vision:
                     if self.ready_age(event[1]) > self.vision["quality"]["warm_ticks"]:
                         tip = math.floor(tip * self.vision["quality"]["cold_tip_ratio"])
                     if event[1].get("flipped"):
                         tip += self.vision["fire"]["bonus"]
                 customer.update(state="eating", order_status="served", base_price=price, tip=tip,
-                                eat_ticks_left=round(self.t["eat_s"] * TICK))
+                                eat_ticks_left=round(eat_s * TICK))
             return event
         return None
 
@@ -691,21 +1063,36 @@ class QuanSim:
             self._release_dishes(c["id"])
             if c.get("special_order"):
                 self.special_order["status"] = "missed"
-            if penalty:
+            if c.get("commitment_id"):
+                events.extend(self._miss_commitment(self._commitment_by_id(c["commitment_id"]),
+                                                    reason))  # US5.6
+            elif penalty:
+                # Khách hẹn đã có `miss_reputation_delta` riêng — không trừ thêm `left_reputation_delta`
+                # (tránh phạt hai lần cho cùng một lần bỏ đi).
                 self.reputation = max(self.t["reputation_min"],
                                       min(self.t["reputation_max"],
                                           self.reputation + self.t["left_reputation_delta"]))
             events.append(("customer_left", {"order_id": c["id"], "table_id": c["table_id"],
                                              "reason": reason, "reputation": self.reputation}))
+        if self.time_left_ticks <= 0:
+            self._close_queue(events)            # v3: khách còn xếp hàng rời quán
+            self._close_commitment_spawns(events)  # v3: đơn hẹn chưa tới slot -> trượt
 
     def _spawn_customer(self, events):
-        """Khách mới theo lịch: bàn trống có id nhỏ nhất, chọn đều một món đủ nguyên liệu."""
+        """Khách mới theo lịch: bàn trống có id nhỏ nhất, chọn đều một món đủ nguyên liệu.
+
+        v3 (bước 5, US5.3): kiểu khách chọn qua luồng mới `customer_type`; hết bàn trống thì khách vào
+        HÀNG CHỜ thay vì bị bỏ (`quan.py` cũ `return` ở đây), nên cầu mới thật sự lớn hơn công suất.
+        """
         if self.time_left_ticks <= 0 or not self.random_customers:
             return
         first = self.t["first_customer_tick"]
         interval = int(round(self.t["customer_interval_s"] * TICK))
         due = self.phase_tick == first or (self.phase_tick > first and (self.phase_tick - first) % interval == 0)
         if not due:
+            return
+        if self.ruleset_version == VERSION_V3:
+            self._spawn_customer_v3(events)
             return
         occupied = {c["table_id"] for c in self.customers}
         free = sorted((tb["id"] for tb in self.tables
