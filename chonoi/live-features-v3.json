@@ -1,0 +1,81 @@
+{
+  "ruleset_version": "cho-noi-v3",
+  "vision": {
+    "menu_slots": 3,
+    "fish": {
+      "kind": "ca_loc", "notice_radius": 4, "warning_ticks": 40,
+      "dash_ticks": 48, "rest_ticks": 150, "calm_speed": 0.55, "dash_speed": 4.2
+    },
+    "regions": [
+      {"id": "shore", "name": "Bụi súng ven bến", "x": 15, "depth": 7, "color": "#50796a"},
+      {"id": "reed", "name": "Lạch lau", "x": 47, "depth": 16, "color": "#416d64"},
+      {"id": "deep", "name": "Gốc cây chìm", "x": 78, "depth": 24, "color": "#335462"}
+    ],
+    "upgrades": {
+      "basket": [{"level": 1, "price": 120, "hold_capacity": 16, "desc": "Giỏ 16 ô từ ngày sau"}],
+      "cooler": [{"level": 1, "price": 160, "desc": "Giữ lạnh 4 nguyên liệu, hao tươi giảm một nửa"}],
+      "stove": [{"level": 1, "price": 180, "desc": "Bếp B1 nấu nhanh hơn 20% từ ngày sau"}]
+    },
+    "cooler": {"slots": 4, "decay_ratio": 0.5},
+    "stove": {"id": "B1", "time_ratio": 0.8},
+    "fire": {"dish": "ca_loc_nuong_trui", "fraction": 0.5, "window_ticks": 120, "bonus": 6},
+    "quality": {"warm_ticks": 720, "cold_tip_ratio": 0.5},
+    "guests": [
+      {"id": "bay", "name": "Chú Bảy", "sprite": "guest_man", "dish": "ca_loc_nuong_trui", "from_day": 2, "patience_bonus_s": 10},
+      {"id": "sau", "name": "Dì Sáu", "sprite": "guest_woman", "dish": "goi_bong_sung", "from_day": 3, "patience_bonus_s": 15}
+    ],
+    "dialogue": "vision-story.json"
+  },
+  "fish_per_catch": 1,
+  "counter": {"pos": [4, 5], "radius": 1.25, "slots": 2},
+  "seat_upgrade": {"table_id": "T1", "patience_bonus_s": 10},
+  "practice_stock": {"ca_loc": 2, "bong_sung": 4, "bong_dien_dien": 2},
+  "commitments": {
+    "max_commitments": 2, "board_size": 3,
+    "max_by_day": {"1": 1, "2": 2, "3": 2, "4": 2, "5": 2},
+    "deposit_ratio": 0.3, "penalty_ratio": 1.0,
+    "commitment_patience_s": 45, "late_ratio": 0.7, "window_ticks": 1200,
+    "miss_reputation_delta": -0.5, "break_reputation_delta": -0.75,
+    "stale_reputation_delta": -0.25, "stale_penalty_ratio": 0.5,
+    "board_shrink_on_miss": 1,
+    "slots": {"early": [600, 1500], "mid": [2400, 3900], "late": [5400, 7200]},
+    "tiers": [
+      {"min_reputation": 0.0, "payout_mult": 1.15, "fresh_min": 0},
+      {"min_reputation": 3.5, "payout_mult": 1.35, "fresh_min": 0},
+      {"min_reputation": 4.2, "payout_mult": 1.60, "fresh_min": 65}
+    ],
+    "catalog": [
+      {"id": "O1", "from_day": 1, "tier": 1, "dish": "goi_bong_sung", "portions": 3, "buyer": "Chú Bảy", "hint": "bụi súng ven bờ"},
+      {"id": "O2", "from_day": 1, "tier": 1, "dish": "ca_keo_nuong", "portions": 2, "buyer": "Dì Sáu", "hint": "đáy bùn 22-28"},
+      {"id": "O3", "from_day": 1, "tier": 1, "dish": "ca_loc_nuong_trui", "portions": 2, "buyer": "Chú Tư", "hint": "gốc cây chìm 8-20"},
+      {"id": "O4", "from_day": 2, "tier": 1, "dish": "ca_keo_nuong", "portions": 3, "buyer": "Dì Sáu", "hint": "thủy triều"},
+      {"id": "O5", "from_day": 2, "tier": 2, "dish": "canh_chua_ca_loc", "portions": 2, "buyer": "Chú Bảy", "hint": "cá lóc + bông điên điển"},
+      {"id": "O6", "from_day": 3, "tier": 2, "dish": "lau_ca_linh_dien_dien", "portions": 1, "buyer": "Bà Tư", "hint": "cá linh 3-12"},
+      {"id": "O7", "from_day": 3, "tier": 2, "dish": "ca_loc_nuong_trui", "portions": 3, "buyer": "Chú Tư", "hint": "gốc cây chìm"},
+      {"id": "O8", "from_day": 4, "tier": 3, "dish": "lau_mam", "portions": 1, "buyer": "Chú Bảy", "hint": "cần 4 loại nguyên liệu"},
+      {"id": "O9", "from_day": 5, "tier": 3, "dish": "lau_mam", "portions": 2, "buyer": "Dì Sáu", "hint": "cần 4 loại nguyên liệu"}
+    ]
+  },
+  "fish_behavior": {
+    "ca_linh": {"notice_radius": 3.0, "warning_ticks": 30, "calm_ticks": 45, "flee_ticks": 90, "flee_speed_mult": 1.6},
+    "ca_loc":  {"notice_radius": 4.0, "warning_ticks": 40, "calm_ticks": 45, "flee_ticks": 90, "flee_speed_mult": 1.6},
+    "ca_keo":  {"notice_radius": 2.5, "warning_ticks": 45, "calm_ticks": 45, "flee_ticks": 75, "flee_speed_mult": 1.5}
+  },
+  "strike": {"noise_radius": 3.0, "noise_flee_ticks": 45, "day1_patience_mult": 1.5,
+             "fresh_calm": 100},
+  "market": {"arrival_ticks": 3600, "departure_ticks": 9000,
+             "price": {"ca_loc": 30, "ca_keo": 25, "ca_linh": 15, "bong_sung": 10, "bong_dien_dien": 12, "keo_neo": 10}},
+  "customer_types": [
+    {"id": "di_cho", "patience_s": 35, "eat_s": 4,  "tip_rate": 0.10, "rep_on_served": 0.1, "dish_pool": "fast"},
+    {"id": "quen",   "patience_s": 70, "eat_s": 12, "tip_rate": 0.25, "rep_on_served": 0.3, "dish_pool": "favourite"},
+    {"id": "hen",    "patience_s": 50, "eat_s": 8,  "tip_rate": 0.0,  "rep_on_served": 0.2, "dish_pool": "order"}
+  ],
+  "customer_queue": {"max_waiting": 6},
+  "quality_tiers": [[90, 1.0], [70, 0.85], [50, 0.7], [0, 0.5]],
+  "rep_rules": {"traffic_gain_s": 1.5, "price_gain": 0.05, "interval_floor_s": 4},
+  "tuning_overrides": {
+    "gather": {"oxygen_refill_per_tick": 3},
+    "quan": {"customer_interval_s": 8, "left_reputation_delta": -0.1}
+  },
+  "shop_extra": {"contract_book": [{"level": 1, "price": 220, "max_commitments": 3}]}
+}

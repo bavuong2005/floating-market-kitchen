@@ -51,7 +51,7 @@ def swim(fish, g, streams):
     for f in sort_by_id(fish):
         step_speed = float(f.get("vision_speed", g["fish_speed"])) / 60.0
         age = int(f.get("age_ticks", 0))
-        if age > 0 and age % turn == 0 and f.get("behavior") != "dash":
+        if age > 0 and age % turn == 0 and f.get("behavior") not in ("dash", "flee"):
             f["heading_deg"] = streams.get(f"fish_turn:{f['id']}").random() * 360.0
         rad = math.radians(f["heading_deg"])
         dx = step_speed * math.cos(rad)
@@ -143,3 +143,60 @@ def alert_fish(fish, player, config):
             state, remaining = "calm", config["rest_ticks"]
         item["behavior"], item["behavior_ticks"] = state, remaining
         item["vision_speed"] = config["dash_speed"] if state == "dash" else config["calm_speed"]
+
+
+def day1_behaviors(behaviors, mult):
+    """Bộ tham số hành vi cho Ngày 1 (spec 005, US3.8): `warning_ticks`/`calm_ticks` nhân `mult`.
+
+    Ngày 1 dạy vòng lặp nên cá kiên nhẫn hơn. Trả dict MỚI — dữ liệu gốc trong `tuning` không đổi.
+    Tick là số nguyên nên cắt phần thập phân: `ca_loc.calm_ticks` 45 × 1.5 = 67.5 → 67.
+    """
+    m = float(mult)
+    out = {}
+    for kind, cfg in behaviors.items():
+        scaled = dict(cfg)
+        for key in ("warning_ticks", "calm_ticks"):
+            scaled[key] = int(cfg[key] * m)
+        out[kind] = scaled
+    return out
+
+
+def alert_fish_v3(fish, player, moving, behaviors, fish_speed):
+    """Chuỗi `calm → warning → flee → calm` của cho-noi-v3 (spec 005, US3.1–US3.4, US3.9).
+
+    Chỉ v3 gọi hàm này; `alert_fish` (nhánh `dash` của v2) giữ nguyên từng dòng. Tham số mỗi loài đọc
+    từ `fish_behavior[kind]`, loài không khai thì bỏ qua (giữ `calm`). `moving` lấy từ `inp.move`
+    (KHÔNG dùng `self.vel`: `ramp_velocity` còn dư vận tốc khi nhả phím). Đứng yên trong `warning`
+    làm đồng hồ `warning_ticks` ĐỨNG LẠI và cộng `still_ticks`; đủ `calm_ticks` thì cá nguôi. `flee`
+    KHÔNG nguôi dù đứng yên, hết `flee_ticks` mới về `calm`, và bơi nhanh `flee_speed_mult` lần.
+    """
+    for item in sort_by_id(fish):
+        cfg = behaviors.get(item["kind"])
+        if cfg is None:
+            continue
+        state = item.setdefault("behavior", "calm")
+        remaining = max(0, int(item.get("behavior_ticks", 0)) - 1)
+        still = int(item.get("still_ticks", 0))
+        distance = math.dist(item["pos"], player)
+        if state == "calm":
+            if moving and distance < cfg["notice_radius"]:
+                state, remaining, still = "warning", int(cfg["warning_ticks"]), 0
+        elif state == "warning":
+            if moving:
+                still = 0
+                if remaining == 0:
+                    state, remaining = "flee", int(cfg["flee_ticks"])
+                    item["heading_deg"] = math.degrees(math.atan2(
+                        item["pos"][1] - player[1], item["pos"][0] - player[0]))
+            else:
+                remaining = int(item.get("behavior_ticks", 0))  # đồng hồ warning đứng lại
+                still += 1
+                if still >= int(cfg["calm_ticks"]):
+                    state, remaining, still = "calm", 0, 0
+        elif state == "flee":
+            still = 0
+            if remaining == 0:
+                state, remaining = "calm", 0
+        item["behavior"], item["behavior_ticks"], item["still_ticks"] = state, remaining, still
+        base = float(item.get("fish_speed", 0)) or float(fish_speed)
+        item["vision_speed"] = base * float(cfg["flee_speed_mult"]) if state == "flee" else base

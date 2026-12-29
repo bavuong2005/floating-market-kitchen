@@ -1,0 +1,3 @@
+# Fixture golden so sánh theo BYTE (tests/test_golden_baseline.py): buộc LF khi commit/checkout
+# để máy Windows có core.autocrlf=true không đổi newline làm test đỏ sau khi clone.
+tests/fixtures/golden/** text eol=lf
