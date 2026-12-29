@@ -11,6 +11,7 @@ Lưu ý về input: `load_frames` KẾ THỪA trường vắng, nên mỗi lần
 
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _headless(*args):
-    env = {"PATH": __import__("os").environ.get("PATH", ""), "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", "")}
+    # Kế thừa TOÀN BỘ môi trường rồi chỉ bỏ `CHONOI_CONTRACT`: cắt còn PATH+SYSTEMROOT làm
+    # Windows tạo thư mục rác tên literal `%SystemDrive%` (API cache không expand được biến).
+    env = dict(os.environ)
     env.pop("CHONOI_CONTRACT", None)
     return subprocess.run([sys.executable, "-m", "chonoi.headless", *args],
                           cwd=ROOT, capture_output=True, text=True, env=env)
