@@ -1,0 +1,59 @@
+{
+  "gather": {
+    "hold": [
+      "bong_sung",
+      "bong_sung",
+      "bong_sung"
+    ],
+    "fish": [
+      {
+        "id": "F1",
+        "kind": "ca_loc",
+        "pos": [
+          2,
+          2.5
+        ]
+      }
+    ],
+    "random_fish": false,
+    "player": {
+      "pos": [
+        2,
+        2.5
+      ]
+    }
+  },
+  "quan": {
+    "time_left_ticks": 10800,
+    "random_customers": false,
+    "customers": [
+      {
+        "id": "C9",
+        "table_id": "T2",
+        "dish_id": "chao_trang",
+        "order_status": "assigned",
+        "order_tick": 0
+      }
+    ],
+    "stoves": [
+      {
+        "id": "B1",
+        "state": "ready",
+        "dish": {
+          "order_id": "C9",
+          "dish_id": "chao_trang",
+          "base_price": 10
+        }
+      }
+    ]
+  },
+  "day": {
+    "commitments": {
+      "accept": {
+        "1": [
+          "O1"
+        ]
+      }
+    }
+  }
+}

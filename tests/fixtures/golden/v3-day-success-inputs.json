@@ -1,0 +1,69 @@
+{
+  "frames": [
+    {
+      "tick": 0,
+      "catch": true
+    },
+    {
+      "tick": 1,
+      "catch": false,
+      "move": [
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "tick": 36,
+      "move": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "tick": 3630,
+      "interact": true
+    },
+    {
+      "tick": 3631,
+      "interact": false,
+      "move": [
+        -0.894,
+        0.447
+      ]
+    },
+    {
+      "tick": 3732,
+      "move": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "tick": 3733,
+      "interact": true
+    },
+    {
+      "tick": 3734,
+      "interact": false,
+      "move": [
+        0.878,
+        -0.479
+      ]
+    },
+    {
+      "tick": 3923,
+      "move": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "tick": 3924,
+      "interact": true
+    },
+    {
+      "tick": 3925,
+      "interact": false
+    }
+  ]
+}

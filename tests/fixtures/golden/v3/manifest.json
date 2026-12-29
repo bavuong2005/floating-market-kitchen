@@ -1,6 +1,6 @@
 {
-  "commit": "53aaf6147d5f36b0efd17f6e2831874867e7e2ce",
-  "generated_at": "2026-12-29T03:55:08+00:00",
+  "commit": "f1338394e2ab169a1aaf876099ae0dc8dd0b8a08",
+  "generated_at": "2026-12-29T08:25:34+00:00",
   "cases": [
     {
       "file": "v3/day.jsonl",
@@ -24,6 +24,31 @@
       ],
       "sha256": "dcb02cc498bcce3a2a5fce0ef29ab41dd94166de05e445274375f10c539abec5",
       "bytes": 4921060
+    },
+    {
+      "file": "v3/day-success.jsonl",
+      "mode": "day",
+      "ruleset": "v3",
+      "args": [
+        "--mode",
+        "day",
+        "--seed",
+        "1",
+        "--days",
+        "1",
+        "--ticks",
+        "30000",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v3",
+        "--scenario",
+        "v3-day-success-scenario.json",
+        "--inputs",
+        "v3-day-success-inputs.json"
+      ],
+      "sha256": "cd9836f6426068de52ab9223e8848e7029adfc397ce055c694a9bc4ccc12cb59",
+      "bytes": 2877062
     },
     {
       "file": "v3/gather.jsonl",
