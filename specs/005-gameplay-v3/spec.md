@@ -37,8 +37,8 @@ Trước khi xuống sông, người chơi nhận tối đa 2 đơn trong 3 th�
 **Independent Test**: live `python3 -m chonoi.live --mode day` dừng ở `waiting_for_start` pha `gather`; gửi lệnh nhận đơn; đọc `commitment_offered` / `commitment_accepted`. Headless: xem US2.7.
 **Acceptance**:
 1. Bảng đơn **thuần hàm theo `(ngày, uy tín)`**: `board = [thẻ hợp lệ sắp theo (-tier, id)][: board_size − board_shrink]`, trong đó "hợp lệ" = `from_day ≤ ngày` và `tiers[thẻ.tier].min_reputation ≤ uy tín`. **Sắp hạng cao trước** để uy tín cao thật sự mở đơn tốt hơn (US6.1). Cùng ngày + cùng uy tín → cùng bảng, **bất kể seed**.
-2. Nhận tối đa `max_commitments` (mặc định 2; 3 nếu mua `contract_book`). Nhận quá số → lỗi, không đổi trạng thái.
-3. Đơn đã nhận **nở thành `portions` khách hẹn** ở ca tối. Mỗi đơn gán **một slot riêng** theo thứ tự nhận: đơn 1 = `early`, đơn 2 = `mid`, đơn 3 = `late` (không dùng `first_tick`/`gap_ticks` dùng chung).
+2. Nhận tối đa `max_by_day[Ngày]` đơn (Ngày 1 = 1 để dạy vòng lặp; các Ngày khác = `max_commitments` = 2, hoặc 3 nếu mua `contract_book`). Nhận quá số → lỗi, không đổi trạng thái.
+3. Đơn đã nhận sinh **một khách hẹn đại diện cho cả đơn** ở ca tối (không nở thành `portions` khách riêng — ca tối chỉ tiêu một công thức cho mỗi đơn, nên `portions` chỉ là số suất ghi trên thẻ/HUD). Mỗi đơn gán **một slot riêng** theo thứ tự nhận: đơn 1 = `early`, đơn 2 = `mid`, đơn 3 = `late` (không dùng `first_tick`/`gap_ticks` dùng chung).
 4. Nhận đơn: `money += deposit` ngay. Giao đúng: `money += payout − deposit` (cọc đã trừ sẵn, không cộng hai lần). Trượt/nhả: `money −= penalty`, giữ cọc.
 5. Đơn không nhận biến mất khi bắt đầu xuống sông (`declined`), không phạt.
 6. Nếu bảng có ít thẻ hợp lệ hơn `board_size`: hiện ít hơn, không lỗi.
@@ -64,7 +64,7 @@ Thuyền chợ ghé bến trong cửa sổ; cập bến kịp thì bán được
 **Acceptance**:
 1. Thuyền chợ xuất hiện ở `arrival_ticks` (mặc định 3600 = 60 s), rời ở `departure_ticks` (mặc định 9000 = 150 s).
 2. Thuyền nằm **trong `dock_radius`** quanh `dock_pos` (không đặt vị trí riêng lệch bến). Bán thặng dư **tự động trong `_finish('docked')`** nếu `arrival_ticks ≤ phase_tick < departure_ticks` — không thêm nút, tránh xung đột với `interact` dùng để cập bến.
-3. Bán **phần không bị đơn giữ chỗ**: `giữ chỗ[kind] = Σ_{đơn đã nhận} recipe[dish][kind] × portions`; chỉ bán `hold[kind] − giữ chỗ[kind]`. Bán theo **loại**, thứ tự tất định theo `id_key`.
+3. Bán **phần không bị đơn giữ chỗ**: `giữ chỗ[kind] = Σ_{đơn đã nhận} recipe[dish][kind]` (**một công thức mỗi đơn**, không nhân `portions` — ca tối chỉ tiêu một công thức nên nhân lên sẽ treo hàng); chỉ bán `hold[kind] − giữ chỗ[kind]`. Bán theo **loại**, thứ tự tất định theo `id_key`.
 4. Cập bến sau `departure_ticks` → không bán được; buổi vẫn kết thúc bình thường, hàng vẫn sang ca tối.
 5. Tiền bán cộng **cả `money` và `earned`** qua đường bàn giao gather→quan (xem §Đường ghi tiền).
 
@@ -95,7 +95,7 @@ Uy tín mở đơn tốt hơn và tăng lượng khách; hai lưỡi.
 ### US7 — Tiến trình 5 ngày (P2)
 Ngày 1 dạy vòng lặp; ngày sau khó dần; kết thúc theo uy tín.
 **Acceptance**:
-1. Ngày 1: 1 đơn, tier 1; cá sấu **M1** tuần tra [60,24]↔[64,24] (`from_day: 1`). Ngày 2+: 2 đơn, có thủy triều/khách quen. Ngày 3+: tier 2, thêm cá sấu **M2** [85,18]↔[89,18] (`from_day: 3`). Ngày 4–5: tier 3, đơn 2 món.
+1. **Hạng đơn do uy tín quyết định, không theo Ngày** (`tiers[].min_reputation` 0 / 3.5 / 4.2). Ngày 1 mở 2 đơn như mọi Ngày; `max_by_day` (Ngày 1 = 1 đơn) là bài dạy cho người mới. Cá sấu **M1** tuần tra [60,24]↔[64,24] (`from_day: 1`), **M2** [85,18]↔[89,18] (`from_day: 3`). Mỗi thẻ đơn có **một** món (không có đơn 2 món).
 2. Nâng cấp mới `contract_book` mở đơn thứ 3; các nâng cấp cũ giữ nguyên.
 3. Kết thúc chiến dịch dùng `ending` trong `chonoi/vision-story.json`, chọn theo uy tín cuối.
 
