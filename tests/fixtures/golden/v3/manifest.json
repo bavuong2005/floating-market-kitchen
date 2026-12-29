@@ -1,6 +1,6 @@
 {
-  "commit": "b8bab331041212deedc204389ae9d49328adc9b1",
-  "generated_at": "2026-12-28T23:20:21+00:00",
+  "commit": "d56caefd982b3bd8d94b02dbc486bef57dd34585",
+  "generated_at": "2026-12-29T01:41:04+00:00",
   "cases": [
     {
       "file": "v3/day.jsonl",
@@ -22,8 +22,8 @@
         "--scenario",
         "day-stock.json"
       ],
-      "sha256": "5aa3b4293dfea07067a8801d2d39550c0220606e4c983c9ac101a6935a07b261",
-      "bytes": 4895569
+      "sha256": "1232f234a42e8cda8e2cdc8fd648c648c225b916f9cb7a3081b41af159d94433",
+      "bytes": 4924282
     },
     {
       "file": "v3/gather.jsonl",
@@ -62,8 +62,8 @@
         "--inventory",
         "quan-stock.json"
       ],
-      "sha256": "05911852395ed7e3e90c8dfe8b21e1ef32564fd042f8ad55806ad44846caf987",
-      "bytes": 71847
+      "sha256": "20d203c344c647e3924fd535a72406d7106bb782acc9d7b375da210985c1f4fd",
+      "bytes": 73718
     }
   ]
 }
