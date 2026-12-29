@@ -42,8 +42,8 @@ CASES = [
 ]
 
 # Ca `day-success` (review toàn nhánh, MAJOR-4): lưới phủ ĐƯỜNG THÀNH CÔNG (`fish_caught`,
-# `market_sold`, `paid`/`served`) mà ba ca cũ chỉ phủ đường thất bại. `commitment_served` chưa phủ
-# được qua CLI (auto-cook ở bếp trả None trong kho cá thể v3) — xem `tools/gen_golden.py`.
+# `market_sold`, `paid`/`served`, `commitment_served`) mà ba ca cũ chỉ phủ đường thất bại.
+# Sinh lại bằng `tools/gen_golden.py --v3 --commit <hash>`.
 V3_CASES = [
     ("v3", "gather", "gather", ["--mode", "gather", "--seed", "1", "--ticks", "600", "--snapshot-every", "10",
                                 "--ruleset", V3]),

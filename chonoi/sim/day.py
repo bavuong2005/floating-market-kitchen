@@ -161,12 +161,15 @@ class DaySim:
 
     # --- sổ đơn (v3, US2) ------------------------------------------------------
     def _max_commitments(self) -> int:
-        """US7.2: mua `contract_book` mở thêm một đơn (3 thay vì `commitments.max_commitments`).
+        """US7.1/US7.2: số đơn tối đa theo NGÀY (`commitments.max_by_day`), `contract_book` mở thêm.
 
-        Đọc `state.upgrades` (cấp đã mua, giữ xuyên Ngày) nên có hiệu lực từ Ngày SAU khi mua, như các
-        nâng cấp khác. v2/contract không có id này trong `tuning.shop.upgrades` -> giữ nguyên số cũ.
+        US7.1 (review toàn nhánh, MAJOR-5): Ngày 1 mở ÍT đơn hơn (bài dạy) rồi tăng dần; `max_by_day`
+        giữ mức từng Ngày, thiếu khóa thì rơi xuống `commitments.max_commitments` (v2/contract không có
+        khối này -> giữ nguyên số cũ). Mua `contract_book` vẫn NÂNG THÊM: đọc `state.upgrades` (cấp đã
+        mua, giữ xuyên Ngày) nên có hiệu lực từ Ngày SAU khi mua, như các nâng cấp khác.
         """
-        limit = self.commitments_cfg["max_commitments"]
+        cfg = self.commitments_cfg
+        limit = cfg.get("max_by_day", {}).get(str(self.day), cfg["max_commitments"])
         level = self.state.upgrades.get("contract_book", 0)
         entry = upgrade_entry(self.tuning["shop"], "contract_book", level) if level else None
         if entry and isinstance(entry.get("max_commitments"), int):

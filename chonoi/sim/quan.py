@@ -1036,7 +1036,11 @@ class QuanSim:
             customer = min(orders, key=lambda c: (c["order_tick"], id_key(c["table_id"])), default=None)
             if customer is None:
                 return None
-            event = self.start_cooking(target, customer)
+            # `base_price` BẮT BUỘC khi kho cá thể (v3 có `vision`): thiếu nó `start_cooking` trả None
+            # và bấm E ở bếp không nấu được — ca tối v3 mất hẳn đường chơi tay. Truyền giá menu như
+            # đường `cook_choice` để v2/contract (kho đếm) cũng nhận cùng một giá gốc.
+            event = self.start_cooking(target, customer,
+                                       base_price=self.menu[customer["dish_id"]]["price"])
             if event:
                 customer.update(order_status="assigned", reserved=[] if isinstance(self.stock, list) else {})
             return event

@@ -40,14 +40,13 @@ QUAN_STOCK = {"items": {"ca_loc": 2, "bong_sung": 2, "bong_dien_dien": 2}}
 
 # Ca golden v3 ĐƯỜNG THÀNH CÔNG (review toàn nhánh, MAJOR-4): lưới cũ chỉ phủ đường thất bại
 # (0 `commitment_served`/`market_sold`/`fish_caught`/`paid`), nên hồi quy ở đường thành công không
-# làm golden đỏ. Ca này đi qua CLI thật với `--scenario` + `--inputs`:
+# làm golden đỏ. Ca này đi qua CLI thật với `--scenario` + `--inputs`, phủ ĐỦ 5 sự kiện thành công:
 #   - `fish_caught`: bắt cá `calm` ở tick 0 (cá fixture đứng yên, `random_fish: false`);
 #   - `market_sold`: cập bến trong cửa sổ chợ `[arrival_ticks, departure_ticks)` bán thặng dư
 #     (O1 giữ 2 bông súng, chợ bán 1 bông súng + 1 cá lóc dư — chợ tôn trọng phần giữ chỗ);
-#   - `paid` + `served`: khách lẻ C9 dựng sẵn `assigned` với món chín dựng sẵn -> bưng + giao -> trả tiền.
-# `commitment_served` KHÔNG phủ được qua CLI: `_interact` ở bếp gọi `start_cooking(target, customer)`
-# không truyền `base_price`, mà v3 (có `vision`) luôn dùng kho cá thể -> `start_cooking` trả None. Đây
-# là lỗ hổng CÓ SẴN ngoài phạm vi MAJOR-1/2/4; ghi lại để lần sau vá (không tự sửa ở đây).
+#   - `paid` + `served` (khách lẻ): C9 dựng sẵn `assigned` với món chín dựng sẵn -> bưng + giao -> trả tiền;
+#   - `commitment_served` (đơn hẹn): nấu TRƯỚC `goi_bong_sung` cho O1 ở bếp bằng `interact` (auto-cook
+#     nay truyền `base_price`), bưng, giao ở T1 -> phục vụ đúng hạn (`late: false`).
 V3_DAY_SUCCESS_SCENARIO = {
     "gather": {
         "hold": ["bong_sung", "bong_sung", "bong_sung"],
@@ -82,6 +81,15 @@ V3_DAY_SUCCESS_INPUTS = {
         {"tick": 3923, "move": [0.0, 0.0]},
         {"tick": 3924, "interact": True},
         {"tick": 3925, "interact": False},
+        {"tick": 4825, "move": [-0.878, 0.479]},
+        {"tick": 5011, "move": [0.0, 0.0]},
+        {"tick": 5012, "interact": True},
+        {"tick": 5013, "interact": False},
+        {"tick": 5284, "interact": True},
+        {"tick": 5285, "interact": False, "move": [0.757, -0.653]},
+        {"tick": 5421, "move": [0.0, 0.0]},
+        {"tick": 5422, "interact": True},
+        {"tick": 5423, "interact": False},
     ],
 }
 

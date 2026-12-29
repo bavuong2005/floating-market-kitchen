@@ -205,7 +205,8 @@ class LedgerTests(unittest.TestCase):
 
     def test_accept_beyond_max_commitments_is_bad_input(self):
         sim = self._sim()
-        limit = self.cfg["max_commitments"]
+        # US7.1: hạn mức theo NGÀY (`max_by_day`), Ngày 1 mở ít đơn hơn `max_commitments`.
+        limit = sim._max_commitments()
         self.assertLess(limit, len(sim.board))
         for card in sim.board[:limit]:
             sim.accept_commitment(card["id"])
@@ -268,12 +269,11 @@ class LedgerTests(unittest.TestCase):
         self.assertNotIn("commitment_accepted", names)
 
     def test_scenario_accept_keyed_by_day(self):
-        """US2.7: `accept` khóa theo Ngày — Ngày 1 nhận theo khóa "1", Ngày 2 theo khóa "2"."""
-        sim = self._sim({"day": {"commitments": {"accept": {"1": ["O3", "O1"]}}}})
-        self.assertEqual([c["id"] for c in sim.commitments], ["O3", "O1"])
+        """US2.7: `accept` khóa theo Ngày — Ngày 1 nhận theo khóa "1" (US7.1: hạn mức Ngày 1 = 1)."""
+        sim = self._sim({"day": {"commitments": {"accept": {"1": ["O3"]}}}})
+        self.assertEqual([c["id"] for c in sim.commitments], ["O3"])
         _, d3, _ = ledger(self.cfg, self.tuning["menu"], "O3")
-        _, d1, _ = ledger(self.cfg, self.tuning["menu"], "O1")
-        self.assertEqual(sim.money, d3 + d1)
+        self.assertEqual(sim.money, d3)
 
     def test_scenario_accept_for_other_day_does_not_apply(self):
         """Khóa của Ngày khác không được dùng cho Ngày 1 (đúng lỗi MAJOR-1 của review bước 2)."""
@@ -345,7 +345,8 @@ class HeadlessPolicyTests(unittest.TestCase):
         offered = events(rows, "commitment_offered")
         self.assertEqual(len(offered), 1)
         board = offered[0]["data"]["board"]
-        limit = self.cfg["max_commitments"]
+        # US7.1: headless Ngày 1 nhận `min(max_by_day["1"], số thẻ)` thẻ đầu (Ngày 1 = 1).
+        limit = self.cfg.get("max_by_day", {}).get("1", self.cfg["max_commitments"])
         accepted = [e["data"]["id"] for e in events(rows, "commitment_accepted")]
         self.assertEqual(accepted, [c["id"] for c in board[:limit]])
         expected = sum(ledger(self.cfg, self.menu, cid)[1] for cid in accepted)

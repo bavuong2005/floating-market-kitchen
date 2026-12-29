@@ -208,20 +208,23 @@ class ContractBookTests(unittest.TestCase):
         self.assertEqual(sim._max_commitments(), book)
         self.assertEqual([c["id"] for c in sim.commitments], ["O1", "O2", "O3"])
 
-    def test_without_contract_book_third_commitment_is_refused(self):
-        sim = self._day(accept=("O1", "O2"))
-        self.assertEqual(sim._max_commitments(), CFG["max_commitments"])
-        self.assertEqual([c["id"] for c in sim.commitments], ["O1", "O2"])
+    def test_without_contract_book_day_cap_is_refused(self):
+        """US7.1: không mua sách, hạn mức = `max_by_day` của Ngày (Ngày 1 = 1) — vượt là BadInput."""
+        sim = self._day(accept=("O1",))
+        cap = CFG.get("max_by_day", {}).get("1", CFG["max_commitments"])
+        self.assertEqual(sim._max_commitments(), cap)
+        self.assertEqual([c["id"] for c in sim.commitments], ["O1"])
         with self.assertRaises(BadInput):
-            sim.accept_commitment("O3")
-        self.assertEqual(len(sim.commitments), CFG["max_commitments"], "lỗi không đổi trạng thái")
+            sim.accept_commitment("O2")
+        self.assertEqual(len(sim.commitments), cap, "lỗi không đổi trạng thái")
 
     def test_contract_book_does_not_touch_other_upgrades(self):
         """Chỉ `contract_book` đổi số đơn: nâng cấp khác (vd. `basket`) không mở thêm đơn."""
-        sim = self._day(upgrades={"basket": 1}, accept=("O1", "O2"))
-        self.assertEqual(sim._max_commitments(), CFG["max_commitments"])
+        sim = self._day(upgrades={"basket": 1}, accept=("O1",))
+        cap = CFG.get("max_by_day", {}).get("1", CFG["max_commitments"])
+        self.assertEqual(sim._max_commitments(), cap)
         with self.assertRaises(BadInput):
-            sim.accept_commitment("O3")
+            sim.accept_commitment("O2")
 
 
 class RepRulesDataTests(unittest.TestCase):
