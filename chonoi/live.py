@@ -46,6 +46,18 @@ MAX_BODY = 4096
 RECENT_EVENTS = 40
 
 
+def default_save_path(features) -> str:
+    """Hồ sơ chiến dịch mặc định, TÁCH theo ruleset (review bước 7, MAJOR-1).
+
+    Chung một tệp thì lần ghi v3 thứ hai dời chính tệp v3 cũ đè lên `.backup`, xoá hẳn hồ sơ v2 — trong
+    khi thông báo lỗi hứa "giữ lại tệp để khôi phục bằng phiên bản cũ". v2/contract giữ `campaign.json`
+    như cũ; v3 dùng `campaign-v3.json`, nên người chơi hai ruleset không đè nhau.
+    """
+    name = "campaign-v3.json" if (features or {}).get("ruleset_version") == VERSION_V3 else "campaign.json"
+    base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local" / "share")))
+    return str(base / "ChoNoi" / name)
+
+
 class LiveGame:
     """Một lượt chơi + luồng nền bước 60 tick/s. Mọi truy cập trạng thái đi qua khóa."""
 
@@ -783,7 +795,7 @@ def main(argv=None) -> int:
             features["practice"] = True
         save_path = a.save
         if a.mode == "day" and not a.scenario and save_path is None:
-            save_path = str(Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local" / "share"))) / "ChoNoi" / "campaign.json")
+            save_path = default_save_path(features)
         game = LiveGame(a.mode, tuning, scenario, a.seed, inventory, a.inventory_out, days=days, contract=contract, features=features, save_path=save_path)
         server = LiveServer(game, a.host, a.port)
     except BadInput as e:
