@@ -101,9 +101,10 @@ def unpack(graph):
 
 
 class CheckpointStore:
-    def __init__(self, path, rules_hash):
+    def __init__(self, path, rules_hash, ruleset_version=None):
         self.path = Path(path)
         self.rules_hash = rules_hash
+        self.ruleset_version = ruleset_version
 
     def read(self):
         failures = []
@@ -119,6 +120,10 @@ class CheckpointStore:
                     raise ValueError("Hồ sơ bị hỏng.")
                 if body["save_version"] != SAVE_VERSION or body["rules_hash"] != self.rules_hash:
                     raise ValueError("Hồ sơ khác phiên bản luật. Giữ lại tệp để khôi phục bằng phiên bản cũ.")
+                saved_ruleset = body.get("ruleset_version")
+                if saved_ruleset is not None and saved_ruleset != self.ruleset_version:
+                    raise ValueError("Hồ sơ thuộc ruleset khác (" + str(saved_ruleset)
+                                     + "). Giữ lại tệp để khôi phục bằng phiên bản cũ.")
                 payload = unpack(body["payload"])
                 session = payload["session"]
                 if type(session) is not Session or session.mode != "day":
@@ -134,6 +139,7 @@ class CheckpointStore:
     def write(self, payload, label):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         body = {"save_version": SAVE_VERSION, "rules_hash": self.rules_hash,
+                "ruleset_version": self.ruleset_version,
                 "label": label, "payload": pack(payload)}
         data = canonical({"body": body, "checksum": fingerprint(body)})
         descriptor, temp = tempfile.mkstemp(prefix="checkpoint-", dir=self.path.parent)

@@ -1,0 +1,126 @@
+{
+  "commit": "f15bf94",
+  "generated_at": "2026-12-28T13:47:57+00:00",
+  "cases": [
+    {
+      "file": "contract/day.jsonl",
+      "mode": "day",
+      "ruleset": "contract",
+      "args": [
+        "--mode",
+        "day",
+        "--seed",
+        "1",
+        "--days",
+        "1",
+        "--ticks",
+        "30000",
+        "--snapshot-every",
+        "10",
+        "--scenario",
+        "day-stock.json"
+      ],
+      "sha256": "504ef14b93a3885b3f4bac077ed9ff816fdbe447d6caee059687e23d712c5ca2",
+      "bytes": 2885996
+    },
+    {
+      "file": "contract/gather.jsonl",
+      "mode": "gather",
+      "ruleset": "contract",
+      "args": [
+        "--mode",
+        "gather",
+        "--seed",
+        "1",
+        "--ticks",
+        "600",
+        "--snapshot-every",
+        "10"
+      ],
+      "sha256": "67c2e224eb805d0db353e34f7182181f7eb2e7de1680b37ff488b536dda6bca6",
+      "bytes": 111279
+    },
+    {
+      "file": "contract/quan.jsonl",
+      "mode": "quan",
+      "ruleset": "contract",
+      "args": [
+        "--mode",
+        "quan",
+        "--seed",
+        "1",
+        "--ticks",
+        "600",
+        "--snapshot-every",
+        "10",
+        "--inventory",
+        "quan-stock.json"
+      ],
+      "sha256": "b5f4fc73e234ad7172d3b9eca2b992a1f2a7e0dc9e01b52c51d375ab968d742e",
+      "bytes": 52675
+    },
+    {
+      "file": "v2/day.jsonl",
+      "mode": "day",
+      "ruleset": "v2",
+      "args": [
+        "--mode",
+        "day",
+        "--seed",
+        "1",
+        "--days",
+        "1",
+        "--ticks",
+        "30000",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v2",
+        "--scenario",
+        "day-stock.json"
+      ],
+      "sha256": "5dd8a07ab0c7836e1617c6078ad23c2f29d9030b0e4f20b2c525760726b6fa31",
+      "bytes": 2821280
+    },
+    {
+      "file": "v2/gather.jsonl",
+      "mode": "gather",
+      "ruleset": "v2",
+      "args": [
+        "--mode",
+        "gather",
+        "--seed",
+        "1",
+        "--ticks",
+        "600",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v2"
+      ],
+      "sha256": "8fd88cbed578c7ba9497ec52fc99086f4f356e3359ba6cb92bf113dc4e6ac1dd",
+      "bytes": 114988
+    },
+    {
+      "file": "v2/quan.jsonl",
+      "mode": "quan",
+      "ruleset": "v2",
+      "args": [
+        "--mode",
+        "quan",
+        "--seed",
+        "1",
+        "--ticks",
+        "600",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v2",
+        "--inventory",
+        "quan-stock.json"
+      ],
+      "sha256": "189e4a87551c4c40bf954e220815be1ae0958c2978cb1cc2b5f40be3dd90ffa6",
+      "bytes": 71469
+    }
+  ]
+}

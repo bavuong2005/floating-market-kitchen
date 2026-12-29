@@ -36,13 +36,13 @@ Thêm ruleset `cho-noi-v3` song song với `cho-noi-v2`; contract và v2 không 
 Trước khi xuống sông, người chơi nhận tối đa 2 đơn trong 3 thẻ; nhận đơn là cam kết có tiền cọc và tiền phạt.
 **Independent Test**: live `python3 -m chonoi.live --mode day` dừng ở `waiting_for_start` pha `gather`; gửi lệnh nhận đơn; đọc `commitment_offered` / `commitment_accepted`. Headless: xem US2.7.
 **Acceptance**:
-1. Bảng đơn **thuần hàm theo `(ngày, uy tín)`**: `board = [thẻ hợp lệ sắp theo (tier, id)][: board_size − board_shrink]`, trong đó "hợp lệ" = `from_day ≤ ngày` và `tiers[thẻ.tier].min_reputation ≤ uy tín`. Cùng ngày + cùng uy tín → cùng bảng, **bất kể seed**.
-2. Nhận tối đa `max_commitments` (mặc định 2; 3 nếu mua `contract_book`). Nhận quá số → lỗi, không đổi trạng thái.
-3. Đơn đã nhận **nở thành `portions` khách hẹn** ở ca tối. Mỗi đơn gán **một slot riêng** theo thứ tự nhận: đơn 1 = `early`, đơn 2 = `mid`, đơn 3 = `late` (không dùng `first_tick`/`gap_ticks` dùng chung).
+1. Bảng đơn **thuần hàm theo `(ngày, uy tín)`**: `board = [thẻ hợp lệ sắp theo (-tier, id)][: board_size − board_shrink]`, trong đó "hợp lệ" = `from_day ≤ ngày` và `tiers[thẻ.tier].min_reputation ≤ uy tín`. **Sắp hạng cao trước** để uy tín cao thật sự mở đơn tốt hơn (US6.1). Cùng ngày + cùng uy tín → cùng bảng, **bất kể seed**.
+2. Nhận tối đa `max_by_day[Ngày]` đơn (Ngày 1 = 1 để dạy vòng lặp; các Ngày khác = `max_commitments` = 2, hoặc 3 nếu mua `contract_book`). Nhận quá số → lỗi, không đổi trạng thái.
+3. Đơn đã nhận sinh **một khách hẹn đại diện cho cả đơn** ở ca tối (không nở thành `portions` khách riêng — ca tối chỉ tiêu một công thức cho mỗi đơn, nên `portions` chỉ là số suất ghi trên thẻ/HUD). Mỗi đơn gán **một slot riêng** theo thứ tự nhận: đơn 1 = `early`, đơn 2 = `mid`, đơn 3 = `late` (không dùng `first_tick`/`gap_ticks` dùng chung).
 4. Nhận đơn: `money += deposit` ngay. Giao đúng: `money += payout − deposit` (cọc đã trừ sẵn, không cộng hai lần). Trượt/nhả: `money −= penalty`, giữ cọc.
 5. Đơn không nhận biến mất khi bắt đầu xuống sông (`declined`), không phạt.
 6. Nếu bảng có ít thẻ hợp lệ hơn `board_size`: hiện ít hơn, không lỗi.
-7. **Chính sách headless**: headless v3 mặc định nhận `min(max_commitments, số thẻ hợp lệ)` thẻ đầu theo thứ tự `(tier, id)`, chốt ngay ở tick 0 (không có cổng chờ); scenario có thể ghi `commitments.accept: [id...]` để chọn tay. Nhờ vậy test headless tất định.
+7. **Chính sách headless**: headless v3 mặc định nhận `min(max_commitments, số thẻ hợp lệ)` thẻ đầu theo thứ tự `(-tier, id)`, chốt ngay ở tick 0 (không có cổng chờ). Scenario có thể ghi `commitments.accept` để chọn tay, **theo Ngày**: `{"1": ["O1"], "2": ["O5"]}` — vì bảng phụ thuộc `(ngày, uy tín)` nên một danh sách dùng chung mọi Ngày sẽ vỡ khi uy tín đổi hạng. Nhờ vậy test headless tất định và chạy được nhiều Ngày.
 
 ### US3 — Cá chạy và rình (P0)
 Cá có trạng thái đọc được; bấm khi cá cảnh giác là **trượt** và cá chạy, xua cá xung quanh; đứng yên thì cá nguôi.
@@ -64,7 +64,7 @@ Thuyền chợ ghé bến trong cửa sổ; cập bến kịp thì bán được
 **Acceptance**:
 1. Thuyền chợ xuất hiện ở `arrival_ticks` (mặc định 3600 = 60 s), rời ở `departure_ticks` (mặc định 9000 = 150 s).
 2. Thuyền nằm **trong `dock_radius`** quanh `dock_pos` (không đặt vị trí riêng lệch bến). Bán thặng dư **tự động trong `_finish('docked')`** nếu `arrival_ticks ≤ phase_tick < departure_ticks` — không thêm nút, tránh xung đột với `interact` dùng để cập bến.
-3. Bán **phần không bị đơn giữ chỗ**: `giữ chỗ[kind] = Σ_{đơn đã nhận} recipe[dish][kind] × portions`; chỉ bán `hold[kind] − giữ chỗ[kind]`. Bán theo **loại**, thứ tự tất định theo `id_key`.
+3. Bán **phần không bị đơn giữ chỗ**: `giữ chỗ[kind] = Σ_{đơn đã nhận} recipe[dish][kind]` (**một công thức mỗi đơn**, không nhân `portions` — ca tối chỉ tiêu một công thức nên nhân lên sẽ treo hàng); chỉ bán `hold[kind] − giữ chỗ[kind]`. Bán theo **loại**, thứ tự tất định theo `id_key`.
 4. Cập bến sau `departure_ticks` → không bán được; buổi vẫn kết thúc bình thường, hàng vẫn sang ca tối.
 5. Tiền bán cộng **cả `money` và `earned`** qua đường bàn giao gather→quan (xem §Đường ghi tiền).
 
@@ -76,7 +76,7 @@ Cầu lớn hơn công suất nên phải chọn phục vụ ai; ba kiểu khác
 2. Kiểu khách chọn bằng **luồng mới** `Streams.get("customer_type")`; `dish_pool` map: `fast` = món có `cook_s` nhỏ nhất trong menu, `favourite` = `vision.guests` khớp ngày, `order` = món của đơn hẹn đang chờ.
 3. **Hàng chờ**: khi hết bàn trống, khách vào danh sách chờ thay vì bị bỏ (`quan.py:702-703` hiện `return`). Nhờ vậy cầu mới thật sự lớn hơn công suất và người chơi buộc phải chọn.
 4. Khách hẹn: món cố định, **giữ nguyên liệu trước** (tạo ở `_spawn_customer`, tiêu thụ ở `_reserved_ingredients`), đến đúng slot, kiên nhẫn `commitment_patience_s`.
-5. **Cửa sổ giao** = `[arrival_tick, arrival_tick + window_ticks)`. Giao trong cửa sổ → `commitment_served`, trả `payout − deposit`. Giao sau `window_ticks` nhưng trước khi khách bỏ đi → `payout × late_ratio − deposit`.
+5. **Cửa sổ giao** = `[arrival_tick, arrival_tick + window_ticks)`. Giao trong cửa sổ → `commitment_served`, trả `payout − deposit`. Giao sau `window_ticks` nhưng trước khi khách bỏ đi → `payout × late_ratio − deposit`. `window_ticks` = **1200 tick (20 s)**: phải đủ để nấu tại chỗ món chậm nhất (`lau_mam` 12 s). Nhỏ hơn thì đơn hẹn luôn trễ và thành khoản lỗ. Món chậm vẫn nên nấu trước; pre-cook khớp đơn được gắn vào đơn khi khách đến.
 6. Bỏ đi → `commitment_missed`: phạt, uy tín `miss_reputation_delta`, mai bảng hẹn co `board_shrink_on_miss` thẻ.
 7. Nhả đơn (`release`): nguyên liệu về kho chung, `commitment_broken`, mất cọc, uy tín `break_reputation_delta`, mai bảng co. Chỉ nhả được khi ca đang chạy.
 8. `fresh_min_eff = tiers[đơn.tier].fresh_min`; chỉ khi `fresh_min_eff > 0` mới kiểm. Giao món có độ tươi < `fresh_min_eff` → `commitment_rejected` (phạt ×`stale_penalty_ratio`, uy tín `stale_reputation_delta`). **Chỉ tier 3 có `fresh_min` > 0.**
@@ -95,7 +95,7 @@ Uy tín mở đơn tốt hơn và tăng lượng khách; hai lưỡi.
 ### US7 — Tiến trình 5 ngày (P2)
 Ngày 1 dạy vòng lặp; ngày sau khó dần; kết thúc theo uy tín.
 **Acceptance**:
-1. Ngày 1: 1 đơn, tier 1; cá sấu **M1** tuần tra [60,24]↔[64,24] (`from_day: 1`). Ngày 2+: 2 đơn, có thủy triều/khách quen. Ngày 3+: tier 2, thêm cá sấu **M2** [85,18]↔[89,18] (`from_day: 3`). Ngày 4–5: tier 3, đơn 2 món.
+1. **Hạng đơn do uy tín quyết định, không theo Ngày** (`tiers[].min_reputation` 0 / 3.5 / 4.2). Ngày 1 mở 2 đơn như mọi Ngày; `max_by_day` (Ngày 1 = 1 đơn) là bài dạy cho người mới. Cá sấu **M1** tuần tra [60,24]↔[64,24] (`from_day: 1`), **M2** [85,18]↔[89,18] (`from_day: 3`). Mỗi thẻ đơn có **một** món (không có đơn 2 món).
 2. Nâng cấp mới `contract_book` mở đơn thứ 3; các nâng cấp cũ giữ nguyên.
 3. Kết thúc chiến dịch dùng `ending` trong `chonoi/vision-story.json`, chọn theo uy tín cuối.
 
@@ -117,7 +117,7 @@ Bản sao **đầy đủ** `vision` của v2 (kể cả `vision.fish` kiểu das
 "commitments": {
   "max_commitments": 2, "board_size": 3,
   "deposit_ratio": 0.3, "penalty_ratio": 1.0,
-  "commitment_patience_s": 45, "late_ratio": 0.7, "window_ticks": 300,
+  "commitment_patience_s": 45, "late_ratio": 0.7, "window_ticks": 1200,
   "miss_reputation_delta": -0.5, "break_reputation_delta": -0.75,
   "stale_reputation_delta": -0.25, "stale_penalty_ratio": 0.5,
   "board_shrink_on_miss": 1,
@@ -153,6 +153,7 @@ Bản sao **đầy đủ** `vision` của v2 (kể cả `vision.fish` kiểu das
   {"id": "quen",   "patience_s": 70, "eat_s": 12, "tip_rate": 0.25, "rep_on_served": 0.3, "dish_pool": "favourite"},
   {"id": "hen",    "patience_s": 50, "eat_s": 8,  "tip_rate": 0.0,  "rep_on_served": 0.2, "dish_pool": "order"}
 ],
+"customer_queue": {"max_waiting": 6},
 "quality_tiers": [[90, 1.0], [70, 0.85], [50, 0.7], [0, 0.5]],
 "rep_rules": {"traffic_gain_s": 1.5, "price_gain": 0.05, "interval_floor_s": 4},
 "tuning_overrides": {
@@ -169,7 +170,9 @@ Bản sao **đầy đủ** `vision` của v2 (kể cả `vision.fish` kiểu das
 - `shop_extra` được chép vào `shop.upgrades` trong `apply_v3`; `max_commitments` đọc từ `day.upgrades["contract_book"]`.
 
 ### Sự kiện mới (chỉ phát ở v3, additive)
-`commitment_offered`, `commitment_accepted`, `commitment_declined`, `commitment_served`, `commitment_missed`, `commitment_rejected`, `commitment_broken`, `strike_miss`, `fish_fled`, `market_sold`.
+`commitment_offered`, `commitment_accepted`, `commitment_declined`, `commitment_skipped`, `commitment_served`, `commitment_missed`, `commitment_rejected`, `commitment_broken`, `strike_miss`, `fish_fled`, `market_sold`.
+
+`commitment_skipped {day, id, reason}` phát khi một id trong `accept` của scenario không còn trên bảng ngày đó — vì bảng phụ thuộc uy tín **runtime**, mà uy tín tụt dần khi khách bỏ đi (đo được 4.3 → 4.2 → 4.1 → 4.0 qua 4 ngày). Runtime **bỏ qua**, không ném lỗi, để không làm chết cả lượt chạy. Validate tĩnh (catalog + `from_day`) vẫn bắt lỗi scenario gõ sai.
 
 ### Snapshot
 Thêm trường **mới**, **chỉ khi v3**: `board[]`, `commitments[]`, `market` (`open`, `ticks_left`), `customer_type` trên mỗi khách. v2/contract không đổi byte.

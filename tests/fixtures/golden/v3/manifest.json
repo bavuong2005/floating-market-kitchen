@@ -1,0 +1,94 @@
+{
+  "commit": "59d0546df944010f8240bd970d3fc121e3b3af05",
+  "generated_at": "2026-12-29T09:07:43+00:00",
+  "cases": [
+    {
+      "file": "v3/day.jsonl",
+      "mode": "day",
+      "ruleset": "v3",
+      "args": [
+        "--mode",
+        "day",
+        "--seed",
+        "1",
+        "--days",
+        "1",
+        "--ticks",
+        "30000",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v3",
+        "--scenario",
+        "day-stock.json"
+      ],
+      "sha256": "ca689da4ec9d4f21a2891e8635dd3aa95a6d6add876855ac97de53fa556fd338",
+      "bytes": 4541319
+    },
+    {
+      "file": "v3/day-success.jsonl",
+      "mode": "day",
+      "ruleset": "v3",
+      "args": [
+        "--mode",
+        "day",
+        "--seed",
+        "1",
+        "--days",
+        "1",
+        "--ticks",
+        "30000",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v3",
+        "--scenario",
+        "v3-day-success-scenario.json",
+        "--inputs",
+        "v3-day-success-inputs.json"
+      ],
+      "sha256": "417e2db17c430d84cfafa6384e0b99fd0e1dd2416f5cd92cf34b5111a057c6b6",
+      "bytes": 2741344
+    },
+    {
+      "file": "v3/gather.jsonl",
+      "mode": "gather",
+      "ruleset": "v3",
+      "args": [
+        "--mode",
+        "gather",
+        "--seed",
+        "1",
+        "--ticks",
+        "600",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v3"
+      ],
+      "sha256": "6da4d3da9e43058ee59d98f63cc6a4400de24b0a5921b1bf73a1e27a2c431da8",
+      "bytes": 120351
+    },
+    {
+      "file": "v3/quan.jsonl",
+      "mode": "quan",
+      "ruleset": "v3",
+      "args": [
+        "--mode",
+        "quan",
+        "--seed",
+        "1",
+        "--ticks",
+        "600",
+        "--snapshot-every",
+        "10",
+        "--ruleset",
+        "cho-noi-v3",
+        "--inventory",
+        "quan-stock.json"
+      ],
+      "sha256": "20d203c344c647e3924fd535a72406d7106bb782acc9d7b375da210985c1f4fd",
+      "bytes": 73718
+    }
+  ]
+}

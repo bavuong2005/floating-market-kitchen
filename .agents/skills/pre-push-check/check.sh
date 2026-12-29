@@ -73,7 +73,7 @@ else
 
   # Bước 2: tất định — chạy 2 lần cùng seed, so byte
   echo "-- Bước 2: tất định (cùng seed => cùng byte) --"
-  for mode in gather quan; do
+  for mode in gather quan day; do
     a="$TMP_DIR/$mode.a.jsonl"; b="$TMP_DIR/$mode.b.jsonl"
     # shellcheck disable=SC2086  # cố ý tách từ headless_cmd
     if $HEADLESS_CMD --mode "$mode" --seed "$SEED" --ticks "$TICKS" --out "$a" \

@@ -1,20 +1,18 @@
 """Desktop entry point for the self-contained Windows release."""
 
-import os
-from pathlib import Path
 import time
 import webbrowser
 
 from .contract import load_contract
-from .live import LiveGame, LiveServer
+from .live import LiveGame, LiveServer, default_save_path
 from .rulesets import load_features
 
 
 def main():
     contract = load_contract()
-    storage = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local" / "share"))) / "ChoNoi"
+    features = load_features()
     game = LiveGame("day", contract["tuning"], {}, 1, days=5, contract=contract,
-                    features=load_features(), save_path=storage / "campaign.json")
+                    features=features, save_path=default_save_path(features))
     server = LiveServer(game, port=0)
     server.start()
     print("Cho Noi — " + server.url, flush=True)
