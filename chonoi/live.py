@@ -37,7 +37,7 @@ from .runner import Session
 from .scenario import load_scenario
 from .sim.day import missing_day_keys
 from .checkpoint import CheckpointStore, fingerprint
-from .rulesets import apply_vision
+from .rulesets import VERSION, VERSION_V3, apply_ruleset, load_features
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 FEATURES_PATH = os.path.join(os.path.dirname(WEB_DIR), "live-features.json")
@@ -52,7 +52,7 @@ class LiveGame:
     def __init__(self, mode, tuning, scenario, seed, inventory=None, inventory_out=None, days=1, contract=None, features=None, save_path=None):
         version = (contract or {}).get("contract_version", "1.0")
         if (features or {}).get("vision"):
-            tuning = apply_vision(tuning, features)
+            tuning = apply_ruleset(tuning, features)
         fish_per_catch = (features or {}).get("fish_per_catch")
         if mode in ("gather", "day") and fish_per_catch is not None:
             gather = tuning["gather"]
@@ -394,6 +394,41 @@ class LiveGame:
             self._restaurant().select_menu(dishes)
             self.telemetry["menus"].append({"day": getattr(self.session.sim, "day", 1), "dishes": list(dishes)})
 
+    def commitment_action(self, action, card_id):
+        """Nhận/bỏ đơn hẹn (pha sáng, trước khi xuống sông) hoặc nhả đơn (ca tối đang chạy) — v3 (US2/US5.7).
+
+        Chỉ chế độ day + ruleset cho-noi-v3 mới có sổ đơn. `accept`/`decline` gọi `DaySim` (chỉ khi
+        `phase == "gather"` và đang chờ bắt đầu); `release` gọi `QuanSim.release_commitment` (chỉ khi ca
+        tối đang chạy). `BadInput` của luật đổi thành `ValueError` để handler trả 400 rõ ràng.
+        """
+        if not isinstance(action, str) or action not in ("accept", "decline", "release"):
+            raise ValueError("action phải là accept, decline hoặc release.")
+        if not isinstance(card_id, str) or not card_id:
+            raise ValueError("id phải là chuỗi khác rỗng.")
+        with self._lock:
+            session = self.session
+            if self.mode != "day" or self.features.get("ruleset_version") != VERSION_V3:
+                raise ValueError("Đơn hẹn chỉ có ở chế độ day với ruleset cho-noi-v3.")
+            if action in ("accept", "decline"):
+                if session.sim.phase != "gather" or not self.waiting_for_start or session.done:
+                    raise ValueError("Chỉ nhận hoặc bỏ đơn trước khi xuống sông.")
+                sim = session.sim
+                try:
+                    rows = sim.accept_commitment(card_id) if action == "accept" else sim.decline_commitment(card_id)
+                except BadInput as exc:
+                    raise ValueError(str(exc))
+            else:
+                if session.sim.phase != "quan" or self.waiting_for_start or session.paused or session.done:
+                    raise ValueError("Chỉ nhả đơn khi ca tối đang chạy.")
+                try:
+                    rows = self._restaurant().release_commitment(card_id)
+                except BadInput as exc:
+                    raise ValueError(str(exc))
+            for name, data in rows:
+                self.events.append(session._row(name, data))
+            del self.events[:-RECENT_EVENTS]
+            self._save_checkpoint()
+
     def discard_item(self, item_id):
         with self._lock:
             if self.session.sim.phase != "gather" or self.session.paused or self.waiting_for_start or self.session.done:
@@ -634,6 +669,11 @@ class _Handler(BaseHTTPRequestHandler):
                 if not isinstance(body, dict) or set(body) != {"style"}:
                     raise ValueError("style phải là object chỉ có trường style")
                 self.game.select_service_style(body["style"])
+            elif path == "/commitment":
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(body, dict) or set(body) != {"action", "id"}:
+                    raise ValueError("Cần action và id.")
+                self.game.commitment_action(body["action"], body["id"])
             elif path == "/cook":
                 body = json.loads(raw.decode("utf-8") or "{}")
                 if not isinstance(body, dict) or set(body) != {"stove", "dish"}:
@@ -707,6 +747,8 @@ def main(argv=None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--scenario")
     p.add_argument("--save", help="đường dẫn hồ sơ chiến dịch")
+    p.add_argument("--ruleset", choices=("v2", "v3", VERSION, VERSION_V3), default="v2",
+                   help="v2 (mặc định) hoặc v3; nhận cả tên đầy đủ cho-noi-v2/cho-noi-v3")
     p.add_argument("--practice", action="store_true", help="luyện gather hoặc quan")
     p.add_argument("--inventory", help="chỉ với quan: nạp kho từ file")
     p.add_argument("--inventory-out", dest="inventory_out", help="chỉ với gather: ghi kho khi kết thúc buổi")
@@ -731,8 +773,8 @@ def main(argv=None) -> int:
         inventory = read_inventory(a.inventory, version=contract["contract_version"]) if a.inventory else None
         if inventory is not None and "stock" in scenario:
             raise BadInput("vừa có quan.stock vừa có --inventory")
-        with open(FEATURES_PATH, encoding="utf-8") as source:
-            features = json.load(source)
+        ruleset = {"v2": VERSION, "v3": VERSION_V3}.get(a.ruleset, a.ruleset)
+        features = load_features(ruleset)
         if a.practice:
             if a.mode == "day" or a.scenario or a.inventory:
                 raise BadInput("--practice dùng gather hoặc quan với dữ liệu mẫu")

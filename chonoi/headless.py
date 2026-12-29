@@ -18,7 +18,7 @@ from .inventory import menu_kinds, read_inventory
 from .runner import run
 from .scenario import load_scenario
 from .sim.day import missing_day_keys
-from .rulesets import VERSION, VERSION_V3, apply_v3, apply_vision, load_features
+from .rulesets import VERSION, VERSION_V3, apply_ruleset, load_features
 
 
 class _Parser(argparse.ArgumentParser):
@@ -75,9 +75,9 @@ def main(argv=None) -> int:
         contract = load_contract(os.environ.get("CHONOI_CONTRACT") or DEFAULT_PATH)
         tuning = contract["tuning"]
         if a.ruleset == VERSION:
-            tuning = apply_vision(tuning, load_features(VERSION))
+            tuning = apply_ruleset(tuning, load_features(VERSION))
         elif a.ruleset == VERSION_V3:
-            tuning = apply_v3(tuning, load_features(VERSION_V3))
+            tuning = apply_ruleset(tuning, load_features(VERSION_V3))
             # Chính sách headless (spec US2.7): nhận ngay `min(max_commitments, số thẻ)` thẻ đầu theo
             # (tier, id), chốt ở tick 0. Live KHÔNG đặt cờ này — người chơi tự chọn.
             tuning["commitments"]["auto_accept"] = True

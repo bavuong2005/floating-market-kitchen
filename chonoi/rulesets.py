@@ -23,6 +23,17 @@ def apply_vision(tuning, features):
     return _apply_vision_checked(tuning, features, VERSION)
 
 
+def apply_ruleset(tuning, features):
+    """Áp ruleset theo `features["ruleset_version"]` (bước 7): v3 -> `apply_v3`, còn lại -> `apply_vision`.
+
+    Dùng chung cho live và headless để hai cửa vào không lệch nhau. `features` thiếu marker hoặc là v2
+    đi đường cũ (`apply_vision`), nên mặc định vẫn là hành vi v2/contract.
+    """
+    if (features or {}).get("ruleset_version") == VERSION_V3:
+        return apply_v3(tuning, features)
+    return apply_vision(tuning, features)
+
+
 def _apply_vision_checked(tuning, features, expected_version):
     result = copy.deepcopy(tuning)
     config = features.get("vision")
