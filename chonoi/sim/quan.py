@@ -384,6 +384,12 @@ class QuanSim:
     def _reputation_price(self, price) -> int:
         """US6.3: giá khách LẺ theo uy tín: `price × (1 + (rep − rep0) × price_gain)`, làm tròn `floor`.
 
+        Quyết định thiết kế CHỐT ở review bước 6 (MINOR-1): giá áp **lúc GIAO món**, theo uy tín HIỆN
+        TẠI — không phải lúc khách vào bàn. Khách lẻ vốn có `base_price = None` cho tới lúc phục vụ
+        ("trả tiền thì tính tiền"), và `_check_rep_rules` bảo đảm hệ số luôn dương ở mọi uy tín.
+        ĐỪNG "sửa" thành tính ở `_spawn_customer`: khi đó phải bỏ bước tính lại trong `_interact` và
+        `served`/`paid` sẽ lệch giá lần nữa.
+
         Chỉ áp cho khách lẻ: khách hẹn trả theo `payout` của đơn (US5.5), không đi qua đường này.
         """
         rules = self.rep_rules
@@ -1044,9 +1050,13 @@ class QuanSim:
                 price = event[1]["base_price"]
                 if self.ruleset_version == VERSION_V3:
                     # US6.3: giá khách LẺ theo uy tín, rồi nhân hệ số chất lượng (US5.9). Khách hẹn
-                    # đã trả theo `payout` ở nhánh trên nên không đi qua đây.
+                    # đã trả theo `payout` ở nhánh trên nên không đi qua đây. Áp LÚC GIAO (review bước 6,
+                    # MINOR-1) — xem docstring `_reputation_price`.
                     price = self._reputation_price(price)
                     price = self._quality_price(price, event[1].get("fresh_avg_u"))
+                    # `served` phải ghi CÙNG giá với `paid` (review bước 6, MINOR-2): trước đây nó mang
+                    # giá menu gốc, nên log/HUD thấy hai giá cho cùng một món ở mọi uy tín ≠ 3.0.
+                    event[1]["base_price"] = price
                 patience_s = ctype["patience_s"] if ctype else self.t["patience_s"]
                 tip_rate = ctype["tip_rate"] if ctype else self.t["tip_rate"]
                 eat_s = ctype["eat_s"] if ctype else self.t["eat_s"]

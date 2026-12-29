@@ -152,6 +152,24 @@ class WalkinPriceTests(unittest.TestCase):
                          math.floor(MENU[dish_id]["price"] * (1 + (2.0 - REP0) * RULES["price_gain"])))
         self.assertLess(price_low, MENU[dish_id]["price"])
 
+    def test_served_logs_the_effective_price(self):
+        """Review bước 6, MINOR-2: `served.base_price` phải BẰNG `paid.base_price` (giá đã áp uy tín).
+
+        Trước khi vá, `served` mang giá menu gốc (120) còn `paid` mang giá sau uy tín (129) -> log/HUD
+        bước 7 thấy hai giá cho cùng một món ở mọi uy tín ≠ 3.0.
+        """
+        sim = quan_sim(reputation=4.5)
+        run(sim, sim.t["first_customer_tick"])
+        customer = sim.customers[0]
+        dish_id = customer["dish_id"]
+        served = by_name(cook_and_serve(sim, customer), "served")[0]
+        paid = by_name(run(sim, customer["eat_ticks_left"] + 1), "paid")[0]
+        effective = math.floor(MENU[dish_id]["price"] * (1 + (4.5 - REP0) * RULES["price_gain"]))
+        self.assertEqual(served["base_price"], effective)
+        self.assertEqual(paid["base_price"], effective)
+        self.assertEqual(served["base_price"], paid["base_price"], "hai sự kiện phải ghi cùng một giá")
+        self.assertEqual(served["base_price"], customer["base_price"])
+
     def test_commitment_price_ignores_reputation(self):
         """Khách hẹn: `commitment_served.amount = payout − deposit`, y như nhau ở mọi uy tín (R2)."""
         amounts = []
@@ -211,7 +229,8 @@ class RepRulesDataTests(unittest.TestCase):
 
     def test_bad_rep_rules_are_bad_input(self):
         features = load_features(V3)
-        for key, bad in (("traffic_gain_s", -1), ("traffic_gain_s", "1.5"), ("price_gain", -0.1),
+        for key, bad in (("traffic_gain_s", -1), ("traffic_gain_s", "1.5"), ("traffic_gain_s", 61),
+                         ("price_gain", -0.1), ("price_gain", 1.5),
                          ("interval_floor_s", 0), ("interval_floor_s", -4)):
             broken = copy.deepcopy(features)
             broken["rep_rules"][key] = bad
@@ -221,6 +240,24 @@ class RepRulesDataTests(unittest.TestCase):
         broken["rep_rules"].pop("interval_floor_s")
         with self.assertRaises(BadInput):
             apply_v3(load_contract()["tuning"], broken)
+
+    def test_price_gain_that_makes_prices_negative_is_bad_input(self):
+        """Review bước 6, MINOR-3: `0.34` (gõ nhầm dễ từ `0.05`) nằm trong `[0, 1]` nhưng cho giá ÂM.
+
+        Hệ số giá ở uy tín thấp nhất `1 + (0 − 3) × gain` phải DƯƠNG; `0.34` cho `−0.02` -> món 40 = −1,
+        tức phục vụ khách làm MẤT tiền. Phải chặn ở cửa nạp, không để tới giữa ca.
+        """
+        features = load_features(V3)
+        quan = load_contract()["tuning"]["quan"]
+        for gain in (0.34, 0.5, 1.0 / 3):
+            broken = copy.deepcopy(features)
+            broken["rep_rules"]["price_gain"] = gain
+            with self.subTest(price_gain=gain), self.assertRaises(BadInput):
+                apply_v3(load_contract()["tuning"], broken)
+        # Đối chứng: dữ liệu thật vẫn nạp được và giá ở uy tín thấp nhất vẫn DƯƠNG.
+        real = apply_v3(load_contract()["tuning"], features)["rep_rules"]
+        lowest = 1 + (quan["reputation_min"] - quan["reputation_initial"]) * real["price_gain"]
+        self.assertGreater(lowest, 0)
 
 
 class V2UnchangedTests(unittest.TestCase):

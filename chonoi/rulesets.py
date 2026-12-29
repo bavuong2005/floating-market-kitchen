@@ -154,19 +154,34 @@ def _check_customer_queue(queue) -> None:
         raise BadInput(f"customer_queue.max_waiting phải là số nguyên không âm (nhận {value!r})")
 
 
-def _check_rep_rules(rules) -> None:
+def _check_rep_rules(rules, quan) -> None:
     """Kiểm `rep_rules` mà ca tối (bước 6, US6.2/US6.3) đọc: nhịp khách và giá khách lẻ theo uy tín.
 
     `interval_floor_s` phải LỚN HƠN 0: nhịp khách dùng làm số chia của lịch đến (`% interval`), nên `0`
-    làm nổ `ZeroDivisionError` giữa ca. `traffic_gain_s`/`price_gain` là hệ số nhân, phải hữu hạn, không âm.
+    làm nổ `ZeroDivisionError` giữa ca. Hai hệ số nhân bị chặn TRÊN vì `price_gain` lớn làm giá khách lẻ
+    ÂM ở uy tín thấp (phục vụ khách thành trừ tiền) và `traffic_gain_s` lớn làm nhịp thành 0 tick (chia 0).
+
+    Kiểm thêm HỆ QUẢ của `price_gain` chứ không chỉ dải số (review bước 6, MINOR-3): hệ số giá ở uy tín
+    thấp nhất `1 + (reputation_min − reputation_initial) × price_gain` phải DƯƠNG. Đo được `price_gain`
+    0.34 (gõ nhầm dễ từ 0.05) vẫn nằm trong `[0, 1]` nhưng cho giá món 40 = −1 ở uy tín 0.
     """
     for key in ("traffic_gain_s", "price_gain"):
         value = rules.get(key)
         if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
             raise BadInput(f"rep_rules.{key} phải là số hữu hạn không âm (nhận {value!r})")
+    if rules["traffic_gain_s"] > 60:
+        raise BadInput(f"rep_rules.traffic_gain_s phải ≤ 60 (nhận {rules['traffic_gain_s']!r})")
+    if rules["price_gain"] > 1:
+        raise BadInput(f"rep_rules.price_gain phải ≤ 1 (nhận {rules['price_gain']!r})")
     floor = rules.get("interval_floor_s")
     if type(floor) not in (int, float) or not math.isfinite(floor) or floor <= 0:
         raise BadInput(f"rep_rules.interval_floor_s phải là số hữu hạn lớn hơn 0 (nhận {floor!r})")
+    rep_min, rep0 = quan.get("reputation_min"), quan.get("reputation_initial")
+    if type(rep_min) not in (int, float) or type(rep0) not in (int, float):
+        raise BadInput("tuning.quan thiếu reputation_min/reputation_initial để kiểm rep_rules")
+    if 1 + (rep_min - rep0) * rules["price_gain"] <= 0:
+        raise BadInput(f"rep_rules.price_gain làm giá khách lẻ âm ở uy tín thấp nhất "
+                       f"({rep_min}): 1 + ({rep_min} − {rep0}) × {rules['price_gain']!r} ≤ 0")
 
 
 def apply_v3(tuning, features):
@@ -204,7 +219,7 @@ def apply_v3(tuning, features):
     _check_customer_types(features["customer_types"])
     _check_quality_tiers(features["quality_tiers"])
     _check_customer_queue(features["customer_queue"])
-    _check_rep_rules(features["rep_rules"])
+    _check_rep_rules(features["rep_rules"], result["quan"])
     result["commitments"] = copy.deepcopy(features["commitments"])
     result["market"] = copy.deepcopy(features["market"])
     # Bước 6: luật uy tín (nhịp khách + giá khách lẻ). v2/contract không có `rep_rules` -> đường cũ.
