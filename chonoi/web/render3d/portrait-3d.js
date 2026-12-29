@@ -1,3 +1,4 @@
+import { poseDock } from "./character-motion.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { getFaceTexture } from "./painted-textures.js";
 
@@ -48,6 +49,7 @@ export class PortraitRenderer3D {
     rim.position.set(-1.5, 2.2, -2.0);
     this.scene.add(hemi, key, fill, rim);
 
+    this.headshots = new Map();
     this.actors = { elder: null, vy: null };
     this._buildActors();
     this.unsubscribe = registry.onUpdate((id) => {
@@ -62,8 +64,8 @@ export class PortraitRenderer3D {
 
     this.actors.elder = this.registry.create("ba_tu");
     this.actors.vy = this.registry.create("ut_vy_quan");
-    this.actors.elder.rotation.y = 0.22;
-    this.actors.vy.rotation.y = this.actors.vy.userData.isExternal ? 0.04 : -0.20;
+    this.actors.elder.rotation.y = 0.16;
+    this.actors.vy.rotation.y = this.actors.vy.userData.parts?.marketRig ? -0.23 : this.actors.vy.userData.isExternal ? 0.04 : -0.20;
 
     // Clone riêng faceMaterial để đổi biểu cảm không ảnh hưởng bản trong thế giới game
     for (const actor of [this.actors.elder, this.actors.vy]) {
@@ -73,11 +75,16 @@ export class PortraitRenderer3D {
       }
     }
     this.lastPose = null;
+    this.headshots.clear();
     this.scene.add(this.actors.elder, this.actors.vy);
   }
 
   _applyExpression(actor, charKey, expr, time, speaking, reducedMotion) {
     const parts = actor.userData?.parts || {};
+    if (parts.marketRig) {
+      poseDock(parts, time, reducedMotion, { elder: charKey === "batu", expression: expr, speaking });
+      return;
+    }
     const head = parts.head;
     if (head) {
       const talkBob = speaking && !reducedMotion ? Math.sin(time * 15) * 0.045 : 0;
@@ -98,32 +105,67 @@ export class PortraitRenderer3D {
     }
   }
 
+  headshot(id) {
+    if (!this.registry.ready || !this.registry.hasGlb(id)) return null;
+    if (this.headshots.has(id)) return this.headshots.get(id);
+    const actor = this.registry.create(id);
+    actor.rotation.y = .13;
+    this.actors.elder.visible = this.actors.vy.visible = false;
+    this.scene.add(actor);
+    this.scene.background = null;
+    const y = actor.children[0].scale.y * .746;
+    this.camera.fov = actor.children[0].scale.y * 9.8;
+    this.camera.position.set(0, y+.035, 3.56);
+    this.camera.lookAt(0, y, 0);
+    this.camera.updateProjectionMatrix();
+    this._draw();
+    const image = document.createElement('canvas');
+    image.width = image.height = 144;
+    image.getContext('2d').drawImage(this.canvas, 0, 0, image.width, image.height);
+    this.scene.remove(actor);
+    const mesh = actor.getObjectByName('MarketCharacter');
+    if (mesh) {
+      mesh.skeleton.dispose();
+      if (actor.userData.parts.expression) mesh.material.dispose();
+    }
+    this.lastPose = null;
+    this.headshots.set(id, image);
+    return image;
+  }
+
   render(isElder, expression = "neutral", time = 0, speaking = false, reducedMotion = false) {
-    const now = performance.now();
     const pose = [isElder, expression, speaking, reducedMotion].join("/");
-    if (this.lastPose === pose && (reducedMotion || now - this.lastRenderAt < 40)) return this.canvas;
+    const age = time - this.lastRenderAt;
+    if (this.lastPose === pose && (reducedMotion || (age >= 0 && age < 1/30 - 1e-6))) return this.canvas;
     this.lastPose = pose;
-    this.lastRenderAt = now;
+    this.lastRenderAt = time;
 
     this.actors.elder.visible = !!isElder;
     this.actors.vy.visible = !isElder;
     const active = isElder ? this.actors.elder : this.actors.vy;
     const charKey = isElder ? "batu" : "vy";
-    this.scene.background.setHex(expression === "worried" ? 0x2f4e64 : expression === "happy" ? 0x367569 : 0x2d6661);
-    // The painted face is projected from the front. A longer lens keeps both eyes in proportion.
+    this.scene.background = null;
+    // A long lens keeps the eyes in proportion. Allow extra room for the scarf.
     const paintedVy = !isElder && active.userData.isExternal;
-    this.camera.fov = paintedVy ? 13.8 : 15;
-    this.camera.position.set(0.14, paintedVy ? 1.15 : 1.19, paintedVy ? 3.54 : 3.44);
-    this.camera.lookAt(0, paintedVy ? 1.11 : 1.147, 0);
+    const marketRig = active.userData.parts?.marketRig;
+    const focusY = marketRig ? 1.125 : paintedVy ? 1.11 : 1.147;
+    this.camera.fov = marketRig ? (isElder ? 12.2 : 13.6) : paintedVy ? 13.8 : 15;
+    this.camera.position.set(0.14, focusY + 0.04, paintedVy ? 3.54 : 3.44);
+    this.camera.lookAt(0, focusY, 0);
     this.camera.updateProjectionMatrix();
     this._applyExpression(active, charKey, expression, time, speaking, reducedMotion);
 
+    return this._draw();
+  }
+
+  _draw() {
     const prevTarget = this.renderer.getRenderTarget();
     const prevClearColor = new THREE.Color();
     this.renderer.getClearColor(prevClearColor);
     const prevClearAlpha = this.renderer.getClearAlpha();
 
     this.renderer.setRenderTarget(this.target);
+    this.renderer.setClearColor(0, 0);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
     this.renderer.readRenderTargetPixels(this.target, 0, 0, SIZE, SIZE, this.pixels);

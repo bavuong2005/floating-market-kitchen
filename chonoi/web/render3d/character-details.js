@@ -17,9 +17,13 @@ function blossom(batch, x, y, z, r, hue, center) {
   batch.place(x,y,z+r*0.22,r*0.37,r*0.37,r*0.22,center);
 }
 
-function flowerPin(head) {
+function flowerPin(head, marketRig) {
   const pin = new THREE.Group();
   pin.position.set(0.195, 0.357, 0.139);
+  if (marketRig) {
+    pin.position.set(0.149, 0.304, 0.087);
+    pin.scale.setScalar(0.77);
+  }
   pin.rotation.set(-0.39, 0.76, -0.2, 'YXZ');
   const b = enamel();
   b.place(0.05,0.028,-0.009,0.019,0.049,0.012,0xb1de59,0,0,-0.8);
@@ -47,6 +51,30 @@ function glasses(head) {
   b.addTo(head);
 }
 
+// One spoon per seated guest. Separate the bowl from the handle so the food
+// stays level as the wrist rotates. Dimensions match the normalized character.
+export function makeSpoon(body) {
+  const grip = new THREE.Group(), cup = new THREE.Group(), food = new THREE.Group();
+  grip.name = 'Spoon';
+  const stem = enamel(), wood = enamel(), rice = enamel();
+  stem.place(0,0,.038, .009,.006,.089, 0xa95125);
+  stem.place(0,0,-.037, .011,.008,.021, 0xcb6b29);
+  stem.place(0,0,-.028, .011,.008,.005, 0xffc852);
+  stem.addTo(grip);
+  cup.position.z = .132;
+  wood.place(0,0,0, .026,.01,.032, 0xa95427);
+  wood.place(0,.004,0, .024,.006,.03, 0xe59745);
+  wood.addTo(cup);
+  rice.place(0,0,0, .022,.013,.026, 0xfff2cd);
+  rice.place(.009,.01,.001, .009,.005,.009, 0xf57739);
+  rice.place(-.007,.012,0, .005,.003,.011, 0x57a237,0,.67);
+  rice.addTo(food);
+  food.position.y = .011;
+  cup.add(food); grip.add(cup); body.add(grip);
+  grip.visible = false;
+  return { grip, cup, food };
+}
+
 export function dressCharacter(model, assetId) {
   const head = model.getObjectByName('Head');
   if (!head) return;
@@ -71,11 +99,16 @@ export function dressCharacter(model, assetId) {
     head.position.y += 0.032;
   }
   const mesh = model.getObjectByName('UtVy_SkinnedMesh');
-  if (mesh?.material?.name !== 'mat_ut_vy_hunyuan') return;
-  flowerPin(head);
+  const marketVy = model.getObjectByName('MarketCharacter')?.material?.name === 'market_ut_vy';
+  if (!marketVy && mesh?.material?.name !== 'mat_ut_vy_hunyuan') return;
+  flowerPin(head, marketVy);
   if (assetId === 'ut_vy_river') {
     const tank = new THREE.Group();
     tank.name = 'OxyTank';
+    if (marketVy) {
+      tank.scale.setScalar(.78);
+      tank.position.y = -.015;
+    }
     const b = enamel();
     b.place(0,-0.01,-0.152,0.079,0.172,0.078,0x11c6bd);
     for (const y of [-0.092, 0.065]) b.place(0,y,-0.152,0.076,0.027,0.075,0xfebc3a);

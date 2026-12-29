@@ -1,3 +1,4 @@
+import { bindFace } from "./character-face.js";
 import { dressCharacter } from "./character-details.js";
 import { dressRiverCreature } from "./river-creatures.js";
 import { dressDiningProp } from "./quan-art.js";
@@ -103,6 +104,7 @@ function bindRigParts(assetId, root, clips) {
   });
 
   const parts = {
+    assetId,
     hips: byName.Hips || null,
     bodyPivot: byName.Body || null,
     head: byName.Head || null,
@@ -112,6 +114,21 @@ function bindRigParts(assetId, root, clips) {
     forearmR: byName.ForearmR || null,
     leftLeg: byName.LegL || null,
     rightLeg: byName.LegR || null,
+    shinL: byName.ShinL || null,
+    shinR: byName.ShinR || null,
+    marketRig: !!byName.MarketCharacter?.isSkinnedMesh,
+    handL: byName.HandL,
+    handR: byName.HandR,
+    fingersL: byName.FingersL,
+    fingersR: byName.FingersR,
+    tipsL: byName.TipsL,
+    tipsR: byName.TipsR,
+    footL: byName.FootL,
+    footR: byName.FootR,
+    hairL: byName.HairL,
+    hairR: byName.HairR,
+    apronFront: byName.ApronFront,
+    apronBack: byName.ApronBack,
     handAnchor: byName.HandAnchor || null,
     basket: byName.Basket || null,
     oxyTank: byName.OxyTank || null,
@@ -131,6 +148,13 @@ function bindRigParts(assetId, root, clips) {
     hasSkinnedMesh,
   };
 
+  if (parts.marketRig) {
+    parts.expression = bindFace(byName.MarketCharacter, parts);
+    parts.heightAtRest = parts.hips.position.y;
+    parts.leftArm.rotation.z = 0.56;
+    parts.rightArm.rotation.z = -0.56;
+    parts.forearmL.rotation.x = parts.forearmR.rotation.x = -0.16;
+  }
   if (byName.SlotAnchor0 || byName.SlotAnchor1) {
     parts.slotAnchors = [byName.SlotAnchor0, byName.SlotAnchor1].filter(Boolean);
   }
@@ -168,14 +192,14 @@ function bindRigParts(assetId, root, clips) {
 }
 
 export class AssetRegistry {
-  constructor() {
+  constructor(onProgress) {
     this.loader = new GLTFLoader();
     this.glbTemplates = new Map();
     this.glbClips = new Map();
     this.manifest = { version: 3, models: {} };
     this.listeners = new Set();
     this.ready = false;
-    this.readyPromise = this._loadManifest();
+    this.readyPromise = this._loadManifest(onProgress);
   }
 
   onUpdate(fn) {
@@ -189,7 +213,7 @@ export class AssetRegistry {
     });
   }
 
-  async _loadManifest() {
+  async _loadManifest(onProgress) {
     try {
       const response = await fetch("assets3d/manifest.json", { cache: "no-store" });
       if (!response.ok) return;
@@ -199,7 +223,12 @@ export class AssetRegistry {
       const entries = Object.entries(data.models).filter(([, spec]) => spec && typeof spec.file === "string" && spec.file.trim());
       // Publish the batch once. A per-file notification re-created the entire
       // market and baked thumbnails again before the next model had arrived.
-      await Promise.allSettled(entries.map(([id, spec]) => this._loadGlb(id, spec)));
+      // Vy shares one geometry and atlas on land and in the river. Each use
+      // still needs its own skeleton, origin and accessories.
+      const sources = new Map();
+      let done = 0;
+      await Promise.allSettled(entries.map(([id, spec]) => this._loadGlb(id, spec, sources)
+        .finally(() => onProgress?.(++done, entries.length))));
     } catch (_) {
       // Fallback êm về Procedural
     } finally {
@@ -208,63 +237,56 @@ export class AssetRegistry {
     }
   }
 
-  _loadGlb(assetId, spec) {
-    return new Promise((resolve) => {
-      const url = "assets3d/" + spec.file.replace(/^\/+/, "");
-      this.loader.load(
-        url,
-        (gltf) => {
-          const wrapper = new THREE.Group();
-          const model = gltf.scene;
-          let hasEmbeddedTex = false;
-          model.traverse((node) => {
-            if (node.isMesh) {
-              node.castShadow = true;
-              node.receiveShadow = true;
-              if (node.isSkinnedMesh) node.frustumCulled = false;
-              if (node.material?.map) hasEmbeddedTex = true;
-            }
-          });
-          const isExternal = !!spec.external || hasEmbeddedTex;
-          enhanceGlbMaterials(model, { isExternal, assetId });
-
-          model.updateMatrixWorld(true);
-          if (!spec.preservePivot || isExternal) {
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3();
-            const center = new THREE.Vector3();
-            box.getSize(size);
-            box.getCenter(center);
-            const maxAxis = Math.max(size.y, size.x, size.z, 0.001);
-            const scale = spec.targetHeight ? spec.targetHeight / Math.max(size.y, 0.001) : 1 / maxAxis;
-            model.scale.setScalar(scale);
-            const yOffset = typeof spec.yOffset === "number" ? spec.yOffset : 0;
-            model.position.set(-center.x * scale, -box.min.y * scale + yOffset, -center.z * scale);
-          } else if (spec.targetHeight) {
-            const box = new THREE.Box3().setFromObject(model);
-            const h = box.max.y - box.min.y;
-            if (h > 0.05) {
-              const s = spec.targetHeight / h;
-              model.scale.setScalar(s);
-            }
-          }
-          if (typeof spec.rotationY === "number") model.rotation.y += spec.rotationY;
-          dressCharacter(model, assetId);
-          if (!isExternal) {
-            dressRiverCreature(model, assetId);
-            dressDiningProp(model, assetId);
-          }
-          wrapper.add(model);
-          wrapper.userData.isGlb = true;
-          wrapper.userData.isExternal = isExternal;
-          this.glbTemplates.set(assetId, wrapper);
-          this.glbClips.set(assetId, gltf.animations || []);
-          resolve();
-        },
-        undefined,
-        () => resolve()
-      );
+  async _loadGlb(assetId, spec, sources) {
+    const url = "assets3d/" + spec.file.replace(/^\/+/, "");
+    if (!sources.has(url)) sources.set(url, this.loader.loadAsync(url));
+    const gltf = await sources.get(url);
+    const wrapper = new THREE.Group();
+    const model = cloneWithSkeleton(gltf.scene);
+    let hasEmbeddedTex = false;
+    model.traverse((node) => {
+      if (node.isMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.isSkinnedMesh) node.frustumCulled = false;
+        if (node.material?.map) hasEmbeddedTex = true;
+      }
     });
+    const isExternal = !!spec.external || hasEmbeddedTex;
+    enhanceGlbMaterials(model, { isExternal, assetId });
+
+    model.updateMatrixWorld(true);
+    if (!spec.preservePivot) {
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const maxAxis = Math.max(size.y, size.x, size.z, 0.001);
+      const scale = spec.targetHeight ? spec.targetHeight / Math.max(size.y, 0.001) : 1 / maxAxis;
+      model.scale.setScalar(scale);
+      const yOffset = typeof spec.yOffset === "number" ? spec.yOffset : 0;
+      model.position.set(-center.x * scale, -box.min.y * scale + yOffset, -center.z * scale);
+    } else if (spec.targetHeight) {
+      const box = new THREE.Box3().setFromObject(model);
+      const h = box.max.y - box.min.y;
+      if (h > 0.05) {
+        const s = spec.targetHeight / h;
+        model.scale.setScalar(s);
+      }
+    }
+    if (spec.preservePivot && typeof spec.yOffset === "number") model.position.y += spec.yOffset;
+    if (typeof spec.rotationY === "number") model.rotation.y += spec.rotationY;
+    dressCharacter(model, assetId);
+    if (!isExternal) {
+      dressRiverCreature(model, assetId);
+      dressDiningProp(model, assetId);
+    }
+    wrapper.add(model);
+    wrapper.userData.isGlb = true;
+    wrapper.userData.isExternal = isExternal;
+    this.glbTemplates.set(assetId, wrapper);
+    this.glbClips.set(assetId, gltf.animations || []);
   }
 
   hasGlb(assetId) {

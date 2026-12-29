@@ -375,13 +375,88 @@ function tableRunner() {
   return cloth;
 }
 
+// A single instanced garnish layer follows the dish from the menu thumbnails
+// to the serving tray and the close-up. Different garnishes identify the meals.
+const brothLevel = { chao_trang: .20, canh_chua_ca_loc: .22, lau_mam: .25, lau_ca_linh_dien_dien: .23 };
+function finishMeal(model,id) {
+  const soup = brothLevel[id];
+  const grilled = id === 'ca_loc_nuong_trui' || id === 'ca_keo_nuong';
+  if (!soup && !grilled && id !== 'goi_bong_sung') return;
+  const art = new DetailBatch(new THREE.SphereGeometry(1,10,6),new THREE.MeshStandardMaterial({roughness:.61}));
+  const herb = (x,y,z,r) => {
+    for (let k=0;k<5;k++) {
+      const a = k*2.39;
+      art.place(x+r*.49*sin(a),y+.014*(k%2),z+r*.49*cos(a),.31*r,.13*r,.71*r,
+        [0x459343,0x77ba38,0xaccf4b][k%3],-.31,a,.08*sin(a));
+    }
+  };
+  if (soup) {
+    const porridge = id === 'chao_trang';
+    for(let i=0;i<23;i++) {
+      const a = i*2.4, r = (porridge ? .27 : .34)*Math.sqrt((i+.5)/23);
+      const x = cos(a)*r, z = sin(a)*r;
+      const color = porridge ? [0xffdf98,0xf3b66b,0xfff3d8,0x74b143] : [0xff9043,0xffdf63,0x72a83c,0xe95833];
+      art.place(x,soup+.008,z,.012,.012,.027,color[i%4],0,1.27*a);
+    }
+    herb(-.044,porridge ? .22 : .289,.006,.078);
+    if (porridge || id==='canh_chua_ca_loc') {
+      const glaze = new DetailBatch(new THREE.TorusGeometry(1,.019,6,40),
+        new THREE.MeshStandardMaterial({roughness:.39}));
+      const radius = porridge ? .371 : .431;
+      for (const offset of [0,-.036]) {
+        const r = radius+offset*.55;
+        glaze.place(0,soup+.023+offset,0,r,r,r,offset ? 0x56a4ab : 0x276095,PI/2);
+      }
+      glaze.addTo(model);
+    }
+  } else if (grilled) {
+    if (id==='ca_loc_nuong_trui') {
+      for (let j=-2;j<=2;j++) {
+        const x=j*.076, y=.248-.023*(j/2)**2;
+        for (const side of [-1,1]) {
+          art.place(x,y-.031,.074*side,.012,.01,.093,0x803c20,side*.55,.22);
+          art.place(x+.013,y-.028,.074*side,.008,.006,.089,0xffbf60,side*.55,.22);
+        }
+      }
+      for(const side of [-1,1]) art.place(.252,.153,.067*side,.022,.021,.014,0x582822);
+    }
+    herb(-.148,.08,.219,.094);
+    for(let k=0;k<6;k++) art.place(.041+.016*k,.076+.009*sin(k),.216-.002*k*k,.014,.014,.024,0xe44124,0,1.45);
+  } else {
+    for (let i=0;i<29;i++) {
+      const a = i*2.4, r = .27*Math.sqrt((i+1)/29);
+      art.place(r*cos(a),.32-.6*r,r*sin(a),.019,.016,.068,[0xffbdad,0xffefd1,0xa5ce42][i%3],.21,a);
+    }
+    herb(0,.304,0,.098);
+  }
+  art.addTo(model);
+}
+
 export function dressDiningProp(model,kind){
-  if(kind!=='table' && kind!=='counter')return;
+  if(kind!=='table' && kind!=='counter')return finishMeal(model,kind);
   const root=model.getObjectByName('Root');
   if(!root?.children.some(c=>c.material?.name==='mat_wood_plank'))return;
   const art=new MarketArt();
   if(kind==='table' && root.getObjectByName('SeatAnchor')){
     root.add(tableRunner());
+    // Give the paper lamp a little bronze cage. Both the lamp and the
+    // cushion belong to the same optional seating upgrade.
+    const upgrade = root.getObjectByName('UpgradeSeat');
+    const lamp = upgrade?.children.find(m => m.material?.name === 'mat_lantern_glow');
+    if (lamp) {
+      lamp.material = lamp.material.clone();
+      lamp.material.emissive.setHex(0xfd771f);
+      lamp.material.emissiveIntensity = .38;
+      lamp.material.color.setHex(0xffab4f);
+      const frame = new DetailBatch(new THREE.CylinderGeometry(1,1,1,12), new THREE.MeshStandardMaterial());
+      for (const y of [.828,.986]) frame.place(-.60,y,-.36,.076,.035,.076,0x955833);
+      frame.place(-.60,1.014,-.36,.031,.023,.031,BRASS);
+      for (let i=0; i<6; i++) {
+        const a = i*PI/3;
+        frame.place(-.60+.087*cos(a),.907,-.36+.087*sin(a),.006,.135,.006,0xb16b35);
+      }
+      frame.addTo(upgrade);
+    }
     // A glazed chopstick cup and a porcelain tea bowl on the right corner.
     const x=.641,z=-.366;
     art.pot.place(x,.926,z,.112,.257,.112,0xfce6bc);

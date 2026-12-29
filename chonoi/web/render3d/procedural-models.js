@@ -328,9 +328,12 @@ export function buildGuest(kind) {
     guest_man: { shirt: 0x5c7457, pants: 0x3a322c, skin: 0xe3b18a, hair: 0x26211f, bun: false, cap: true, capColor: 0x877250 },
     guest_woman: { shirt: 0xc26d72, pants: 0x2c2b30, skin: 0xf1c4a0, hair: 0x241d1c, bun: true, headband: true, headbandColor: 0xf0c975 },
     guest_elder: { shirt: 0xd9cdb8, pants: 0x3b3530, skin: 0xe5b895, hair: 0xd8dce0, bun: true },
+    guest_young_woman: { shirt: 0xaba3e6, pants: 0x37344c, skin: 0xffcba7, hair: 0x412720, headband: true, headbandColor: 0xf39f95 },
+    guest_girl_mai: { shirt: 0xffab7a, pants: 0x476985, skin: 0xffccac, hair: 0x482a25, headband: true, headbandColor: 0x57c9b3 },
   };
   const cfg = configs[kind] || configs.guest_elder;
   const root = new THREE.Group();
+  if (kind === 'guest_girl_mai') root.scale.setScalar(0.76);
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
@@ -780,6 +783,8 @@ export const PROCEDURAL_BUILDERS = {
   guest_man: () => buildGuest("guest_man"),
   guest_woman: () => buildGuest("guest_woman"),
   guest_elder: () => buildGuest("guest_elder"),
+  guest_young_woman: () => buildGuest("guest_young_woman"),
+  guest_girl_mai: () => buildGuest("guest_girl_mai"),
   ca_linh: () => buildFish("ca_linh"),
   ca_loc: () => buildFish("ca_loc"),
   ca_keo: () => buildFish("ca_keo"),
