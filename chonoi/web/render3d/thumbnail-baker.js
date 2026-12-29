@@ -46,15 +46,10 @@ export class ThumbnailBaker3D {
     this.pivot = new THREE.Group();
     this.scene.add(this.pivot);
 
-    this.bakeAll();
     this.unsubscribe = registry.onUpdate((assetId) => {
-      if (assetId === "*") this.bakeAll();
-      else if (THUMBNAIL_IDS.includes(assetId)) this.bakeOne(assetId);
+      if (assetId === "*") this.cache.clear();
+      else this.cache.delete(assetId);
     });
-  }
-
-  bakeAll() {
-    for (const id of THUMBNAIL_IDS) this.bakeOne(id);
   }
 
   bakeOne(assetId) {
@@ -140,6 +135,9 @@ export class ThumbnailBaker3D {
   }
 
   get(assetId) {
+    // Reading pixels synchronizes CPU and GPU. Avoid all 13 readbacks on
+    // the title screen, and never bake two versions of the same ingredient.
+    if (!this.cache.has(assetId) && THUMBNAIL_IDS.includes(assetId)) this.bakeOne(assetId);
     return this.cache.get(assetId) || null;
   }
 

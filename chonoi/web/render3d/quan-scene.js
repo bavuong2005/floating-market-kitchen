@@ -1,3 +1,5 @@
+import { DishTransfer } from "./dish-transfer.js";
+import { celebrate, poseDining, poseDock, poseService } from "./character-motion.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { createQuanLighting } from "./lighting.js";
 import { buildQuanArt, createDeckTexture, makeQuanFireflies } from "./quan-art.js";
@@ -33,6 +35,69 @@ function dishIdOf(obj) {
 
 const VY_SCALE = 1.24;
 
+// Ordinary customers keep their look for the whole visit. The simulation owns
+// named orders and their timers. Reserve those actors (and Dì Sáu's boat) first.
+const GUESTS = ["guest_young_woman", "guest_girl_mai", "guest_elder", "guest_man", "guest_woman"];
+const GUEST_NAMES = { guest_young_woman: "Lan", guest_girl_mai: "Bé Mai" };
+
+export function guestLooks(customers, tables, boat, guests = [], day = 1) {
+  const looks = new Map();
+  const used = new Set();
+  if (boat) used.add("guest_woman");
+  for (const c of customers) {
+    if (!c.guest_sprite) continue;
+    looks.set(c.table_id, c.guest_sprite);
+    used.add(c.guest_sprite);
+  }
+  for (const c of customers) {
+    const prev = tables.get(c.table_id);
+    if (c.guest_sprite || !prev?.guestKind || prev.customerId !== c.id || used.has(prev.guestKind)) continue;
+    looks.set(c.table_id, prev.guestKind);
+    used.add(prev.guestKind);
+  }
+  // Keep the named guests free for their own order later in this shift.
+  const reserved = guests.filter(g => g.from_day <= day).map(g => g.sprite);
+  const ordinary = GUESTS.filter(id => !reserved.includes(id));
+  for (const c of customers) {
+    if (looks.has(c.table_id)) continue;
+    const start = ((Number(c.id?.match(/\d+$/)?.[0]) || 1) - 1) % (ordinary.length || 1);
+    const choices = [...ordinary.slice(start), ...ordinary.slice(0,start), ...reserved];
+    for (const key of choices) {
+      if (used.has(key)) continue;
+      looks.set(c.table_id, key);
+      used.add(key);
+      break;
+    }
+  }
+  return looks;
+}
+
+function seatGuest(actor, isChild, cushion) {
+  const p = actor.userData.parts;
+  actor.userData.restScale ??= actor.scale.clone();
+  actor.scale.copy(actor.userData.restScale).multiplyScalar(isChild || actor.userData.isExternal ? VY_SCALE : 1.14);
+  if (!p?.marketRig) return;
+  // SeatAnchor is 8 cm above the floor. Align the back of each thigh with
+  // the stool, letting Mai's feet swing freely at the same tabletop.
+  const height = actor.children[0].scale.y * actor.scale.y;
+  actor.position.y = .38 - height*.22 + (cushion ? .06 : 0) + (isChild ? .16 : 0);
+  actor.position.z = -.045;
+  p.motion = null;
+  p.tableY = (.80-.08-actor.position.y)/height - (p.hips.position.y+p.bodyPivot.position.y);
+  p.seatedHeight = height;
+  if (isChild && !p.booster) {
+    // A small padded stool topper travels with Mai between tables.
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(.214, .203, .126, 24), mat(0xc34d46));
+    seat.position.y = (.38 + .08 + (cushion ? .06 : 0) - actor.position.y) / actor.scale.y;
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(.212, .009, 6, 24), mat(0xffcb62));
+    trim.rotation.x = Math.PI / 2;
+    trim.position.y = .043;
+    seat.add(trim);
+    p.booster = seat;
+    actor.add(seat);
+  }
+}
+
 export class QuanScene3D {
   constructor(registry, highQuality = true) {
     this.registry = registry;
@@ -43,6 +108,9 @@ export class QuanScene3D {
     this.fx = new ParticleFX3D(this.scene);
 
     this.time = 0;
+    this.focusDistance = 0;
+    this.focusPoint = new THREE.Vector3();
+    this.orbit = 0;
     this.boundsZ = 10;
     this.currentDayVisual = 0;
 
@@ -67,6 +135,8 @@ export class QuanScene3D {
     this.playerState = { x: 8, z: 5, yaw: 0, stride: 0, moving: false, initialized: false, handDish: null, servicePose: null };
     this.stoveEntries = new Map();
     this.tableEntries = new Map();
+    this.guestPool = new Map();
+    this.transfers = [];
     this.counterEntry = null;
     this.coolerMesh = null;
     this.deliveryDishes = [];
@@ -248,7 +318,10 @@ export class QuanScene3D {
     this.deliveryGroup.add(this.deliveryBoat);
     this.deliveryGuest = this.registry.create("guest_woman");
     this.deliveryGuest.position.set(0.1, 0.25, -0.55);
-    this.deliveryGuest.rotation.y = -Math.PI / 2;
+    this.deliveryGuest.rotation.y = -1.08;
+    if (this.deliveryGuest.userData.parts?.marketRig) {
+      this.deliveryGuest.userData.parts.head.rotation.x = -0.18;
+    }
     this.deliveryGroup.add(this.deliveryGuest);
     this.deliveryTrayAnchor = new THREE.Group();
     this.deliveryTrayAnchor.position.set(-0.1, 0.45, 0.55);
@@ -285,6 +358,7 @@ export class QuanScene3D {
       this.stoveEntries.clear();
       for (const [, entry] of this.tableEntries) this.houseRoot.remove(entry.mesh);
       this.tableEntries.clear();
+      this.guestPool.clear();
       if (this.counterEntry) {
         this.houseRoot.remove(this.counterEntry.mesh);
         this.counterEntry = null;
@@ -319,12 +393,6 @@ export class QuanScene3D {
 
   snapCameraBack() {
     this.peeking = false;
-    this.traumaShake = new TraumaShake3D({ decay: 2.4, maxOffset: 0.28, maxRoll: 0.015 });
-    this.playerPop = new SquashPop();
-    this._lookCenter = new THREE.Vector3(8.0, 0.55, 4.9);
-    this._tmpVec = new THREE.Vector3();
-    this._tmpProj = new THREE.Vector3();
-    this._popOut = { sx: 1, sy: 1, sz: 1 };
     this.targetPeekYaw = 0;
     this.targetPeekPitch = 0;
   }
@@ -339,12 +407,54 @@ export class QuanScene3D {
     this.traumaShake.reset();
     this.playerPop.reset();
     this.playerState.initialized = false;
+    this.playerState.yaw = 0;
+    this.playerState.servicePose = null;
+    this.cheerAt = undefined;
+    for (const entry of this.tableEntries.values()) {
+      entry.arrivesAt = 0;
+      entry.thanksAt = undefined;
+    }
+    this.transfers.forEach(transfer => transfer.finish());
+    this.transfers.length = 0;
+    if (this.playerMesh.userData.parts) this.playerMesh.userData.parts.motion = null;
+  }
+
+  _serviceGesture(kind, data, snap, reduced) {
+    const hand = this.playerMesh.userData.parts?.handAnchor;
+    const table = this.tableEntries.get(data.table_id);
+    const stove = this.stoveEntries.get(data.stove_id);
+    const counter = this.counterEntry?.mesh.userData.parts?.slotAnchors?.[data.slot];
+    const boat = kind === "boat_loaded" || kind === "boat_paid";
+    const target = boat ? snap?.boat?.boat_pos : counter ? snap?.counter?.pos :
+      table ? snap?.tables?.find(t => t.id === data.table_id)?.pos :
+        stove ? snap?.stoves?.find(s => s.id === data.stove_id)?.pos : null;
+    if (!target) return;
+    const [x, z] = this.playerState.initialized ? [this.playerState.x, this.playerState.z] : snap.player.pos;
+    const yaw = Math.atan2(target[0]-x, z-target[1]);
+    const pose = this.playerState.servicePose = { kind, at: this.time, until: this.time+.38, yaw };
+    if (reduced || !hand) return;
+    const pickup = kind === "dish_picked" || kind === "counter_picked";
+    const source = pickup ? (counter || stove?.mesh.userData.parts?.dishAnchor) : hand;
+    const dest = pickup ? hand : counter || table?.mesh.userData.parts?.dishAnchor;
+    if (!source?.children.length || (!dest && !boat) || !source.visible) return;
+    if (!pickup && !boat && kind !== "served" && kind !== "counter_placed") return;
+    const resolve = boat ? () => this.deliveryDishes[data.portions-1] : () => dest.children[0];
+    const transfer = new DishTransfer(source.children[0], resolve, this.time, !pickup,
+      !pickup && this.playerMesh.userData.parts.marketRig ? hand : null);
+    this.transfers.push(transfer);
+    if (pickup) pose.receiving = true;
+    else pose.releasing = true;
+    if (kind === "served") table.arrivesAt = this.time + transfer.duration;
   }
 
   handleEvents(events, snap, reducedMotion) {
     if (!events || !events.length) return;
     for (const e of events) {
       const d = e.data || {};
+      if (["served", "table_cleaned", "fish_turned", "cook_started", "dish_picked",
+          "counter_picked", "counter_placed", "boat_loaded", "boat_paid"].includes(e.name)) {
+        this._serviceGesture(e.name, d, snap, reducedMotion);
+      }
       if (e.name === "cook_started") {
         const entry = this.stoveEntries.get(d.stove_id);
         if (entry) entry.pop.trigger(1.16, 0.88, 0.20);
@@ -364,12 +474,12 @@ export class QuanScene3D {
         if (tEntry) tEntry.pop.trigger(1.12, 0.92, 0.20);
         this.playerPop.trigger(1.16, 0.86, 0.20);
         const tb = snap?.tables?.find((t) => t.id === d.table_id);
-        if (tb) {
-          const pos = this.simToWorld(tb.pos[0], tb.pos[1], 1.1, this._tmpVec);
-          this.fx.burst(pos.x, pos.y, pos.z, 8, e.name === "served" ? 0xfff0b3 : 0xa6f0e4, 2.5, 0.45, "sparkle", 0.75);
-          this.playerState.servicePose = { kind: e.name, until: performance.now() + 240 };
+        if (tb && !reducedMotion && !tEntry?.arrivesAt) {
+          const pos = this.simToWorld(tb.pos[0], tb.pos[1], .99, this._tmpVec);
+          this.fx.burst(pos.x, pos.y, pos.z, 7, e.name === "served" ? 0xfff0b3 : 0xa6f0e4, 2.1, .43, "sparkle", .59);
         }
       } else if (e.name === "paid" || e.name === "boat_paid") {
+        if (!reducedMotion && this.cheerAt === undefined) this.cheerAt = this.time;
         const tEntry = this.tableEntries.get(d.table_id);
         if (tEntry) tEntry.pop.trigger(1.14, 0.90, 0.22);
         if (!reducedMotion) this.traumaShake.add(0.18);
@@ -407,6 +517,17 @@ export class QuanScene3D {
     this.signMat.needsUpdate = true;
   }
 
+  _returnGuest(entry) {
+    if (!entry.guestMesh) return;
+    entry.guestMesh.removeFromParent();
+    if (!this.guestPool.has(entry.guestKind)) this.guestPool.set(entry.guestKind, []);
+    this.guestPool.get(entry.guestKind).push(entry.guestMesh);
+    entry.guestMesh = null;
+    entry.guestKind = null;
+    entry.arrivesAt = 0;
+    entry.thanksAt = undefined;
+  }
+
   _syncDishAnchor(anchor, currentKey, nextDishId, scale = 0.92) {
     if (!anchor || currentKey === nextDishId) return currentKey;
     while (anchor.children.length) anchor.remove(anchor.children[0]);
@@ -418,7 +539,43 @@ export class QuanScene3D {
     return nextDishId || null;
   }
 
-  update(snap, dt, { reducedMotion = false, paused = false } = {}) {
+  // In the read-only cast scene, frame the same actor already at the table.
+  // The camera follows the seat, never the bobbing head or moving wrist.
+  _focusGuest(id, orbit, dt, reduced, serving) {
+    const host = id === 'ut_vy_quan' ? this.playerMesh : id === 'ba_tu' ? this.baTuMesh : null;
+    const boat = id === 'guest_woman';
+    const actor = host || (boat ? this.deliveryGuest : [...this.tableEntries.values()].find(e=>e.guestKind === id)?.guestMesh);
+    if (!actor) return;
+    const center = actor.getWorldPosition(this.focusPoint);
+    const child = id === 'guest_girl_mai';
+    const height = (this.registry.manifest.models[id]?.targetHeight || 1.5) * actor.scale.y;
+    center.y += height * (host || boat ? .55 : child ? .63 : .61);
+    if (!host && !boat) center.z += .11;
+    const narrow = Math.max(1, .7 / this.camera.aspect);
+    const first = this.lastGuest !== id;
+    this.orbit = first || reduced ? orbit : damp(this.orbit, orbit, 14, dt);
+    this.approach = reduced ? 0 : first ? .135 : damp(this.approach,0,6,dt);
+    this.lastGuest = id;
+    // Keep the lens on one side of the aisle during the walk. Move the
+    // framing towards the table as Vy turns to pass Lan the plate.
+    const delivery = serving !== undefined;
+    if (delivery) {
+      center.x += serving*.65;
+      center.z -= serving*.51;
+    }
+    const azimuth = delivery ? .24+.08*serving : actor.rotation.y + (host ? .24 : boat ? .31 : -.31);
+    const angle = azimuth - this.orbit + this.peekYaw;
+    const yaw = id === 'ba_tu' ? THREE.MathUtils.clamp(angle,-.35,.27) : angle;
+    const pitch = (host ? .12 : boat ? .18 : .22) + this.peekPitch*.57;
+    const framing = delivery ? 1 + serving*(.19+.77*Math.max(0,1-this.camera.aspect)) : 1;
+    const distance = (host || boat ? height*2.05 : child ? 2.52 : 2.9) * narrow * framing * (this.zoomScale+this.approach);
+    const range = distance*Math.cos(pitch);
+    this.camera.position.set(center.x + range*Math.sin(yaw),center.y + distance*Math.sin(pitch),center.z + range*Math.cos(yaw));
+    this.camera.lookAt(center);
+    this.focusDistance = distance;
+  }
+
+  update(snap, dt, { reducedMotion = false, paused = false, closeUp = null, orbit = 0, showcase = false, serving } = {}) {
     if (!paused) this.time += dt;
     const meta = snap?.meta || {};
     this.boundsZ = meta.bounds?.z?.[1] || 10;
@@ -441,8 +598,17 @@ export class QuanScene3D {
       this.houseRoot.rotation.z = 0;
     }
 
+    // Bà stands in the central aisle for portraits. Keep the in-game station.
+    this.baTuMesh.position.x = showcase ? 11 : 13.8;
     if (this.baTuMesh?.userData.anim) this.baTuMesh.userData.anim.update(dt, "idle");
-    if (this.baTuMesh?.userData.parts?.head) {
+    if (this.baTuMesh?.userData.parts?.marketRig) {
+      poseDock(this.baTuMesh.userData.parts, this.time, reducedMotion, { elder: true, pitch: closeUp ? -.1 : -.23, look: closeUp ? .19 : -.17 });
+      if (this.cheerAt !== undefined) {
+        const elapsed = this.time - this.cheerAt;
+        if (reducedMotion || elapsed < 0 || elapsed >= 2.4) this.cheerAt = undefined;
+        else celebrate(this.baTuMesh.userData.parts, elapsed, false);
+      }
+    } else if (this.baTuMesh?.userData.parts?.head) {
       this.baTuMesh.userData.parts.head.rotation.y = reducedMotion ? 0 : Math.sin(this.time * 1.1) * 0.16;
       this.baTuMesh.userData.parts.head.rotation.x = -0.23;
     }
@@ -571,6 +737,11 @@ export class QuanScene3D {
     // 4 Bàn T1..T4 & Khách ngồi
     const byTable = {};
     for (const c of snap?.customers || []) byTable[c.table_id] = c;
+    const looks = guestLooks(snap?.customers || [], this.tableEntries, snap?.boat, meta.vision?.guests, day);
+    // Detach departing guests before filling seats, irrespective of table order.
+    for (const [id, entry] of this.tableEntries) {
+      if (entry.customerId !== byTable[id]?.id || entry.guestKind !== looks.get(id)) this._returnGuest(entry);
+    }
 
     const seenTables = new Set();
     for (const tb of snap?.tables || []) {
@@ -586,19 +757,29 @@ export class QuanScene3D {
       const tp = this.simToWorld(tb.pos[0], tb.pos[1], 0.05, this._tmpVec);
       entry.mesh.position.copy(tp);
       const tbPop = entry.pop.sample(dt, reducedMotion, this._popOut);
-      entry.mesh.scale.set(tbPop.sx, tbPop.sy, tbPop.sz);
+      // Keep seated people from stretching whenever their table reacts.
+      const accent = byTable[tb.id] ? .17 : 1;
+      entry.mesh.scale.set(lerp(1, tbPop.sx, accent), lerp(1, tbPop.sy, accent), lerp(1, tbPop.sz, accent));
 
       const parts = entry.mesh.userData.parts || {};
       if (parts.upgradeSeat) parts.upgradeSeat.visible = tb.id === "T1" && !!snap?.active_upgrades?.seat;
       if (parts.dirtyGroup) parts.dirtyGroup.visible = !!tb.dirty && !byTable[tb.id];
 
       const cust = byTable[tb.id];
+      if (entry.arrivesAt && (reducedMotion || this.time >= entry.arrivesAt)) {
+        if (!reducedMotion && cust?.state === "eating") {
+          entry.thanksAt = entry.arrivesAt;
+          this.fx.burst(tp.x, 1.03, tp.z+.16, 7, 0xffe79b, 1.9, .47, "sparkle", .55);
+        }
+        entry.arrivesAt = 0;
+      }
       if (cust) {
-        const spriteKey = cust.guest_sprite || (cust.id && (cust.id.charCodeAt(cust.id.length - 1) % 3 === 0 ? "guest_man" : cust.id.charCodeAt(cust.id.length - 1) % 3 === 1 ? "guest_woman" : "guest_elder")) || "guest_elder";
+        const spriteKey = looks.get(tb.id) || "guest_elder";
+        entry.customerId = cust.id;
+        const child = spriteKey === "guest_girl_mai";
         if (entry.guestKind !== spriteKey) {
-          if (entry.guestMesh && parts.seatAnchor) parts.seatAnchor.remove(entry.guestMesh);
-          entry.guestMesh = this.registry.create(spriteKey);
-          entry.guestMesh.scale.setScalar(1.14);
+          entry.guestMesh = this.guestPool.get(spriteKey)?.pop() || this.registry.create(spriteKey);
+          seatGuest(entry.guestMesh, child, parts.upgradeSeat?.visible);
           entry.guestKind = spriteKey;
           if (parts.seatAnchor) parts.seatAnchor.add(entry.guestMesh);
         }
@@ -610,10 +791,23 @@ export class QuanScene3D {
           const pLeft = cust.patience_ticks_left ?? cust.patience_ticks;
           const pMax = cust.patience_max_ticks || ((meta.patience_s || 60) * 60);
           const angry = cust.state !== "eating" && pLeft !== undefined && pMax > 0 && pLeft / pMax < 0.25;
-          if (cust.state === "eating") {
+          if (gp.marketRig) {
+            const shallow = ['ca_loc_nuong_trui','ca_keo_nuong'].includes(dishIdOf(cust));
+            gp.foodY = gp.tableY + (shallow ? .134 : .233)*(child ? .77 : .94)/gp.seatedHeight;
+            // A waiting diner acknowledges Vy as she approaches the table.
+            const dx = this.playerState.x-tb.pos[0], dz = tb.pos[1]-this.playerState.z;
+            const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(dx,dz),2,5);
+            const gaze = near * THREE.MathUtils.clamp(Math.atan2(dx,Math.max(.9,dz)), -.41, .41);
+            if (cust.state !== "eating" || reducedMotion) entry.thanksAt = undefined;
+            const thanks = entry.thanksAt === undefined ? Infinity : this.time - entry.thanksAt;
+            const eating = cust.state === "eating" && !(entry.arrivesAt > this.time) && thanks >= .51;
+            poseDining(gp, this.time, paused ? 0 : dt, child, eating, angry, reducedMotion,
+              tb.pos[0]*.73 + tb.pos[1]*.48, gaze, thanks);
+          } else if (cust.state === "eating") {
             gp.head.rotation.x = -0.13 + (reducedMotion ? 0 : Math.sin(this.time * 6) * 0.14);
             gp.head.rotation.y = 0;
-            if (gp.rightArm) gp.rightArm.rotation.x = -0.85 + (reducedMotion ? 0 : Math.sin(this.time * 6) * 0.35);
+            const bite = reducedMotion ? 0 : Math.sin(this.time * 4.5);
+            if (gp.rightArm) gp.rightArm.rotation.x = -0.85 + bite * 0.22;
           } else if (angry) {
             gp.head.rotation.y = reducedMotion ? 0 : Math.sin(this.time * 12) * 0.24;
             gp.head.rotation.x = -0.35;
@@ -623,18 +817,17 @@ export class QuanScene3D {
             if (gp.rightArm) gp.rightArm.rotation.x = -0.45;
           }
         }
-        entry.dishKey = this._syncDishAnchor(parts.dishAnchor, entry.dishKey, cust.state === "eating" ? dishIdOf(cust) : null);
+        if (parts.dishAnchor) parts.dishAnchor.position.z = child ? -.159 : -.025;
+        entry.dishKey = this._syncDishAnchor(parts.dishAnchor, entry.dishKey, cust.state === "eating" ? dishIdOf(cust) : null, child ? .71 : .87);
       } else {
-        if (entry.guestMesh && parts.seatAnchor) {
-          parts.seatAnchor.remove(entry.guestMesh);
-          entry.guestMesh = null;
-          entry.guestKind = null;
-        }
+        this._returnGuest(entry);
+        entry.customerId = null;
         entry.dishKey = this._syncDishAnchor(parts.dishAnchor, entry.dishKey, null);
       }
     }
     for (const [id, entry] of this.tableEntries) {
       if (!seenTables.has(id)) {
+        this._returnGuest(entry);
         this.houseRoot.remove(entry.mesh);
         this.tableEntries.delete(id);
       }
@@ -645,7 +838,12 @@ export class QuanScene3D {
       const boat = snap.boat;
       const atDock = snap.phase_tick >= boat.arrival && snap.phase_tick < boat.departure;
       this.deliveryGroup.visible = atDock;
+      // Dì Sáu can also have a named table order on the same evening.
+      this.deliveryGuest.visible = !snap.customers?.some(c => c.guest_sprite === "guest_woman");
       if (atDock) {
+        if (this.deliveryGuest.userData.parts?.marketRig) {
+          poseDock(this.deliveryGuest.userData.parts, this.time, reducedMotion, { greeting: true, pitch: -.18, offset: 1.7 });
+        }
         const glide = reducedMotion ? 0 : Math.max(
           0,
           1 - (snap.phase_tick - boat.arrival) / 120,
@@ -680,19 +878,22 @@ export class QuanScene3D {
         this.playerState.initialized = true;
       }
       const prevX = this.playerState.x, prevZ = this.playerState.z;
-      this.playerState.x = damp(this.playerState.x, tx, 20, dt);
-      this.playerState.z = damp(this.playerState.z, tz, 20, dt);
+      this.playerState.x = damp(this.playerState.x, tx, 20, paused ? 0 : dt);
+      this.playerState.z = damp(this.playerState.z, tz, 20, paused ? 0 : dt);
       const dx = this.playerState.x - prevX;
       const dzSim = this.playerState.z - prevZ;
       const moveDist = Math.hypot(dx, dzSim);
-      this.playerState.moving = !paused && moveDist > 0.004;
+      const speed = dt > 0 ? moveDist / dt : 0;
+      this.playerState.moving = !paused && speed > .11;
 
-      if (this.playerState.moving) {
-        const targetYaw = Math.atan2(dx, -dzSim);
+      const gesture = this.playerState.servicePose;
+      const interacting = !paused && gesture?.until > this.time && speed < .9;
+      if (this.playerState.moving || interacting) {
+        const targetYaw = interacting ? gesture.yaw : Math.atan2(dx, -dzSim);
         let diff = targetYaw - this.playerState.yaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        this.playerState.yaw += diff * (1 - Math.exp(-16 * dt));
+        this.playerState.yaw += reducedMotion ? diff : diff * (1 - Math.exp(-16 * dt));
         this.playerState.stride += moveDist * 9.5;
       }
 
@@ -708,20 +909,27 @@ export class QuanScene3D {
 
       if (this.playerMesh.userData.anim) {
         this.playerMesh.userData.anim.update(dt, this.playerState.moving ? "walk" : "idle");
+      } else if (parts.marketRig) {
+        this.playerMesh.scale.lerp(this._tmpProj.setScalar(VY_SCALE), .83);
+        poseService(parts, this.time, paused ? 0 : dt, speed, !!handDishId, this.playerState.servicePose, reducedMotion);
       } else if (parts.hasSkinnedMesh) {
         if (parts.head) parts.head.rotation.x = -0.19;
-        // Model SkinnedMesh 9 xương: hạ tay khỏi A-pose, sải chân bước thật & giơ tay bưng đĩa!
+        // Giữ tay đỡ sát đáy đĩa khi đi, thả khuỷu về tư thế nghỉ sau khi giao.
         const hop = this.playerState.moving && !reducedMotion ? Math.abs(Math.sin(this.playerState.stride)) * 0.055 : 0;
         this.playerMesh.position.y += hop;
         this.playerMesh.rotation.z = this.playerState.moving && !reducedMotion ? Math.sin(this.playerState.stride) * 0.045 : 0;
         if (parts.leftLeg) parts.leftLeg.rotation.x = swing;
         if (parts.rightLeg) parts.rightLeg.rotation.x = -swing;
+        if (parts.shinL) parts.shinL.rotation.x = Math.max(0, swing) * 0.45;
+        if (parts.shinR) parts.shinR.rotation.x = Math.max(0, -swing) * 0.45;
         if (handDishId) {
-          if (parts.leftArm) { parts.leftArm.rotation.z = 0.42; parts.leftArm.rotation.x = -0.95; }
-          if (parts.rightArm) { parts.rightArm.rotation.z = -0.42; parts.rightArm.rotation.x = -0.95; }
-          if (parts.forearmL) parts.forearmL.rotation.x = -0.45;
-          if (parts.forearmR) parts.forearmR.rotation.x = -0.45;
-        } else if (this.playerState.servicePose && this.playerState.servicePose.until > performance.now()) {
+          if (parts.leftArm) parts.leftArm.rotation.set(-0.85, 0, 0.58);
+          if (parts.rightArm) parts.rightArm.rotation.set(-0.85, 0, -0.58);
+          if (parts.forearmL) parts.forearmL.rotation.x = -0.74;
+          if (parts.forearmR) parts.forearmR.rotation.x = -0.74;
+        } else if (this.playerState.servicePose && this.playerState.servicePose.until > this.time) {
+          if (parts.forearmL) parts.forearmL.rotation.x = -0.28;
+          if (parts.forearmR) parts.forearmR.rotation.x = -0.28;
           if (parts.leftArm) { parts.leftArm.rotation.z = 0.45; parts.leftArm.rotation.x = -0.75; }
           if (parts.rightArm) { parts.rightArm.rotation.z = -0.45; parts.rightArm.rotation.x = -0.95 + Math.sin(this.time * 24) * 0.30; }
         } else {
@@ -745,7 +953,7 @@ export class QuanScene3D {
         if (handDishId) {
           if (parts.leftArm) parts.leftArm.rotation.x = -1.15;
           if (parts.rightArm) parts.rightArm.rotation.x = -1.15;
-        } else if (this.playerState.servicePose && this.playerState.servicePose.until > performance.now()) {
+        } else if (this.playerState.servicePose && this.playerState.servicePose.until > this.time) {
           if (parts.leftArm) parts.leftArm.rotation.x = -0.9;
           if (parts.rightArm) parts.rightArm.rotation.x = -1.1 + Math.sin(this.time * 24) * 0.35;
         } else {
@@ -753,7 +961,11 @@ export class QuanScene3D {
           if (parts.rightArm) parts.rightArm.rotation.x = swing * 0.7;
         }
       }
-      this.playerState.handDish = this._syncDishAnchor(parts.handAnchor, this.playerState.handDish, handDishId, 0.58);
+      this.playerState.handDish = this._syncDishAnchor(parts.handAnchor, this.playerState.handDish, handDishId, parts.marketRig ? 0.39 : 0.58);
+    }
+
+    for (let i = this.transfers.length-1; i >= 0; i--) {
+      if (!this.transfers[i].update(this.time, reducedMotion)) this.transfers.splice(i,1);
     }
 
     // Vòng sáng chỉ đối tượng tương tác
@@ -798,13 +1010,16 @@ export class QuanScene3D {
     );
     this.camera.lookAt(lookCenter.x + sh.x * 0.3, lookCenter.y + sh.y * 0.3, lookCenter.z);
     if (sh.roll !== 0) this.camera.rotation.z += sh.roll;
+    this.focusDistance = 0;
+    if (closeUp) this._focusGuest(closeUp,orbit,dt,reducedMotion,serving);
+    else this.lastGuest = null;
 
     const durationTicks = (meta.duration_s || 180) * 60;
     const progress = snap?.time_left_ticks !== undefined
       ? 1 - Math.max(0, Math.min(1, snap.time_left_ticks / durationTicks))
       : 0.5;
     this.lighting.update(progress, this.time, Math.min(1, cookingCount * 0.65), reducedMotion, day);
-    this.fx.update(dt);
+    this.fx.update(paused ? 0 : dt, reducedMotion);
   }
 
   projectSim(simX, simZ, width, height, offsetY = 1.65) {
@@ -826,7 +1041,8 @@ export class QuanScene3D {
       if (!mesh?.parent || !mesh.visible) return;
       const head = mesh.userData.parts?.head;
       const center = this._tmpVec;
-      if (head?.isObject3D && !head.isBone) head.getWorldPosition(center);
+      if (mesh.userData.parts?.marketRig) head.localToWorld(center.set(0, .17, .035));
+      else if (head?.isObject3D && !head.isBone) head.getWorldPosition(center);
       else mesh.localToWorld(center.set(0, 1.13, 0));
       const a = this._projectPoint(this._tmpProj.copy(center).addScaledVector(this.camera.up, 0.52), width, height);
       const b = this._projectPoint(this._tmpProj.copy(center).addScaledVector(this.camera.up, -0.49), width, height);
@@ -837,7 +1053,14 @@ export class QuanScene3D {
     };
     add("player", this.playerMesh);
     add("ba_tu", this.baTuMesh);
-    for (const [id, entry] of this.tableEntries) add(id, entry.guestMesh);
+    if (this.deliveryGroup?.visible) add("boat", this.deliveryGuest);
+    for (const [id, entry] of this.tableEntries) {
+      add(id, entry.guestMesh);
+      if (faces[id]) {
+        faces[id].guestName = GUEST_NAMES[entry.guestKind];
+        faces[id].actorId = entry.guestKind;
+      }
+    }
     return faces;
   }
 

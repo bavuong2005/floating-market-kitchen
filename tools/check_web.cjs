@@ -22,6 +22,7 @@ for (const name of classicFiles) {
 const moduleFiles = [
   path.join(web, "app.js"),
   path.join(web, "hud.js"),
+  path.join(web, "title-art.js"),
   ...fs.readdirSync(path.join(web, "render3d"))
     .filter((f) => f.endsWith(".js"))
     .map((f) => path.join(web, "render3d", f)),

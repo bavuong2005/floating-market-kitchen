@@ -4,26 +4,23 @@ Thư mục này tổng hợp đầy đủ **ảnh concept 3D sẵn sàng upload 
 
 ---
 
-## 1. Ảnh sẵn sàng đưa thẳng vào Tripo3D / Hunyuan3D / Meshy (5 ảnh đã tạo xong!)
+## 1. Ảnh sẵn sàng đưa thẳng vào Tripo3D / Hunyuan3D / Meshy (9 ảnh đã tạo xong!)
 
 | Ưu tiên | Asset ID | Nhân vật / Sinh vật | Ảnh concept 3D sạch (nền phẳng) | Ảnh tham chiếu gốc | Lệnh nhập vào game |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **P0** | `ut_vy_quan` / `ut_vy_river` | **Út Vy** (khăn xanh ngọc, áo bà ba vàng nghệ, tạp dề xanh) | [ut_vy_concept.jpg](ut_vy_concept.jpg) | [ref_characters_ending.png](references/ref_characters_ending.png) | `python tools/import_glb.py <file.glb> ut_vy_quan` |
 | **P0** | `ba_tu` | **Bà Tư** (tóc bạc, khăn rằn ca-rô tím trắng, áo bà ba nâu mận) | [ba_tu_concept.jpg](ba_tu_concept.jpg) | [ref_characters_ending.png](references/ref_characters_ending.png) | `python tools/import_glb.py <file.glb> ba_tu` |
 | **P0** | `guest_woman` | **Dì Sáu** (áo bà ba hồng san hô, hoa 5 cánh bên tai) | [di_sau_concept.jpg](di_sau_concept.jpg) | [ref_quan.png](references/ref_quan.png) | `python tools/import_glb.py <file.glb> guest_woman` |
+| **P0** | `guest_man` | **Chú Bảy** (áo bà ba xanh đá xắn tay, nón lá đeo sau lưng) | [chu_bay_concept.jpg](chu_bay_concept.jpg) | [ref_guests_cooler.png](references/ref_guests_cooler.png), [ref_quan.png](references/ref_quan.png) | `python tools/import_glb.py <file.glb> guest_man` |
+| **P0** | `guest_elder` | **Khách lớn tuổi phụ** (tóc bạc búi thấp, áo bà ba xanh cốm) | [guest_elder_concept.jpg](guest_elder_concept.jpg) | [ref_guests_cooler.png](references/ref_guests_cooler.png) | `python tools/import_glb.py <file.glb> guest_elder` |
 | **P0** | `ca_loc` | **Cá Lóc** (vảy xanh rêu đốm vàng, vây lưng dài) | [ca_loc_concept.jpg](ca_loc_concept.jpg) | [ref_river.png](references/ref_river.png) | `python tools/import_glb.py <file.glb> ca_loc` |
 | **P0** | `ca_sau` | **Cá Sấu Năm Chèo** (vảy gai lưng xanh rêu, mắt vàng) | [ca_sau_concept.jpg](ca_sau_concept.jpg) | [ref_river.png](references/ref_river.png) | `python tools/import_glb.py <file.glb> ca_sau` |
+| **Mới** | `guest_young_woman` *(thêm mới)* | **Chị Lan** (gái trẻ ~20 tuổi, tóc ngang vai kẹp nơ đào, áo bà ba tím lavender) | [chi_lan_concept.jpg](chi_lan_concept.jpg) | Đồng bộ style `ut_vy_concept.jpg` | *(thêm vào `manifest.json` + pool khách trong `quan-scene.js` khi nhập `.glb`)* |
+| **Mới** | `guest_girl_mai` *(thêm mới)* | **Bé Mai** (gái trẻ ~18–20 tuổi, tóc tết 2 bím nơ xanh ngọc, áo cổ tròn cam mơ) | [be_mai_concept.jpg](be_mai_concept.jpg) | Đồng bộ style `ut_vy_concept.jpg` | *(thêm vào `manifest.json` + pool khách trong `quan-scene.js` khi nhập `.glb`)* |
 
 ---
 
 ## 2. Danh sách còn lại cần tạo (dùng ảnh tham chiếu gốc + Prompt chuẩn)
-
-### Nhóm P0 — Khách quen còn lại
-
-| Asset ID | Nhân vật | Ảnh tham chiếu gốc | Prompt chuẩn (dán vào Text-to-3D hoặc tạo ảnh A-pose trước) |
-| :--- | :--- | :--- | :--- |
-| `guest_man` | **Chú Bảy** | [ref_guests_cooler.png](references/ref_guests_cooler.png), [ref_quan.png](references/ref_quan.png) | `Cute 3D chibi Mekong Vietnamese uncle, 2.5-head Petit Planet style, symmetrical A-pose, warm friendly smile, slate-blue rolled-sleeve shirt (#4d788c), woven conical non la straw hat resting on upper back, dark pants, hand-painted PBR texture` |
-| `guest_elder` | **Khách lớn tuổi** | [ref_guests_cooler.png](references/ref_guests_cooler.png) | `Cute 3D chibi friendly Mekong Vietnamese elder guest, 2.5-head Petit Planet style, symmetrical A-pose, silver hair bun, soft sage-green traditional ao ba ba shirt, dark trousers, hand-painted PBR texture` |
 
 ### Nhóm P1 — Cá & Thực vật sông
 

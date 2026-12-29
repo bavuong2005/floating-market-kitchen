@@ -1,39 +1,55 @@
 {
   "version": 2,
-  "notes": "30 mô hình 3D điêu khắc chuẩn glTF 2.0 (.glb) sinh bởi tools/generate_3d_assets.py. Có thể thay từng file .glb bất kỳ.",
+  "notes": "Nhân vật có màu và khung xương trong characters/. Các mô hình còn lại được dựng bằng tools/generate_3d_assets.py.",
   "models": {
     "ut_vy_quan": {
-      "file": "ut_vy_hunyuan.glb",
+      "file": "characters/ut_vy.glb",
       "external": true,
-      "preservePivot": false,
+      "preservePivot": true,
       "targetHeight": 1.5
     },
     "ut_vy_river": {
-      "file": "ut_vy_hunyuan.glb",
+      "file": "characters/ut_vy.glb",
       "external": true,
-      "preservePivot": false,
+      "preservePivot": true,
       "targetHeight": 1.5,
       "yOffset": -0.78
     },
     "ba_tu": {
-      "file": "ba_tu.glb",
+      "file": "characters/ba_tu.glb",
+      "external": true,
       "preservePivot": true,
       "targetHeight": 1.46
     },
     "guest_man": {
-      "file": "guest_man.glb",
+      "file": "characters/chu_bay.glb",
+      "external": true,
       "preservePivot": true,
       "targetHeight": 1.48
     },
     "guest_woman": {
-      "file": "guest_woman.glb",
+      "file": "characters/di_sau.glb",
+      "external": true,
       "preservePivot": true,
       "targetHeight": 1.46
     },
     "guest_elder": {
-      "file": "guest_elder.glb",
+      "file": "characters/guest_elder.glb",
+      "external": true,
       "preservePivot": true,
       "targetHeight": 1.44
+    },
+    "guest_young_woman": {
+      "file": "characters/guest_lan.glb",
+      "external": true,
+      "preservePivot": true,
+      "targetHeight": 1.5
+    },
+    "guest_girl_mai": {
+      "file": "characters/guest_mai.glb",
+      "external": true,
+      "preservePivot": true,
+      "targetHeight": 1.1
     },
     "ca_linh": {
       "file": "ca_linh.glb",

@@ -704,15 +704,11 @@ export function getSoftGlowSpriteTexture() {
   });
 }
 
-/**
- * Gắn toàn bộ texture vẽ tay & hiệu chỉnh PBR ấm áp chuẩn Petit Planet cho model .glb.
- * Lưu ý quan trọng (Hướng 1): Nếu model .glb nhập từ Tripo3D / Meshy / Hunyuan3D / Blender
- * ĐÃ có sẵn texture PBR (mat.map) -> giữ nguyên vật liệu đã được tác giả cân chỉnh.
- * Không cộng rim/SSS hay nâng bóng màu lên atlas của model nhập vào.
- */
 export function enhanceGlbMaterials(root, opts = {}) {
   const isExternal = !!opts.isExternal;
   const assetId = opts.assetId || "";
+  const character = root.getObjectByName("MarketCharacter");
+  if (character?.isSkinnedMesh && character.material?.map) return;
   // GLTFLoader đã thiết lập color space và các thông số PBR từ glTF.
   // Shader màu nội bộ làm sai sắc trên model có texture và cả các normal đã bake.
   if (isExternal && (assetId === "ut_vy_quan" || assetId === "ut_vy_river")) {

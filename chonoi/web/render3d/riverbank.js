@@ -108,9 +108,9 @@ export function jettyDetails() {
   return group;
 }
 
-export function actorShadows() {
+export function actorShadows(positions = [[1.3,-2.05],[2.68,-1.95]]) {
   const art = new MarketArt();
-  for (const [x,z] of [[1.3,-2.05],[2.68,-1.95]]) {
+  for (const [x,z] of positions) {
     art.shade(x,0.48,z,1.27,0.84);
     for(const d of [-1,1]) art.shade(x+d*0.12,0.482,z+0.035,0.34,0.39);
   }

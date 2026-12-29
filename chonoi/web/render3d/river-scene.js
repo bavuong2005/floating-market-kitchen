@@ -1,3 +1,5 @@
+import { CAST, albumLayout } from "../cast.js";
+import { poseDock, poseSwim, poseAlbum } from "./character-motion.js";
 import { actorShadows, jettyDetails, riverbank, veranda } from "./riverbank.js";
 import { disposeDetails } from "./scenery.js";
 import { makeRiverGarden } from "./river-garden.js";
@@ -548,6 +550,9 @@ export class RiverScene3D {
   _buildStoryActors() {
     if (this.storyGroup) this.scene.remove(this.storyGroup);
     this.storyGroup = new THREE.Group();
+    this.albumActors = new Map();
+    this.albumShadow = actorShadows([[2, -2]]);
+    this.storyGroup.add(this.albumShadow);
 
     this.menuBoat = this.registry.create("boat");
     this.menuBoat.add(this.fittings[0]);
@@ -654,7 +659,7 @@ export class RiverScene3D {
   }
 
   triggerPlayerPose(kind, durationMs) {
-    this.playerState.pose = { kind, until: performance.now() + durationMs };
+    this.playerState.pose = { kind, at: this.time, until: this.time + durationMs / 1000 };
   }
 
   handleEvents(events, snap, reducedMotion) {
@@ -700,6 +705,8 @@ export class RiverScene3D {
     this.traumaShake.reset();
     this.playerPop.reset();
     this.playerState.initialized = false;
+    this.playerState.pose = null;
+    if (this.playerMesh.userData.parts) this.playerMesh.userData.parts.motion = null;
     this.camInitialized = false;
     this.catchPulse.active = false;
     if (this.catchPulseMesh) this.catchPulseMesh.visible = false;
@@ -776,7 +783,34 @@ export class RiverScene3D {
     this.lighting.update(progress, playerX, playerDepth);
   }
 
-  updateShowcase(dt, mode, reducedMotion) {
+  _showAlbum(album, time, dt, reduced, width, height) {
+    const member = CAST[album.index];
+    if (!this.albumActors.has(member.id)) {
+      const actor = this.registry.create(member.id);
+      actor.position.set(2, .49, -2);
+      actor.traverse(obj => obj.layers.enable(1));
+      this.storyGroup.add(actor);
+      this.albumActors.set(member.id, actor);
+    }
+    const actor = this.albumActors.get(member.id);
+    actor.visible = true;
+
+    if (actor.userData.parts?.marketRig) poseAlbum(actor.userData.parts, album, time, dt, reduced);
+    const layout = albumLayout(width, height);
+    const modelH = this.registry.manifest.models[member.id]?.targetHeight || 1.5;
+    const fit = Math.max(1.92, modelH*1.13) / Math.max(.15, layout.space / height);
+    const extent = Math.max(fit, (layout.wide ? 3.45 : 1.45) * height / width);
+    const distance = extent / (2*Math.tan(THREE.MathUtils.degToRad(this.camera.fov)*.5));
+    const x = 2 + (.5-layout.actorX/width) * extent * width/height;
+    const y = .49 + modelH*.5 + (layout.actorY/height-.5) * extent;
+    const yaw = album.yaw + Math.atan2(x-2, distance) + .095;
+    const delta = Math.atan2(Math.sin(yaw-actor.rotation.y),Math.cos(yaw-actor.rotation.y));
+    actor.rotation.y = reduced ? yaw : damp(actor.rotation.y, actor.rotation.y+delta, 17, dt);
+    this.camera.position.set(x, y + .115*distance, distance-2);
+    this.camera.lookAt(x, y, -2);
+  }
+
+  updateShowcase(dt, mode, reducedMotion, story = {}, width = 1280, height = 720) {
     this.time += dt;
     this.storyGroup.visible = true;
     this.playerMesh.visible = false;
@@ -790,7 +824,26 @@ export class RiverScene3D {
       this.menuBoat.position.y = -0.09 + bob * 0.55;
       this.menuBoat.rotation.z = reducedMotion ? 0 : Math.sin(this.time * 1.3) * 0.035;
     }
-    if (this.dialogueBaTu?.userData.parts?.head) {
+    const album = mode === "album";
+    this.dialogueBaTu.visible = this.dialogueVy.visible = !album;
+    this.albumShadow.visible = album;
+    for (const actor of this.albumActors.values()) actor.visible = false;
+    if (album) {
+      this._showAlbum(story.album, story.time, dt, reducedMotion, width, height);
+      this._updateShadersAndClouds(dt, .2, 3, 0, reducedMotion);
+      this.feet.visible = false;
+      this.fx.update(dt, reducedMotion);
+      return;
+    }
+    const elderParts = this.dialogueBaTu?.userData.parts;
+    const menu = mode === "menu";
+    const talkTime = story.time ?? this.time;
+    if (elderParts?.marketRig) {
+      poseDock(elderParts, talkTime, reducedMotion, {
+        elder: true, look: menu ? -.14 : .18, listening: !menu && story.elder === false,
+        speaking: story.elder && story.speaking, expression: story.elder ? story.expression : "happy",
+      });
+    } else if (elderParts?.head) {
       const parts = this.dialogueBaTu.userData.parts;
       const breathe = reducedMotion ? 0 : Math.sin(this.time * 1.84) * 0.037;
       parts.head.rotation.y = (mode === "menu" ? -0.14 : 0.18) + breathe;
@@ -802,7 +855,12 @@ export class RiverScene3D {
       }
     }
     const vyParts = this.dialogueVy?.userData.parts;
-    if (vyParts?.head) {
+    if (vyParts?.marketRig) {
+      poseDock(vyParts, talkTime, reducedMotion, {
+        greeting: menu, look: menu ? .11 : -.145, listening: !menu && story.elder,
+        speaking: !story.elder && story.speaking, expression: !story.elder ? story.expression : "happy",
+      });
+    } else if (vyParts?.head) {
       vyParts.head.rotation.y = reducedMotion ? 0 : Math.sin(this.time * 1.1 + 1) * 0.08;
       vyParts.head.rotation.x = reducedMotion ? 0 : Math.sin(this.time * 2.1) * 0.035;
       if (vyParts.hasSkinnedMesh) {
@@ -835,12 +893,13 @@ export class RiverScene3D {
       this.camera.position.set(focusX - 0.65 + sway, 1.49, framing - 2.0);
       this.camera.lookAt(focusX, wide ? 1.22 : 1.56, -2.0);
     } else {
-      const framing = Math.max(5.6, 4.45 / this.camera.aspect);
-      this.camera.position.set(2.0, 1.66, framing - 2.0);
-      this.camera.lookAt(2.0, 0.69, -2.0);
+      const framing = Math.max(height < 465 ? 5.72 : 4.64, 3.28 / this.camera.aspect);
+      const center = height < 465 ? .54 : width < 510 ? .48 : .815;
+      this.camera.position.set(2.0, 1.63, framing - 2.0);
+      this.camera.lookAt(2.0, center, -2.0);
     }
     this._updateShadersAndClouds(dt, mode === "menu" ? 0.12 : 0.22, 3, 0, reducedMotion);
-    this.fx.update(dt);
+    this.fx.update(dt, reducedMotion);
   }
 
   update(snap, dt, { reducedMotion = false, paused = false } = {}) {
@@ -865,8 +924,9 @@ export class RiverScene3D {
         this.playerState.initialized = true;
       }
       const prevX = this.playerState.x, prevY = this.playerState.y;
-      this.playerState.x = damp(this.playerState.x, tx, 18, dt);
-      this.playerState.y = damp(this.playerState.y, td, 18, dt);
+      const step = paused ? 0 : dt;
+      this.playerState.x = damp(this.playerState.x, tx, 18, step);
+      this.playerState.y = damp(this.playerState.y, td, 18, step);
       const vx = dt > 0.0001 ? (this.playerState.x - prevX) / dt : 0;
       const vy = dt > 0.0001 ? (this.playerState.y - prevY) / dt : 0;
       this.playerState.vx = vx;
@@ -877,7 +937,7 @@ export class RiverScene3D {
       const targetPitch = underwater
         ? Math.atan2(vy, Math.abs(vx) + 0.55) * 0.9 + 0.42
         : (Math.abs(vx) > 0.3 ? 0.45 : 0.0);
-      this.playerState.divePitch = damp(this.playerState.divePitch, targetPitch, 10, dt);
+      this.playerState.divePitch = damp(this.playerState.divePitch, targetPitch, 10, step);
 
       // Khi nổi trên mặt nước (d=0), đầu & vai Vy nhô thoáng trên mặt sóng
       const worldY = underwater
@@ -893,11 +953,14 @@ export class RiverScene3D {
       const pop = this.playerPop.sample(dt, reducedMotion, this._popOut);
       this.playerMesh.scale.set(1.55 * pop.sx, 1.55 * pop.sy, 1.55 * pop.sz);
 
-      const now = performance.now();
-      const activePose = this.playerState.pose && this.playerState.pose.until > now ? this.playerState.pose.kind : null;
+      const activePose = this.playerState.pose && this.playerState.pose.until > this.time ? this.playerState.pose.kind : null;
 
-      if (parts.hasSkinnedMesh) {
-        // Model Hunyuan3D đã gắn 9 xương thật: bơi sải tay, đạp chân, vươn bắt cá & giật mình khi bị táp!
+      if (parts.marketRig) {
+        const dive = poseSwim(this.playerMesh, this.playerState, this.time, paused ? 0 : dt, speed, underwater, reducedMotion);
+        this.playerMesh.position.y = -this.playerState.y + (1 - dive) * (.19 + (reducedMotion ? 0 : .065*Math.sin(2.4*this.time)));
+        this.playerMesh.scale.lerp(this._tmpProj.setScalar(1.55), .78);
+      } else if (parts.hasSkinnedMesh) {
+        // Bơi sải tay, đạp chân, vươn bắt cá và giật mình khi bị táp.
         this.playerMesh.rotation.order = "YXZ";
         let pitch = underwater ? 0.92 + this.playerState.divePitch * 0.48 : 0.10;
         if (activePose === "catch") pitch += 0.22;
@@ -907,6 +970,8 @@ export class RiverScene3D {
         const kick = reducedMotion ? 0 : Math.sin(this.playerState.swimPhase) * (0.28 + Math.min(0.42, speed * 0.12));
         if (parts.leftLeg) parts.leftLeg.rotation.x = kick;
         if (parts.rightLeg) parts.rightLeg.rotation.x = -kick;
+        if (parts.shinL) parts.shinL.rotation.x = 0.18 + Math.max(0, kick) * 0.58;
+        if (parts.shinR) parts.shinR.rotation.x = 0.18 + Math.max(0, -kick) * 0.58;
         if (activePose === "catch") {
           if (parts.leftArm) { parts.leftArm.rotation.z = 0.22; parts.leftArm.rotation.x = -2.35; }
           if (parts.rightArm) { parts.rightArm.rotation.z = -0.22; parts.rightArm.rotation.x = -2.35; }
@@ -976,7 +1041,11 @@ export class RiverScene3D {
       this.playerState.vy = vy;
 
       const invuln = (p.invuln_ticks || 0) > 0;
-      this.playerMesh.visible = !invuln || Math.floor(this.time * 16) % 2 === 0;
+      // Keep Vy legible through the whole recovery window, even when paused.
+      if (parts.recovery) {
+        const pulse = reducedMotion ? .8 : .78 + .22*Math.cos(this.time*7);
+        parts.recovery.value = invuln ? pulse * Math.min(1, p.invuln_ticks/8) : 0;
+      }
 
       if (underwater && !paused) {
         this.bubbleCooldown -= dt;
@@ -1036,6 +1105,13 @@ export class RiverScene3D {
         entry = { mesh, kind: f.kind, x: f.pos[0], y: f.pos[1] };
         this.fishMeshes.set(f.id, entry);
       }
+      if (!entry.calmRing) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.035, 8, 40), new THREE.MeshBasicMaterial({ color: 0xfff4ad, depthTest: false }));
+        ring.renderOrder = 20;
+        entry.mesh.add(ring);
+        entry.calmRing = ring;
+      }
+      entry.calmRing.visible = f.behavior === "calm";
       entry.x = damp(entry.x, f.pos[0], 16, dt);
       entry.y = damp(entry.y, f.pos[1], 16, dt);
       entry.mesh.position.set(entry.x, -entry.y, 0);
@@ -1063,6 +1139,8 @@ export class RiverScene3D {
     for (const [id, entry] of this.fishMeshes) {
       if (!seenFish.has(id)) {
         this.scene.remove(entry.mesh);
+        entry.calmRing?.geometry.dispose();
+        entry.calmRing?.material.dispose();
         this.fishMeshes.delete(id);
       }
     }
@@ -1219,7 +1297,7 @@ export class RiverScene3D {
     if (sh.roll !== 0) this.camera.rotation.z += sh.roll;
 
     this._updateShadersAndClouds(dt, progress, this.playerState.x, this.playerState.y, reducedMotion);
-    this.fx.update(dt);
+    this.fx.update(paused ? 0 : dt, reducedMotion);
   }
 
   projectSim(simX, simD, width, height, offsetY = 0) {

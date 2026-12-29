@@ -1670,9 +1670,17 @@ ASSETS = {
 
 
 def main():
-    manifest_models = {}
+    # A hand-authored character or prop can replace a generated mesh. Preserve
+    # its binding (including aliases) when rebuilding the market scenery.
+    target = OUT_DIR / "manifest.json"
+    prior = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+    manifest_models = {key: spec for key, spec in prior.get("models", {}).items() if spec.get("external")}
+    generated = 0
     total_bytes = 0
     for asset_id, (builder, target_h) in ASSETS.items():
+        if asset_id in manifest_models:
+            continue
+        generated += 1
         node = builder()
         filename = f"{asset_id}.glb"
         out_path = OUT_DIR / filename
@@ -1687,11 +1695,11 @@ def main():
 
     manifest = {
         "version": 2,
-        "notes": "30 mô hình 3D điêu khắc chuẩn glTF 2.0 (.glb) sinh bởi tools/generate_3d_assets.py. Có thể thay từng file .glb bất kỳ.",
+        "notes": prior.get("notes", "Mô hình dựng bằng tools/generate_3d_assets.py."),
         "models": manifest_models,
     }
-    (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Generated {len(ASSETS)} GLB models ({total_bytes / 1024:.1f} KB total).")
+    target.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Generated {generated} GLB models ({total_bytes / 1024:.1f} KB total).")
 
 
 if __name__ == "__main__":

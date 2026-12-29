@@ -1,6 +1,9 @@
-import { createWorld3D } from "./render3d/index.js";
+import { createCommitmentUi } from "./commitments.js?v=1";
+import { CAST, POSES } from "./cast.js";
+import { createWorld3D } from "./render3d/index.js?v=2";
 import {
   createHudRenderer,
+  DISH_NAME,
   KIND_NAME,
   dn,
   asItemList,
@@ -151,8 +154,20 @@ function savePrefs() {
 }
 
 // --- Khởi tạo Engine Full 3D ---
-const world3d = createWorld3D(worldCanvas, { quality: prefs.quality3d });
+const opening = document.getElementById("opening");
+const loading = opening.querySelector("progress");
+const message = opening.querySelector("span");
+if (prefs.reducedMotion) opening.classList.add("still");
+const world3d = await createWorld3D(worldCanvas, {
+  quality: prefs.quality3d,
+  onProgress(done, total) {
+    loading.max = total + 1;
+    loading.value = done;
+    if (done === total) message.textContent = "Đang thắp đèn bên bến…";
+  },
+});
 if (!world3d.supported) {
+  opening.remove();
   if (webglFallback) webglFallback.hidden = false;
   throw new Error("WebGL không khả dụng: " + world3d.error);
 }
@@ -165,6 +180,9 @@ const state = {
   snap: null,
   offline: false,
   uiScreen: DEMO === "dayIntro" ? "dayDialogue" : DEMO || "menu",
+  album: { index: 0, pose: 1, yaw: 0, since: 0 },
+  closeUp: false,
+  servingPreview: null,
   dialogueLine: 0,
   dialogueRevealed: false,
   dialogueVoiceStep: 0,
@@ -215,7 +233,7 @@ const state = {
   holdItems() { return asItemList(state.snap?.hold); },
   stockItems() {
     if (state.snap?.stock) return asItemList(state.snap.stock);
-    if (DEMO && DEMO_DATA.fresh_quan) return asItemList(DEMO_DATA.fresh_quan.stock);
+    if (state.DEMO && DEMO_DATA.fresh_quan) return asItemList(DEMO_DATA.fresh_quan.stock);
     return [];
   },
   holdCounts(usableOnly) {
@@ -235,7 +253,7 @@ const state = {
     return o;
   },
   dayPlan() {
-    const raw = (state.snap && (state.snap.day_plan || state.snap.meta?.day_plan)) || (DEMO ? DEMO_DATA.day_plan : null);
+    const raw = (state.snap && (state.snap.day_plan || state.snap.meta?.day_plan)) || (state.DEMO ? DEMO_DATA.day_plan : null);
     if (!raw) return null;
     let dishes = raw.dishes;
     if (dishes && !Array.isArray(dishes) && typeof dishes === "object") {
@@ -246,11 +264,11 @@ const state = {
   dayNum() {
     const d = state.snap && (state.snap.day ?? state.snap.meta?.day ?? state.snap.day_number);
     if (d !== undefined && d !== null && typeof d !== "object") return d;
-    return DEMO ? DEMO_DATA.day : "—";
+    return state.DEMO ? DEMO_DATA.day : "—";
   },
   dayDialogue() {
     if (state.uiScreen === "endingDialogue" && state.snap?.ending) return state.snap.ending;
-    if (!DEMO && state.snap?.dialogue?.length) return state.snap.dialogue;
+    if (!state.DEMO && state.snap?.dialogue?.length) return state.snap.dialogue;
     const plan = state.dayPlan();
     const dishes = (plan?.dishes || []).map(({ id, count }) => count + " phần " + dn(id));
     const ingredients = Object.entries(plan?.need || {}).map(([id, count]) => (KIND_NAME[id] || id) + " ×" + count);
@@ -283,7 +301,7 @@ const state = {
       });
       return out;
     }
-    return DEMO ? {
+    return state.DEMO ? {
       oxygen: { level: 0, max_level: 2, next: { level: 1, price: 200, oxygen_max_s: 45 } },
       hp: { level: 0, max_level: 2, next: { level: 1, price: 250, hp_max: 4 } },
     } : {};
@@ -536,8 +554,9 @@ function sfxEdgeWarn(nearMonster, angry) {
 const fxCursor = window.createEventCursor();
 const audioCursor = window.createEventCursor();
 
-function addFloater(text, x, y, color = "#ffe082") {
-  state.floaters.push({ text, x, y, color, alpha: 1, life: 0.65, maxLife: 0.65 });
+function addFloater(text, x, y, color = "#ffe082", reward = null) {
+  const life = reward ? .82 : .65;
+  state.floaters.push({ text, x, y, color, reward, phase: state.gameplayPhase(), alpha: 1, life, maxLife: life });
 }
 
 function processNewEvents(events, forceUnprimed = false) {
@@ -551,8 +570,8 @@ function processNewEvents(events, forceUnprimed = false) {
       const d = e.data || {};
       const px = state.snap?.player?.pos?.[0] ?? 2;
       const py = state.snap?.player?.pos?.[1] ?? 0;
-      if (e.name === "fish_caught") addFloater("+" + (KIND_NAME[d.kind] || "Cá").toUpperCase(), px, py, "#9ef0ff");
-      else if (e.name === "gather") addFloater("+" + (KIND_NAME[d.kind] || "Rau").toUpperCase(), px, py, "#a5f0c8");
+      if (e.name === "fish_caught") addFloater("+" + (KIND_NAME[d.kind] || "Cá").toUpperCase(), px, py, "#9ef0ff", d.kind);
+      else if (e.name === "gather") addFloater("+" + (KIND_NAME[d.kind] || "Rau").toUpperCase(), px, py, "#a5f0c8", d.kind);
       else if (e.name === "monster_hit" || e.name === "choke") addFloater("−1 MÁU!", px, py, "#ff7066");
       else if (e.name === "dish_ready") {
         const st = state.snap?.stoves?.find((s) => s.id === d.stove_id);
@@ -563,9 +582,10 @@ function processNewEvents(events, forceUnprimed = false) {
       } else if (e.name === "paid") {
         const tb = state.snap?.tables?.find((t) => t.id === d.table_id);
         const total = (d.price || d.base_price || 0) + (d.tip || 0) + (d.special_bonus || 0);
-        if (tb) addFloater("+" + total + "k", tb.pos[0], tb.pos[1], "#ffe082");
+        if (tb) addFloater("+" + total + "k", tb.pos[0], tb.pos[1], "#ffe082", "coin");
       } else if (e.name === "boat_paid") {
-        addFloater("+" + (d.amount || 180) + "k", 15, 5, "#ffe082");
+        const pos = state.snap?.boat?.boat_pos || [15, 5];
+        addFloater("+" + (d.amount || 180) + "k", pos[0], pos[1], "#ffe082", "coin");
       } else if (e.name === "spoiled") {
         addFloater("ƯƠN!", px, py, "#ff8a65");
       }
@@ -620,9 +640,9 @@ function currentInput() {
 }
 
 function pushInput() {
-  if (DEMO && DEMO !== "pause") return;
+  if (state.DEMO && state.DEMO !== "pause") return;
   if (!userStarted && !pendingShopDone && !pendingBuy) return;
-  if (["menu", "dayDialogue", "endingDialogue", "dayIntro", "eveningIntro", "dayResult", "summary"].includes(state.uiScreen)) {
+  if (["menu", "album", "dayDialogue", "endingDialogue", "dayIntro", "eveningIntro", "dayResult", "summary"].includes(state.uiScreen)) {
     if (!pendingShopDone && !pendingBuy) return;
   }
   const s = JSON.stringify(currentInput());
@@ -675,8 +695,8 @@ function pulseThenRelease() {
 }
 
 function togglePause() {
-  if (DEMO === "pause") { state.paused = !state.paused; return; }
-  if (DEMO || !state.snap || state.snap.started === false || state.snap.finished || typeof state.snap.paused !== "boolean") return;
+  if (state.DEMO === "pause") { state.paused = !state.paused; return; }
+  if (state.DEMO || !state.snap || state.snap.started === false || state.snap.finished || typeof state.snap.paused !== "boolean") return;
   if (!(state.uiScreen === "play" || state.uiScreen === "shop")) return;
   if (state.pauseRequest) return;
   state.pauseRequest = { target: !state.snap.paused, until: performance.now() + 4000 };
@@ -695,7 +715,7 @@ function goPlay() {
   else setScreen("play");
   lastSent = "";
   down.clear();
-  if (!DEMO && state.snap && state.snap.started === false) {
+  if (!state.DEMO && state.snap && state.snap.started === false) {
     routeRequest.then(() => fetch("/start", { method: "POST" })).then(() => {
       state.snap.started = true;
       pushInput();
@@ -704,8 +724,9 @@ function goPlay() {
 }
 
 async function startFromMenu() {
-  if (!DEMO && state.snap?.saved_campaign && !confirm("Bắt đầu lượt mới và ghi đè checkpoint hiện tại?")) return;
-  if (!DEMO && state.snap?.tick > 0) {
+  if (!state.DEMO && !state.snap) return;
+  if (!state.DEMO && state.snap?.saved_campaign && !confirm("Bắt đầu lượt mới và ghi đè checkpoint hiện tại?")) return;
+  if (!state.DEMO && state.snap?.tick > 0) {
     await fetch("/restart", { method: "POST" });
     state.snap = await (await fetch("/state")).json();
   }
@@ -765,7 +786,7 @@ function skipIntroOrAdvance(emptyChoice) {
       }
     }).catch(() => { state.offline = true; }).finally(() => { openingEvening = false; });
   } else if (state.uiScreen === "dayResult") {
-    if (DEMO) setScreen("shop");
+    if (state.DEMO) setScreen("shop");
     else goPlay();
   } else if (state.uiScreen === "summary") setScreen("menu");
 }
@@ -827,8 +848,133 @@ function toggleCaptions() {
   if (state.captionsOn) pushCaption("[♪] Phụ đề bật");
 }
 
+function selectMember(index) {
+  stopServingPreview();
+  state.album.index = (index + CAST.length) % CAST.length;
+  state.album.yaw = 0;
+  state.album.since = state.gameTime;
+}
+
+// Switching between the album and the night market must not reload Three,
+// recompile shaders, or send input to an active play session.
+let beforeGallery;
+function showGallery(mode, focus = null) {
+  if (!state.DEMO) beforeGallery = { snap: state.snap, paused: state.paused, stockOpen: state.stockOpen };
+  state.DEMO = mode;
+  state.paused = false;
+  state.stockOpen = false;
+  state.floaters.length = state.captionLines.length = 0;
+  const index = CAST.findIndex(person => person.id === focus);
+  state.closeUp = mode === "cast" && index >= 0;
+  selectMember(index >= 0 ? index : state.album.index);
+  world3d.resetCamera();
+  if (mode === "cast") world3d.clearDynamic();
+  setScreen(mode === "cast" ? "play" : "album");
+  const url = new URL(location.href);
+  url.searchParams.set("demo", mode);
+  if (index >= 0) url.searchParams.set("focus", focus);
+  else url.searchParams.delete("focus");
+  history.replaceState(null, "", url);
+  if (mode === "cast") setupCast();
+  else state.snap = null;
+}
+
+function leaveGallery() {
+  const url = new URL(location.href);
+  url.searchParams.delete("demo");
+  url.searchParams.delete("focus");
+  history.replaceState(null, "", url);
+  state.DEMO = null;
+  Object.assign(state, beforeGallery || { snap: null, paused: false, stockOpen: false });
+  beforeGallery = null;
+  world3d.clearDynamic();
+  world3d.resetCamera();
+  setScreen("menu");
+}
+
+function setupCast() {
+  const snap = state.snap = structuredClone(DEMO_DATA.fresh_quan);
+  snap.tables[1].dirty = false;
+  snap.customers = [
+    { id: "C1", table_id: "T1", state: "waiting", dish_id: "goi_bong_sung", patience_ticks_left: 2800 },
+    { id: "C2", table_id: "T2", state: "eating", dish_id: "chao_trang" },
+    { id: "C3", table_id: "T3", state: "eating", dish_id: "canh_chua_ca_loc" },
+    { ...snap.customers[0], id: "C4", table_id: "T4" },
+  ];
+  snap.phase_tick = 1200;
+  snap.boat = { boat_pos: [16, 5], arrival: 0, departure: 4800, dish: "ca_keo_nuong", portions: 2, delivered: 1 };
+}
+
+// Animate a single order on the isolated preview snapshot. The very same
+// service event drives the handoff in a live shift, with no server write here.
+function stopServingPreview() {
+  if (!state.servingPreview) return;
+  state.snap = state.servingPreview.before;
+  state.servingPreview = null;
+  world3d.clearDynamic();
+}
+
+function startServingPreview() {
+  stopServingPreview();
+  const before = state.snap;
+  const snap = state.snap = structuredClone(before);
+  const guest = snap.customers.find(c => c.table_id === "T1");
+  guest.state = "waiting";
+  guest.dish_id = snap.hand;
+  state.servingPreview = { before, guest, start: state.gameTime, served: false, framing: 0 };
+  state.album.yaw = 0;
+  world3d.clearDynamic();
+}
+
+function updateServingPreview() {
+  const scene = state.servingPreview;
+  if (!scene || scene.served) return;
+  const snap = state.snap;
+  const t = state.reducedMotion ? 3 : state.gameTime-scene.start;
+  const u = Math.min(1, t/2.25);
+  const walk = u*u*(3-2*u);
+  // Take the aisle between the counter and Lan's table. Turn towards her
+  // before the last step, allowing a moment to settle the plate.
+  // Finish beside the spare stool, leaving room for both feet to plant.
+  snap.player.pos = [7-.45*Math.sin(walk*Math.PI)+.81*walk**3, 5-3.49*(1-(1-walk)**1.3)];
+  scene.framing = walk;
+  if (t < 2.28) return;
+  scene.served = true;
+  scene.guest.state = "eating";
+  snap.hand = null;
+  world3d.handleEvents("quan", [{ name: "served", data: scene.guest }], snap, state.reducedMotion);
+}
+
 function onButton(id) {
   if (id !== "toggleSound") playUiClick();
+  if (id === "album" || id === "castAlbum") { showGallery("album"); return; }
+  if (id === "closeAlbum") { leaveGallery(); return; }
+  if (id === "demoCast") { showGallery("cast"); return; }
+  if (id === "previewServe" && state.DEMO === "cast" && state.closeUp) { startServingPreview(); return; }
+  if (id === "castAction" && state.DEMO === "cast" && state.closeUp) {
+    stopServingPreview();
+    const person = CAST[state.album.index];
+    const guest = state.snap.customers.find(c => c.table_id === person.table);
+    if (guest) guest.state = guest.state === "eating" ? "waiting" : "eating";
+    else if (person.id === 'ut_vy_quan') {
+      const dishes = Object.keys(DISH_NAME);
+      state.snap.hand = dishes[(dishes.indexOf(state.snap.hand)+1) % dishes.length];
+    }
+    return;
+  }
+  if (id === "watchCast" || id === "allTables") {
+    state.closeUp = id === "watchCast";
+    state.stockOpen = false;
+    selectMember(state.closeUp ? CAST.findIndex(m => m.id === "guest_girl_mai") : state.album.index);
+    world3d.resetCamera();
+    return;
+  }
+  if (id.startsWith("member:")) { selectMember(Number(id.slice(7))); return; }
+  if (id.startsWith("pose:")) {
+    state.album.pose = Number(id.slice(5));
+    state.album.since = state.gameTime;
+    return;
+  }
   if (id === "togglePreview") { state.previewOpen = !state.previewOpen; return; }
   if (id === "quality3d") {
     state.quality3d = state.quality3d === "high" ? "low" : "high";
@@ -881,10 +1027,7 @@ function onButton(id) {
   if (id === "audioSettings") { state.audioSettings = !state.audioSettings; return; }
   if (id.startsWith("volume:")) {
     const [, track, change] = id.split(":");
-    if (Object.hasOwn(state.volumeMix, track)) {
-      state.volumeMix[track] = Math.min(1, Math.max(0, state.volumeMix[track] + Number(change)));
-    }
-    applyAudioMix();
+    setVolume(track, state.volumeMix[track] + Number(change));
     savePrefs();
     return;
   }
@@ -903,7 +1046,7 @@ function onButton(id) {
   else if (id === "toMenu") { userStarted = false; setScreen("menu"); down.clear(); }
   else if (id === "skipIntro") skipIntroOrAdvance();
   else if (id === "shopDone") {
-    if (DEMO) setScreen("summary");
+    if (state.DEMO) setScreen("summary");
     else { pendingShopDone = true; pulseThenRelease(); }
   } else if (id === "closeShop") { pendingShopDone = true; pulseThenRelease(); }
   else if (id === "route_shore") chooseRoute("shore");
@@ -912,7 +1055,7 @@ function onButton(id) {
   else if (id === "style_profit") chooseServiceStyle("profit");
   else if (id === "summaryOk") setScreen("menu");
   else if (id.startsWith("buy_") && Object.hasOwn(state.shopCatalog(), id.slice(4))) {
-    if (DEMO) { state.shopFlash = "Mua demo · không gửi server"; return; }
+    if (state.DEMO) { state.shopFlash = "Mua demo · không gửi server"; return; }
     pendingBuy = id.slice(4);
     pulseThenRelease();
   } else if (id === "demoDay") setScreen("dayDialogue");
@@ -937,6 +1080,27 @@ addEventListener("keydown", (e) => {
   if (k === "v" && !e.repeat) { down.clear(); pushInput(); state.audioSettings = !state.audioSettings; return; }
   if (state.audioSettings) { e.preventDefault(); if (k === "escape") state.audioSettings = false; return; }
   if (k === "c") { state.highContrast = !state.highContrast; e.preventDefault(); return; }
+  if (state.uiScreen === "album") {
+    if (["arrowleft", "arrowright", " ", "enter", "escape", "0"].includes(k)) e.preventDefault();
+    if (e.repeat) return;
+    if (k === "arrowleft" || k === "arrowright") selectMember(state.album.index + (k === "arrowleft" ? -1 : 1));
+    if (k === " " || k === "enter") onButton("pose:" + (state.album.pose+1)%POSES.length);
+    if (k === "escape") onButton("closeAlbum");
+    if (k === "0") state.album.yaw = 0;
+    return;
+  }
+  if (state.DEMO === "cast" && state.uiScreen === "play") {
+    if (e.repeat) return;
+    if (["escape","arrowleft","arrowright"," ","enter","0"].includes(k)) e.preventDefault();
+    if (k === "escape") onButton(state.closeUp ? "allTables" : "castAlbum");
+    if (k === " " || k === "enter") onButton(state.closeUp ? "allTables" : "watchCast");
+    if (k === "arrowleft" || k === "arrowright") {
+      state.closeUp = true;
+      selectMember(state.album.index+(k === "arrowleft" ? -1 : 1));
+    }
+    if (k === "0") { state.album.yaw = 0; world3d.resetCamera(); }
+    return;
+  }
   if (k === "h" && state.uiScreen === "play" && !e.repeat) { state.tutorialHidden = !state.tutorialHidden; return; }
   if (k === "0" && state.uiScreen === "play") { world3d.resetCamera(); return; }
 
@@ -962,7 +1126,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (k === "escape" || k === "p") {
-    if (state.uiScreen === "play" || state.uiScreen === "shop" || DEMO === "pause") {
+    if (state.uiScreen === "play" || state.uiScreen === "shop" || state.DEMO === "pause") {
       e.preventDefault();
       if (!e.repeat) togglePause();
       return;
@@ -988,7 +1152,7 @@ addEventListener("keydown", (e) => {
   }
   if (state.uiScreen === "shop" && (k === "enter" || k === "e")) {
     e.preventDefault();
-    if (DEMO) setScreen("summary");
+    if (state.DEMO) setScreen("summary");
     else { pendingShopDone = true; pulseThenRelease(); }
     return;
   }
@@ -1049,11 +1213,11 @@ addEventListener("blur", () => {
   down.clear();
   pushInput();
   world3d.snapCameraBack();
-  if (!DEMO) fetch("/focus", { method: "POST", keepalive: true });
+  if (!state.DEMO) fetch("/focus", { method: "POST", keepalive: true });
 });
 
 setInterval(() => {
-  if (!DEMO && userStarted && !document.hidden && !state.offline && document.hasFocus()) {
+  if (!state.DEMO && userStarted && !document.hidden && !state.offline && document.hasFocus()) {
     fetch("/heartbeat", { method: "POST" }).then(async (res) => {
       if (!res.ok) state.serviceMessage = (await res.json()).error;
     }).catch(() => {});
@@ -1063,9 +1227,61 @@ setInterval(() => {
 // Tương tác chuột: Click nút HUD + Hover + Cuộn Zoom + Giữ chuột phải Peek-Orbit
 let rightDragging = false, lastDragX = 0, lastDragY = 0;
 
+const mayRotate = () => state.uiScreen === "album" || (state.uiScreen === "play" && state.closeUp);
+function setVolume(track, value) {
+  if (!Object.hasOwn(state.volumeMix, track)) return;
+  state.volumeMix[track] = Math.round(100 * Math.min(1, Math.max(0, value))) / 100;
+  applyAudioMix();
+}
+
+function trackAt(x, y) {
+  return state.volumeTracks?.find(t => Math.abs(y-t.cy) <= 13 && x >= t.left-9 && x <= t.left+t.span+9);
+}
+
+let albumDrag = null, volumeDrag = null, suppressClick = false;
+hudCanvas.addEventListener("pointerdown", e => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  suppressClick = false;
+  const track = state.audioSettings && trackAt(e.clientX,e.clientY);
+  if (track) {
+    volumeDrag = { pointer: e.pointerId, ...track };
+    hudCanvas.setPointerCapture(e.pointerId);
+    ensureAudio();
+    setVolume(track.key, (e.clientX-track.left)/track.span);
+    suppressClick = true;
+    return;
+  }
+  const button = state.buttons.find(b => e.clientX >= b.x && e.clientX <= b.x+b.w && e.clientY >= b.y && e.clientY <= b.y+b.h);
+  if (button) {
+    state.pressedButtonId = state.hoverButtonId = button.id;
+    state.tap = { id: button.id, at: state.gameTime };
+    return;
+  }
+  if (!mayRotate() || state.audioSettings || albumDrag) return;
+  albumDrag = { pointer: e.pointerId, x: e.clientX, yaw: state.album.yaw };
+  hudCanvas.setPointerCapture(e.pointerId);
+});
+hudCanvas.addEventListener("pointermove", e => {
+  if (volumeDrag?.pointer === e.pointerId && state.audioSettings) {
+    setVolume(volumeDrag.key, (e.clientX-volumeDrag.left)/volumeDrag.span);
+  }
+  if (albumDrag?.pointer === e.pointerId && mayRotate()) {
+    if (Math.abs(e.clientX-albumDrag.x) > 4) suppressClick = true;
+    const delta = (e.clientX-albumDrag.x)*(state.closeUp ? .005 : .014);
+    state.album.yaw = state.closeUp ? Math.max(-.68,Math.min(.68,albumDrag.yaw+delta)) : albumDrag.yaw+delta;
+  }
+});
+function releasePointer(e) {
+  if (e.isPrimary) state.pressedButtonId = null;
+  if (e.pointerType === 'touch') state.hoverButtonId = null;
+  if (albumDrag?.pointer === e.pointerId) albumDrag = null;
+  if (volumeDrag?.pointer === e.pointerId) { volumeDrag = null; savePrefs(); }
+}
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) addEventListener(type, releasePointer);
+
 hudCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
 hudCanvas.addEventListener("mousedown", (e) => {
-  if (e.button === 2 && state.uiScreen === "play" && !state.paused && !state.cookPicker && !state.counterPicker) {
+  if (e.button === 2 && state.uiScreen === "play" && !state.audioSettings && !state.paused && !state.cookPicker && !state.counterPicker) {
     rightDragging = true;
     lastDragX = e.clientX;
     lastDragY = e.clientY;
@@ -1081,7 +1297,8 @@ addEventListener("mousemove", (e) => {
     if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) { found = b.id; break; }
   }
   state.hoverButtonId = found;
-  hudCanvas.style.cursor = rightDragging ? "grabbing" : (found ? "pointer" : "default");
+  hudCanvas.style.cursor = volumeDrag || trackAt(cx,cy) ? "ew-resize" : rightDragging || albumDrag ? "grabbing" :
+    found ? "pointer" : mayRotate() && !state.audioSettings ? "grab" : "default";
   if (rightDragging) {
     world3d.setPeekDrag(true, e.clientX - lastDragX, e.clientY - lastDragY);
     lastDragX = e.clientX;
@@ -1102,6 +1319,7 @@ hudCanvas.addEventListener("wheel", (e) => {
 }, { passive: false });
 
 hudCanvas.addEventListener("click", (e) => {
+  if (suppressClick) { suppressClick = false; return; }
   ensureAudio();
   updateAmbience();
   const r = hudCanvas.getBoundingClientRect();
@@ -1118,7 +1336,7 @@ hudCanvas.addEventListener("click", (e) => {
 // --- Polling /state ---
 function syncPhaseFromSnap() {
   const snap = state.snap;
-  if (!snap || DEMO) return;
+  if (!snap || state.DEMO) return;
   if (!routeChoiceSynced && typeof snap.route === "string") {
     state.selectedRoute = snap.route;
     routeChoiceSynced = true;
@@ -1143,7 +1361,7 @@ function syncPhaseFromSnap() {
     }
   }
 
-  if (!userStarted || state.uiScreen === "menu") { lastSimPhase = state.simPhase(); return; }
+  if (!userStarted || state.uiScreen === "menu" || state.uiScreen === "album") { lastSimPhase = state.simPhase(); return; }
   const ph = state.simPhase();
   if (snap.finished && state.isDayMode() && snap.summary && snap.reason === "days_complete") {
     try {
@@ -1200,12 +1418,15 @@ function applyFreshDemo() {
 }
 
 async function poll() {
-  if (DEMO === "fresh") { applyFreshDemo(); setTimeout(poll, 200); return; }
-  if (DEMO && DEMO !== "pause") { setTimeout(poll, 200); return; }
+  if (state.DEMO === "fresh") { applyFreshDemo(); setTimeout(poll, 200); return; }
+  if (state.DEMO && state.DEMO !== "pause") { setTimeout(poll, 200); return; }
   try {
     const r = await fetch("/state", { cache: "no-store" });
+    const next = await r.json();
+    // A pending poll may finish after opening the read-only gallery.
+    if (state.DEMO && state.DEMO !== "pause") { setTimeout(poll, 200); return; }
     const prev = state.snap;
-    state.snap = await r.json();
+    state.snap = next;
     if (prev && (prev.run_id !== state.snap.run_id || prev.phase !== state.snap.phase)) {
       down.clear();
       lastSent = "";
@@ -1243,6 +1464,7 @@ poll();
 
 // --- Vòng lặp chính 60-120 FPS ---
 const hud = createHudRenderer(ctx, state, world3d);
+const commitmentUi = createCommitmentUi(state);
 let lastFrame = performance.now();
 let lastW = 0, lastH = 0, lastDpr = 0;
 
@@ -1272,7 +1494,7 @@ function frame() {
   // Cập nhật chữ nổi theo dt
   for (let i = state.floaters.length - 1; i >= 0; i--) {
     const fl = state.floaters[i];
-    fl.life -= dt;
+    if (!state.paused) fl.life -= dt;
     fl.alpha = Math.max(0, fl.life / fl.maxLife);
     if (fl.life <= 0) state.floaters.splice(i, 1);
   }
@@ -1282,25 +1504,45 @@ function frame() {
 
   // 1. Vẽ thế giới Full 3D phía dưới
   const sc = state.uiScreen;
-  if (sc === "menu" || sc === "dayDialogue" || sc === "endingDialogue" || sc === "dayIntro" || sc === "summary") {
-    world3d.renderShowcase(sc === "menu" ? "menu" : "dialogue", dt, state.reducedMotion);
+  if (sc === "album") {
+    world3d.renderShowcase("album", dt, state.reducedMotion, { time: state.gameTime, album: state.album });
+  } else if (sc === "menu" || sc === "dayDialogue" || sc === "endingDialogue" || sc === "dayIntro" || sc === "summary") {
+    const line = sc === "dayDialogue" || sc === "endingDialogue" ? state.dayDialogue()[state.dialogueLine] : null;
+    world3d.renderShowcase(sc === "menu" ? "menu" : "dialogue", dt, state.reducedMotion, {
+      time: state.gameTime, elder: line?.elder, speaking: !!line && state.dialogueVisibleCount() < line.words.length,
+      expression: line?.expression,
+    });
   } else if (sc === "eveningIntro" || sc === "dayResult" || sc === "shop") {
     world3d.renderGameplay("quan", state.snap || DEMO_DATA.fresh_quan, dt, { reducedMotion: state.reducedMotion, paused: true });
   } else if (state.snap) {
     const ph = state.simPhase() || state.snap.mode;
-    world3d.renderGameplay(ph, state.snap, dt, { reducedMotion: state.reducedMotion, paused: state.paused });
+    if (state.DEMO === "cast") updateServingPreview();
+    world3d.renderGameplay(ph, state.snap, dt, {
+      reducedMotion: state.reducedMotion, paused: state.paused,
+      showcase: state.DEMO === "cast",
+      closeUp: state.DEMO === "cast" && state.closeUp ? CAST[state.album.index].id : null,
+      orbit: state.album.yaw,
+      serving: state.servingPreview?.framing,
+    });
   } else {
     world3d.renderShowcase("menu", dt, state.reducedMotion);
   }
 
   // 2. Vẽ HUD 2D hiện đại đè sắc nét lên trên
   hud.render(w, h);
+  commitmentUi.render();
+  if (opening.isConnected && !opening.classList.contains("ready")) {
+    loading.value = loading.max;
+    opening.classList.add("ready");
+    setTimeout(() => opening.remove(), 320);
+  }
 }
 
 // Chế độ Demo đặc biệt
-if (DEMO === "pause") { state.uiScreen = "play"; state.paused = true; }
-else if (DEMO === "fresh") applyFreshDemo();
-else if (DEMO === "surface") {
+if (state.DEMO === "pause") { state.uiScreen = "play"; state.paused = true; }
+else if (state.DEMO === "fresh") applyFreshDemo();
+else if (state.DEMO === "cast" || state.DEMO === "album") showGallery(state.DEMO, params.get("focus"));
+else if (state.DEMO === "surface") {
   state.uiScreen = "play";
   const snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_snap));
   snap.player.pos = [2, 0];
@@ -1314,25 +1556,25 @@ else if (DEMO === "surface") {
     { id: "N3", pos: [24.0, 0], kind: "keo_neo", ready: true },
   ];
   state.snap = snap;
-} else if (DEMO === "warn") {
+} else if (state.DEMO === "warn") {
   state.uiScreen = "play";
   state.highContrast = true;
   state.snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_snap));
   state.snap.player.oxygen_ticks = 200;
   state.snap.monsters = [{ id: "M1", pos: [22, 4], warn_radius: 10, state: "chase" }];
-} else if (DEMO === "warnq") {
+} else if (state.DEMO === "warnq") {
   state.uiScreen = "play";
   state.highContrast = true;
   state.snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_quan));
   state.snap.customers[0].patience_ticks_left = 400;
-} else if (DEMO === "sfx") {
+} else if (state.DEMO === "sfx") {
   state.soundOn = false;
   state.captionsOn = true;
   state.snap = JSON.parse(JSON.stringify(DEMO_DATA.fresh_snap));
   state.uiScreen = "play";
   pushCaption("[♪ demo] Âm thanh & phụ đề 3D — M bật âm, N tắt phụ đề");
-} else if (DEMO) {
-  setScreen(DEMO);
+} else if (state.DEMO) {
+  setScreen(state.DEMO);
 }
 
 // Cho phép kiểm tra nhanh từ console / harness test
