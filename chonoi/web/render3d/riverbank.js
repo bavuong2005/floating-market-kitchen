@@ -4,18 +4,25 @@ import { MarketArt } from './market-art.js';
 import { getContactShadowTexture } from './painted-textures.js';
 
 const { PI, sin, cos } = Math;
-const canopy = [0x438d72,0x74b453,0x418b50,0x8dbc49,0x3c9572];
+const canopy = [0x44876a,0x60965a,0x47845d,0x87aa66,0x408278];
 
-// Leafy lobes with a cool underside and a warm edge facing the morning light.
+// Tán lá cắt mảng cứng kiểu hoạt hình (faceted low-poly 2-3 bậc sáng tối sắc nét).
 function canopyLobe() {
-  const geo = new THREE.SphereGeometry(1,10,7);
+  const geo = new THREE.IcosahedronGeometry(1, 1);
   const p=geo.attributes.position, c=[];
   for(let i=0;i<p.count;i++) {
     const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
-    const h=THREE.MathUtils.clamp(0.51+0.46*y+0.16*x,0,1);
-    const w=1+0.08*sin(5*x+2*y)*cos(6*z-y);
+    const h=THREE.MathUtils.clamp(0.48+0.50*y+0.22*x,0,1);
+    const w=1+0.10*sin(5*x+2*y)*cos(6*z-y);
     p.setXYZ(i,x*w,y*w,z*w);
-    c.push(0.15+h*h*1.3,0.23+h*0.84,0.43+0.19*h);
+    // A cool underside and one warm sunlit plane, with enough blue left
+    // in both to keep the distant trees behind the market stalls.
+    const b1 = THREE.MathUtils.smoothstep(h, 0.28, 0.35);
+    const b2 = THREE.MathUtils.smoothstep(h, 0.65, 0.73);
+    const r = 0.56 + b1 * 0.31 + b2 * 0.54;
+    const g = 0.56 + b1 * 0.32 + b2 * 0.21;
+    const b = 1.02 - b1 * 0.14 - b2 * 0.23;
+    c.push(r, g, b);
   }
   geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
   return geo;
@@ -34,7 +41,7 @@ export function riverbank(shore,heightAt) {
     const gap = 1-0.56*Math.exp(-0.019*(x-1)*(x-1));
     const r=(1.87+0.59*sin(i*1.3)+0.43*cos(i*3.43))*gap;
     const tint=canopy[i%5];
-    tree.place(x,y,z-12,r*3.4,r*2.2,r*1.7,0x548995);
+    tree.place(x,y,z-12,r*3.4,r*2.2,r*1.7,0x6490b2);
     tree.place(x,y+0.27*r,z,r*1.63,r,r*1.05,tint);
     for(let j=0;j<12;j++) {
       const a=j*2.4+i, h=0.31+0.76*Math.abs(sin(a*2.61));
@@ -56,7 +63,7 @@ export function riverbank(shore,heightAt) {
       const a=j*2.4;
       const h=(0.76+0.18*cos(j*3.5))*s*(j<5?1.48:0.89);
       leaf.place(x+0.39*sin(a)*s,y,z+cos(a)*s*0.45,h*0.238,h,h,
-        [0x248761,0x8bbb38,0x57b047,0xbad652][(i+j)%4],j<5 ? 0.05 : 0.34,a,0.28*sin(a));
+        [0x337c64,0x87ac52,0x63a261,0xbbca6c][(i+j)%4],j<5 ? 0.05 : 0.34,a,0.28*sin(a));
     }
     if(i%3) continue;
     for(let k=0;k<7;k++) {

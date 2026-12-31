@@ -1,0 +1,81 @@
+{
+  "title": "Quán Ăn Chợ Nổi · Năm ngày con nước",
+  "checkpoint": "Đóng giữa ca sẽ chơi lại từ đầu ca đã lưu.",
+  "buyers": {
+    "sau": "Dì Sáu",
+    "bay": "Chú Bảy"
+  },
+  "appointment": {
+    "served": "Cảm ơn con, phần ăn đã giao đến rồi.",
+    "missed": "Hôm nay lỡ hẹn. Mai con nhớ chừa giờ nấu nghen.",
+    "released": "Dì nhận lời báo trước, phí nhả hẹn đã ghi vào sổ.",
+    "on_time": "Con giao đúng hẹn, phần ăn còn ngon. Cảm ơn con nghen.",
+    "late": "Dì đã nhận món trễ giờ. Lần này không có thưởng đúng hẹn."
+  },
+  "endings": [
+    {
+      "min_rep_u": 420,
+      "title": "Quán quen của chợ"
+    },
+    {
+      "min_rep_u": 310,
+      "title": "Bếp vẫn sáng"
+    },
+    {
+      "min_rep_u": 0,
+      "title": "Mai mình thử lại"
+    }
+  ],
+  "days": {
+    "1": [
+      {
+        "speaker": "Dì Sáu",
+        "words": "Ngày đầu cứ tìm cá gần bờ. Thả phím bơi cho cá yên rồi hãy bắt."
+      },
+      {
+        "speaker": "Út Vy",
+        "words": "Chừa nguyên liệu cho món đã hẹn, phần dư hãy bán."
+      }
+    ],
+    "2": [
+      {
+        "speaker": "Dì Sáu",
+        "words": "Hôm nay thuyền mua cá kèo ghé. Con xem giá và con nước trước khi chọn đường."
+      }
+    ],
+    "3": [
+      {
+        "speaker": "Bà Tư",
+        "words": "Danh tiếng cao thì khách thưởng thêm. Con nhớ nhìn giờ hẹn."
+      },
+      {
+        "speaker": "Bé Mai",
+        "words": "Con thích nhìn bếp sáng, nhưng đừng để món cháy nha!"
+      }
+    ],
+    "4": [
+      {
+        "speaker": "Lan",
+        "words": "Cá sâu bán được giá. Nhớ giữ đường lên thở và xem sức mình."
+      }
+    ],
+    "5": [
+      {
+        "speaker": "Chú Bảy",
+        "words": "Ngày cuối rồi. Thu chi và lời hẹn đều nằm trong cuốn sổ của con."
+      }
+    ]
+  },
+  "previous_success": {
+    "speaker": "Má",
+    "words": "Hôm qua bếp có khách. Hôm nay mình giữ nhịp cho chắc."
+  },
+  "previous_empty": {
+    "speaker": "Má",
+    "words": "Hôm qua còn vắng. Mình xem lại món và đường đi nghen."
+  },
+  "guest_success": {
+    "speaker": "Dì Sáu",
+    "words": "{guest} nhớ món của con đó."
+  }
+}

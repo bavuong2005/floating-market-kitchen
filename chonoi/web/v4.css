@@ -743,3 +743,29 @@ body:has(#modal[open]) #walkup {visibility:hidden}
   .panel-open #tickets {max-height:min(var(--tray-room,38dvh),max(142px,27dvh));scroll-snap-type:y proximity}
   .panel-open #tickets article {scroll-snap-align:start}
 }
+
+/* 4.1 uses the same ink, flat color and spacing as the finished visual handoff. */
+.v41-forecast {padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.v41-forecast .customer-note {margin:9px 0 0;max-width:65ch}
+.v41-forecast .section-title {font-size:1.2rem;margin-bottom:5px}
+.v41-economy {margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.v41-economy .section-title {font-size:1.2rem;margin-bottom:6px}
+.v41-economy p+p {margin-top:5px}
+.v41-economy details {margin-top:8px}
+.economy-line {font-weight:850;color:var(--ink)}
+.v41-rumor {margin:10px 0 14px;padding:10px 0;border-block:1px solid var(--line)}
+.v41-rumor .section-title {font-size:1.2rem;margin-bottom:5px}
+.menu-cook-time {color:var(--green)}
+.menu-feasible {font-weight:800;margin-top:4px}
+.report-link {display:inline-block;color:var(--green);font-weight:850;margin-top:12px;text-underline-offset:3px}
+.fishing-prompt {display:block;max-width:53ch;text-wrap:balance}
+.settings-row input[type=range] {width:min(180px,35vw);accent-color:var(--green);min-width:65px}
+.settings-row output {min-width:3.5em;text-align:right;font-size:.9rem}
+@media(max-width:640px){
+  .v41-forecast .customer-note {font-size:.9rem}
+  .v41-economy .section-title,.v41-forecast .section-title {font-size:1.14rem}
+  .hint:has(.fishing-prompt) {max-width:calc(100vw - 24px);font-size:.85rem}
+}
+@media(max-height:490px){
+  .hint:has(.fishing-prompt) {max-width:49vw;font-size:.79rem}
+}

@@ -74,7 +74,7 @@ def _package(release, ruleset):
         "Gui nguyen file ZIP cho nguoi thu Windows. Dia chi 127.0.0.1 chi mo tren may dang chay game.\n"
         "Ho so luu trong %LOCALAPPDATA%\\ChoNoi. Dong giua ca se choi lai tu dau ca da luu.\n",
         encoding="utf-8")
-    output = release.with_suffix(".zip")
+    output = release.parent / (release.name + ".zip")
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(release.rglob("*")):
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
@@ -86,7 +86,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--name', default='ChoNoi-Windows')
     parser.add_argument('--runtime-dir', type=Path)
-    parser.add_argument('--ruleset', choices=('v2', 'v4'), default='v2')
+    parser.add_argument('--ruleset', choices=('v2', 'v4', 'v4.1'), default='v2')
     args = parser.parse_args()
     if Path(args.name).name != args.name or args.name in ('.', '..'):
         parser.error('--name must be a directory name')

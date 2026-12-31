@@ -1,0 +1,1466 @@
+[
+  {
+    "seed": 1,
+    "policy": "shore",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 384,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 384,
+      "bank_money": 384,
+      "investments": 0,
+      "rep_u": 320,
+      "outcomes": {
+        "regular": {
+          "served": 2,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 81,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 81,
+      "appointments": [],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "goi_bong_sung"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 20,
+      "gather": 10,
+      "node_regrown": 5,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 10,
+      "cook_ready": 10,
+      "dish_picked": 10,
+      "ticket_arrived": 10,
+      "ticket_settled": 10,
+      "customer_left": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4
+    },
+    "errors": []
+  },
+  {
+    "seed": 1,
+    "policy": "deep",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 486,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 486,
+      "bank_money": 486,
+      "investments": 0,
+      "rep_u": 320,
+      "outcomes": {
+        "regular": {
+          "served": 2,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 124,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 124,
+      "appointments": [],
+      "cooked_dishes": [
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_caught": 24,
+      "surface": 54,
+      "fish_spawned": 44,
+      "dive": 49,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 10,
+      "fish_turned": 8,
+      "cook_ready": 10,
+      "dish_picked": 10,
+      "ticket_arrived": 10,
+      "ticket_settled": 10,
+      "customer_left": 6,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "gather": 5,
+      "node_regrown": 5,
+      "policy_danger_retreat": 38,
+      "monster_hit": 2,
+      "spoiled": 15,
+      "raw_spoiled": 1
+    },
+    "errors": []
+  },
+  {
+    "seed": 1,
+    "policy": "featured",
+    "summary": {
+      "revenue": {
+        "market": 16,
+        "regular": 529,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 545,
+      "bank_money": 545,
+      "investments": 0,
+      "rep_u": 317,
+      "outcomes": {
+        "regular": {
+          "served": 2,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 114,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 114,
+      "appointments": [],
+      "cooked_dishes": [
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 44,
+      "gather": 7,
+      "dive": 46,
+      "fish_caught": 24,
+      "surface": 46,
+      "node_regrown": 7,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 11,
+      "fish_turned": 8,
+      "cook_ready": 11,
+      "dish_picked": 11,
+      "ticket_arrived": 11,
+      "ticket_settled": 12,
+      "customer_left": 7,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 28,
+      "monster_hit": 2,
+      "spoiled": 10,
+      "raw_spoiled": 3,
+      "reserve_blocked": 1
+    },
+    "errors": []
+  },
+  {
+    "seed": 1,
+    "policy": "appointments",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 895,
+        "appointment": 247,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 1142,
+      "bank_money": 1142,
+      "investments": 0,
+      "rep_u": 369,
+      "outcomes": {
+        "regular": {
+          "served": 4,
+          "missed": 1,
+          "released": 0
+        },
+        "appointment": {
+          "served": 1,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 234,
+        "appointment": 42,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 276,
+      "appointments": [
+        {
+          "buyer": "sau",
+          "status": "served",
+          "dish": "goi_bong_sung"
+        }
+      ],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui",
+        "canh_chua_ca_loc",
+        "canh_chua_ca_loc",
+        "goi_bong_sung"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 36,
+      "gather": 13,
+      "dive": 22,
+      "fish_caught": 16,
+      "surface": 22,
+      "node_regrown": 13,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 25,
+      "fish_turned": 10,
+      "cook_ready": 25,
+      "dish_picked": 25,
+      "ticket_arrived": 25,
+      "ticket_settled": 25,
+      "customer_left": 18,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 10,
+      "walkup_skipped": 3,
+      "table_cleaned": 9,
+      "spoiled": 2
+    },
+    "errors": []
+  },
+  {
+    "seed": 1,
+    "policy": "mixed",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 666,
+        "appointment": 204,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 17,
+      "net_business": 853,
+      "bank_money": 853,
+      "investments": 0,
+      "rep_u": 341,
+      "outcomes": {
+        "regular": {
+          "served": 3,
+          "missed": 1,
+          "released": 1
+        },
+        "appointment": {
+          "served": 1,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 150,
+        "appointment": 25,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 175,
+      "appointments": [
+        {
+          "buyer": "sau",
+          "status": "served",
+          "dish": "goi_bong_sung"
+        }
+      ],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui",
+        "canh_chua_ca_loc",
+        "canh_chua_ca_loc"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 38,
+      "gather": 11,
+      "dive": 36,
+      "fish_caught": 18,
+      "surface": 36,
+      "node_regrown": 11,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 20,
+      "fish_turned": 10,
+      "cook_ready": 20,
+      "dish_picked": 20,
+      "ticket_arrived": 20,
+      "ticket_settled": 22,
+      "customer_left": 15,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 23,
+      "walkup_skipped": 2,
+      "table_cleaned": 6,
+      "spoiled": 5,
+      "raw_spoiled": 5,
+      "reserve_blocked": 2
+    },
+    "errors": []
+  },
+  {
+    "seed": 1,
+    "policy": "idle",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 0,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 0,
+      "bank_money": 0,
+      "investments": 0,
+      "rep_u": 300,
+      "outcomes": {
+        "regular": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 0,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 0,
+      "appointments": [],
+      "cooked_dishes": [],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4
+    },
+    "errors": []
+  },
+  {
+    "seed": 7,
+    "policy": "shore",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 402,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 402,
+      "bank_money": 402,
+      "investments": 0,
+      "rep_u": 320,
+      "outcomes": {
+        "regular": {
+          "served": 2,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 81,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 81,
+      "appointments": [],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "goi_bong_sung"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 20,
+      "gather": 10,
+      "node_regrown": 5,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 10,
+      "cook_ready": 10,
+      "dish_picked": 10,
+      "ticket_arrived": 10,
+      "ticket_settled": 10,
+      "customer_left": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4
+    },
+    "errors": []
+  },
+  {
+    "seed": 7,
+    "policy": "deep",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 469,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 469,
+      "bank_money": 469,
+      "investments": 0,
+      "rep_u": 318,
+      "outcomes": {
+        "regular": {
+          "served": 3,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 142,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 142,
+      "appointments": [],
+      "cooked_dishes": [
+        "ca_keo_nuong",
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_caught": 34,
+      "fish_spawned": 54,
+      "surface": 52,
+      "dive": 47,
+      "policy_danger_retreat": 31,
+      "spoiled": 18,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 9,
+      "fish_turned": 6,
+      "cook_ready": 9,
+      "dish_picked": 9,
+      "ticket_arrived": 9,
+      "ticket_settled": 9,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "gather": 6,
+      "node_regrown": 6,
+      "customer_left": 4,
+      "monster_hit": 2,
+      "strike_miss": 1,
+      "fish_fled": 2,
+      "raw_spoiled": 1
+    },
+    "errors": []
+  },
+  {
+    "seed": 7,
+    "policy": "featured",
+    "summary": {
+      "revenue": {
+        "market": 72,
+        "regular": 497,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 569,
+      "bank_money": 569,
+      "investments": 0,
+      "rep_u": 305,
+      "outcomes": {
+        "regular": {
+          "served": 3,
+          "missed": 0,
+          "released": 1
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 27,
+        "regular": 162,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 189,
+      "appointments": [],
+      "cooked_dishes": [
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui",
+        "canh_chua_ca_loc"
+      ],
+      "featured_served": 1
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 46,
+      "gather": 10,
+      "dive": 51,
+      "fish_caught": 26,
+      "policy_danger_retreat": 36,
+      "surface": 51,
+      "node_regrown": 10,
+      "spoiled": 17,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 10,
+      "fish_turned": 7,
+      "cook_ready": 10,
+      "dish_picked": 10,
+      "ticket_arrived": 10,
+      "ticket_settled": 13,
+      "raw_spoiled": 5,
+      "reserve_blocked": 3,
+      "customer_left": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "monster_hit": 1
+    },
+    "errors": []
+  },
+  {
+    "seed": 7,
+    "policy": "appointments",
+    "summary": {
+      "revenue": {
+        "market": 14,
+        "regular": 576,
+        "appointment": 222,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 8,
+      "net_business": 804,
+      "bank_money": 804,
+      "investments": 0,
+      "rep_u": 332,
+      "outcomes": {
+        "regular": {
+          "served": 2,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 1,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 124,
+        "appointment": 42,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 166,
+      "appointments": [
+        {
+          "buyer": "sau",
+          "status": "served",
+          "dish": "goi_bong_sung"
+        }
+      ],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 31,
+      "gather": 13,
+      "dive": 21,
+      "fish_caught": 11,
+      "surface": 21,
+      "node_regrown": 13,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 15,
+      "fish_turned": 10,
+      "cook_ready": 15,
+      "dish_picked": 15,
+      "ticket_arrived": 15,
+      "ticket_settled": 18,
+      "customer_left": 11,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 11,
+      "spoiled": 4,
+      "raw_spoiled": 5,
+      "reserve_blocked": 2
+    },
+    "errors": []
+  },
+  {
+    "seed": 7,
+    "policy": "mixed",
+    "summary": {
+      "revenue": {
+        "market": 14,
+        "regular": 514,
+        "appointment": 341,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 33,
+      "net_business": 836,
+      "bank_money": 836,
+      "investments": 0,
+      "rep_u": 305,
+      "outcomes": {
+        "regular": {
+          "served": 1,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 2,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 62,
+        "appointment": 161,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 223,
+      "appointments": [
+        {
+          "buyer": "sau",
+          "status": "served",
+          "dish": "goi_bong_sung"
+        },
+        {
+          "buyer": "bay",
+          "status": "served",
+          "dish": "canh_chua_ca_loc"
+        }
+      ],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "canh_chua_ca_loc",
+        "ca_loc_nuong_trui"
+      ],
+      "featured_served": 1
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 31,
+      "gather": 13,
+      "dive": 21,
+      "fish_caught": 11,
+      "surface": 21,
+      "node_regrown": 13,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 15,
+      "fish_turned": 9,
+      "cook_ready": 15,
+      "dish_picked": 15,
+      "ticket_arrived": 15,
+      "ticket_settled": 19,
+      "customer_left": 11,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 11,
+      "spoiled": 4,
+      "raw_spoiled": 5,
+      "reserve_blocked": 2
+    },
+    "errors": []
+  },
+  {
+    "seed": 7,
+    "policy": "idle",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 0,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 0,
+      "bank_money": 0,
+      "investments": 0,
+      "rep_u": 300,
+      "outcomes": {
+        "regular": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 0,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 0,
+      "appointments": [],
+      "cooked_dishes": [],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4
+    },
+    "errors": []
+  },
+  {
+    "seed": 42,
+    "policy": "shore",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 398,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 398,
+      "bank_money": 398,
+      "investments": 0,
+      "rep_u": 320,
+      "outcomes": {
+        "regular": {
+          "served": 2,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 81,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 81,
+      "appointments": [],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "goi_bong_sung"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 20,
+      "gather": 10,
+      "node_regrown": 5,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 10,
+      "cook_ready": 10,
+      "dish_picked": 10,
+      "ticket_arrived": 10,
+      "ticket_settled": 10,
+      "customer_left": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4
+    },
+    "errors": []
+  },
+  {
+    "seed": 42,
+    "policy": "deep",
+    "summary": {
+      "revenue": {
+        "market": 6,
+        "regular": 698,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 704,
+      "bank_money": 704,
+      "investments": 0,
+      "rep_u": 317,
+      "outcomes": {
+        "regular": {
+          "served": 4,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 6,
+        "regular": 320,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 326,
+      "appointments": [],
+      "cooked_dishes": [
+        "ca_keo_nuong",
+        "ca_keo_nuong",
+        "canh_chua_ca_loc",
+        "lau_mam"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "surface": 44,
+      "fish_spawned": 47,
+      "dive": 39,
+      "strike_miss": 1,
+      "fish_fled": 2,
+      "fish_caught": 27,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 11,
+      "cook_ready": 11,
+      "dish_picked": 11,
+      "ticket_arrived": 11,
+      "ticket_settled": 12,
+      "customer_left": 6,
+      "fish_turned": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "gather": 6,
+      "node_regrown": 6,
+      "policy_danger_retreat": 26,
+      "spoiled": 14,
+      "raw_spoiled": 2,
+      "reserve_blocked": 1
+    },
+    "errors": []
+  },
+  {
+    "seed": 42,
+    "policy": "featured",
+    "summary": {
+      "revenue": {
+        "market": 7,
+        "regular": 1113,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 1120,
+      "bank_money": 1120,
+      "investments": 0,
+      "rep_u": 336,
+      "outcomes": {
+        "regular": {
+          "served": 5,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 352,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 352,
+      "appointments": [],
+      "cooked_dishes": [
+        "ca_keo_nuong",
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui",
+        "lau_ca_linh_dien_dien",
+        "lau_ca_linh_dien_dien"
+      ],
+      "featured_served": 2
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 52,
+      "gather": 7,
+      "dive": 34,
+      "fish_caught": 32,
+      "node_regrown": 7,
+      "surface": 34,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 18,
+      "fish_turned": 9,
+      "cook_ready": 18,
+      "dish_picked": 18,
+      "ticket_arrived": 18,
+      "ticket_settled": 18,
+      "customer_left": 13,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 13,
+      "spoiled": 8,
+      "walkup_skipped": 2,
+      "table_cleaned": 6,
+      "monster_hit": 1
+    },
+    "errors": []
+  },
+  {
+    "seed": 42,
+    "policy": "appointments",
+    "summary": {
+      "revenue": {
+        "market": 14,
+        "regular": 822,
+        "appointment": 223,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 1059,
+      "bank_money": 1059,
+      "investments": 0,
+      "rep_u": 357,
+      "outcomes": {
+        "regular": {
+          "served": 3,
+          "missed": 0,
+          "released": 2
+        },
+        "appointment": {
+          "served": 1,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 136,
+        "appointment": 25,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 161,
+      "appointments": [
+        {
+          "buyer": "sau",
+          "status": "served",
+          "dish": "goi_bong_sung"
+        }
+      ],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui",
+        "goi_bong_sung"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 37,
+      "gather": 13,
+      "dive": 21,
+      "node_regrown": 13,
+      "fish_caught": 17,
+      "surface": 21,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 24,
+      "fish_turned": 11,
+      "cook_ready": 24,
+      "dish_picked": 24,
+      "ticket_arrived": 24,
+      "ticket_settled": 26,
+      "customer_left": 18,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 4,
+      "walkup_skipped": 4,
+      "table_cleaned": 9,
+      "raw_spoiled": 2,
+      "reserve_blocked": 2
+    },
+    "errors": []
+  },
+  {
+    "seed": 42,
+    "policy": "mixed",
+    "summary": {
+      "revenue": {
+        "market": 14,
+        "regular": 717,
+        "appointment": 308,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 1039,
+      "bank_money": 1039,
+      "investments": 0,
+      "rep_u": 358,
+      "outcomes": {
+        "regular": {
+          "served": 3,
+          "missed": 0,
+          "released": 2
+        },
+        "appointment": {
+          "served": 1,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 136,
+        "appointment": 25,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 161,
+      "appointments": [
+        {
+          "buyer": "sau",
+          "status": "served",
+          "dish": "goi_bong_sung"
+        }
+      ],
+      "cooked_dishes": [
+        "goi_bong_sung",
+        "ca_loc_nuong_trui",
+        "ca_loc_nuong_trui",
+        "goi_bong_sung"
+      ],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "fish_spawned": 37,
+      "gather": 13,
+      "dive": 21,
+      "node_regrown": 13,
+      "fish_caught": 17,
+      "surface": 21,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "cook_started": 23,
+      "fish_turned": 11,
+      "cook_ready": 23,
+      "dish_picked": 23,
+      "ticket_arrived": 24,
+      "ticket_settled": 26,
+      "customer_left": 18,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4,
+      "policy_danger_retreat": 4,
+      "walkup_skipped": 4,
+      "table_cleaned": 9,
+      "raw_spoiled": 4,
+      "reserve_blocked": 3
+    },
+    "errors": []
+  },
+  {
+    "seed": 42,
+    "policy": "idle",
+    "summary": {
+      "revenue": {
+        "market": 0,
+        "regular": 0,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "fee_applied": 0,
+      "net_business": 0,
+      "bank_money": 0,
+      "investments": 0,
+      "rep_u": 300,
+      "outcomes": {
+        "regular": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "appointment": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "walkup": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        },
+        "fallback": {
+          "served": 0,
+          "missed": 0,
+          "released": 0
+        }
+      },
+      "daily_revenue": {
+        "market": 0,
+        "regular": 0,
+        "appointment": 0,
+        "walkup": 0,
+        "fallback": 0
+      },
+      "daily_fee_applied": 0,
+      "daily_net_business": 0,
+      "appointments": [],
+      "cooked_dishes": [],
+      "featured_served": 0
+    },
+    "metrics": {
+      "morning_started": 5,
+      "gather_end": 5,
+      "dock_recorded": 5,
+      "manifest_committed": 5,
+      "service_closed": 5,
+      "day_closed": 5,
+      "day_opened": 4
+    },
+    "errors": []
+  }
+]

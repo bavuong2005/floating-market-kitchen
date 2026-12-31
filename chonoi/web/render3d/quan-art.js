@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { DetailBatch, glowMaterial } from './scenery.js';
 import { MarketArt } from './market-art.js';
 import { getSoftGlowSpriteTexture } from './painted-textures.js';
-import { PETIT_GLOBALS } from './petit-shaders.js';
+import { applyPetitMaterial, PETIT_GLOBALS } from './petit-shaders.js';
 
 const {sin, cos, PI} = Math;
 const BRASS = 0xd9a265, GREEN = 0x2a6364, PLUM = 0x784658;
@@ -28,17 +28,17 @@ export function createDeckTexture() {
       const y = rh*j, step = 282+45*rand(j), offset = step*rand(j+27);
       for (let i=-1;i<5;i++) {
         const x = i*step + offset, v = rand(i*69+j*27);
-        const a = 43+v*12;
+        const a = 39 + v * 7;
         const band = g.createLinearGradient(x,y,x,y+rh);
-        band.addColorStop(0, 'hsl('+ (26+v*9) +' 55% '+(a+8)+'%)');
-        band.addColorStop(0.14, 'hsl('+ (20+v*10) +' 55% '+(a+3)+'%)');
-        band.addColorStop(1, 'hsl('+ (24+v*6) +' 43% '+a+'%)');
+        band.addColorStop(0, 'hsl('+ (27+v*5) +' 43% '+(a+6)+'%)');
+        band.addColorStop(0.14, 'hsl('+ (21+v*6) +' 40% '+(a+2)+'%)');
+        band.addColorStop(1, 'hsl('+ (22+v*5) +' 36% '+a+'%)');
         g.fillStyle = band;
         g.fillRect(x+1.5,y+1.2,step-1.7,rh-1.25);
         for(let k=0;k<9;k++) {
           const r=rand(j*13+k+i*67);
           const xx=x+step*r, yy=y+2+rand(k*13+i*82+j*5)*(rh-4);
-          g.strokeStyle = k%3?'rgba(102,57,39,.16)':'rgba(255,221,169,.21)';
+          g.strokeStyle = k%3?'rgba(82,43,39,.16)':'rgba(255,214,156,.16)';
           g.lineWidth = k%2?0.65:1.1;
           g.beginPath();
           g.moveTo(x+3, yy);
@@ -111,7 +111,9 @@ function buildRoof(parent, art) {
   const base = new THREE.Mesh(under,new THREE.MeshStandardMaterial({color:0x204646,side:THREE.DoubleSide,roughness:0.83}));
   base.castShadow=true;
   parent.add(base);
-  const tileMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.58,metalness:0.05,side:THREE.DoubleSide});
+  const tileMat = applyPetitMaterial(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,metalness:0.0,side:THREE.DoubleSide}), {
+    rimColor: 0xacdec9, rimStrength: 0.23, shadowLift: 0x162448, toonStrength: 0.90, toonCrisp: 0.032,
+  });
   const tiles = new DetailBatch(roofTile(),tileMat);
   for (let i=0;i<54;i++) {
     const x=start+(i+0.5)*width/54;
@@ -120,7 +122,7 @@ function buildRoof(parent, art) {
       const y=surface(x,z), slope=(surface(x,z-0.02)-surface(x,z+0.02))/0.04;
       const glaze=sin(i*8.71+j*11.27)*0.5+0.5;
       tiles.place(x,y,z,0.172,0.13+0.018*glaze,0.452,
-        [0x286a70,0x287b7d,0x438b88,0x4e9d92,0x3d867e][Math.floor(glaze*4.99)],Math.atan(slope));
+        [0x2c5c64,0x326a6e,0x407477,0x558880,0x467873][Math.floor(glaze*4.99)],Math.atan(slope));
     }
     const z=1.60, y=surface(x,z);
     art.round.place(x,y+0.026,z,0.144,0.086,0.076,0x326e69);

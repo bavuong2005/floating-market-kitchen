@@ -7,20 +7,20 @@ import * as THREE from "../vendor/three.module.min.js";
  * - Quán (quan): Chạng vạng tím pastel -> Đêm xanh lam sao trời, ánh đèn lồng vàng mật ong ấm áp.
  */
 
-const C_DAWN_SKY = new THREE.Color(0xffd4b2);
-const C_NOON_SKY = new THREE.Color(0x8ed6f5);
-const C_DAWN_SUN = new THREE.Color(0xffe2b0);
-const C_NOON_SUN = new THREE.Color(0xfff9e6);
-const C_SURFACE_FOG = new THREE.Color(0xffc7a1);
+const C_DAWN_SKY = new THREE.Color(0x68bcf7);
+const C_NOON_SKY = new THREE.Color(0x4cb2fc);
+const C_DAWN_SUN = new THREE.Color(0xfff3d4);
+const C_NOON_SUN = new THREE.Color(0xfffcf0);
+const C_SURFACE_FOG = new THREE.Color(0xbce8ff);
 
-const C_DUSK_SKY = new THREE.Color(0x463b6e);
-const C_NIGHT_SKY = new THREE.Color(0x162745);
-const C_DUSK_MOON = new THREE.Color(0xd2bce8);
-const C_NIGHT_MOON = new THREE.Color(0x8cb4e2);
+const C_DUSK_SKY = new THREE.Color(0x2c2858);
+const C_NIGHT_SKY = new THREE.Color(0x111e3e);
+const C_DUSK_MOON = new THREE.Color(0xcab6ef);
+const C_NIGHT_MOON = new THREE.Color(0x88b4e8);
 
-const C_WATER_SHORE = new THREE.Color(0x36aba8);
-const C_WATER_REED = new THREE.Color(0x227f8c);
-const C_WATER_DEEP = new THREE.Color(0x103d54);
+const C_WATER_SHORE = new THREE.Color(0x29a6a4);
+const C_WATER_REED = new THREE.Color(0x1b718c);
+const C_WATER_DEEP = new THREE.Color(0x0f2f54);
 
 const tmpColor = new THREE.Color();
 const tmpFog = new THREE.Color();
@@ -128,15 +128,16 @@ export function createRiverLighting(scene, highQuality) {
       if (!scene.background || !scene.background.isColor) scene.background = new THREE.Color();
       scene.background.copy(bg);
 
-      const surfaceFog = C_SURFACE_FOG.clone().lerp(C_NOON_SKY, p * 0.55);
-      scene.fog.color.copy(surfaceFog).lerp(regionColor.clone().lerp(C_WATER_DEEP, depthFrac * 0.35), Math.min(1, depthFrac * 1.6));
-      scene.fog.density = THREE.MathUtils.lerp(0.0122, 0.012, depthFrac);
+      const surfaceFog = C_SURFACE_FOG.clone().lerp(C_NOON_SKY, p * 0.78);
+      scene.fog.color.copy(surfaceFog).lerp(regionColor.clone().lerp(C_WATER_DEEP, depthFrac * 0.48), Math.min(1, depthFrac * 1.65));
+      scene.fog.density = THREE.MathUtils.lerp(0.0028, 0.0115, depthFrac);
 
-      hemi.color.copy(sky).lerp(new THREE.Color(0xffffff), 0.55);
-      hemi.groundColor.setHex(0xd4aac5).lerp(new THREE.Color(0x286a7a), Math.min(1, depthFrac * 1.6));
-      hemi.intensity = THREE.MathUtils.lerp(0.82, 0.96, depthFrac);
-      fill.color.setHex(0xffe8cc).lerp(new THREE.Color(0x6ad6df), Math.min(1, depthFrac * 1.5));
-      fill.intensity = THREE.MathUtils.lerp(0.23, 0.44, depthFrac);
+      // Giảm ánh sáng đều để mảng sáng–tối Cel-Shading tách ranh giới cực rõ
+      hemi.color.copy(sky).lerp(new THREE.Color(0xffffff), 0.30);
+      hemi.groundColor.setHex(0x426f8f).lerp(new THREE.Color(0x163d60), Math.min(1, depthFrac * 1.6));
+      hemi.intensity = THREE.MathUtils.lerp(0.56, 0.74, depthFrac);
+      fill.color.setHex(0x82ccf2).lerp(new THREE.Color(0x42bdd8), Math.min(1, depthFrac * 1.5));
+      fill.intensity = THREE.MathUtils.lerp(0.16, 0.32, depthFrac);
     },
   };
 }
@@ -155,9 +156,9 @@ export function createQuanLighting(scene, highQuality) {
   moon.shadow.camera.right = 16;
   moon.shadow.camera.top = 14;
   moon.shadow.camera.bottom = -14;
-  moon.shadow.bias = -0.0006;
-  moon.shadow.normalBias = 0.038;
-  moon.shadow.radius = 2.3;
+  moon.shadow.bias = -0.0012;
+  moon.shadow.normalBias = 0.065;
+  moon.shadow.radius = 2.5;
   scene.add(moon);
   moon.target.position.set(8, 0, 5);
   scene.add(moon.target);
@@ -196,14 +197,14 @@ export function createQuanLighting(scene, highQuality) {
       scene.fog.color.copy(sky);
 
       moon.color.copy(C_DUSK_MOON).lerp(C_NIGHT_MOON, p);
-      moon.intensity = THREE.MathUtils.lerp(1.02, 0.74, p);
-      hemi.intensity = THREE.MathUtils.lerp(1.08, 0.91, p);
+      moon.intensity = THREE.MathUtils.lerp(1.18, 0.92, p);
+      hemi.intensity = THREE.MathUtils.lerp(0.62, 0.50, p);
 
-      const flicker = reducedMotion ? 0 : Math.sin(time * 7.3) * 0.08 + Math.sin(time * 13.1) * 0.04;
+      const flicker = reducedMotion ? 0 : Math.sin(time * 5.2) * 0.04 + Math.sin(time * 9.7) * 0.02;
       const dayBoost = 1 + Math.min(4, Math.max(0, day - 1)) * 0.043;
-      warmMain.intensity = (29 + p * 3.8) * dayBoost + flicker * 4.2;
-      diningLight.intensity = (27 + p * 4.2) * dayBoost;
-      stoveLight.intensity = 2.2 + cookingIntensity * (5.8 + flicker * 3.1);
+      warmMain.intensity = (30 + p * 3.8) * dayBoost + flicker * 1.1;
+      diningLight.intensity = (28 + p * 4.2) * dayBoost;
+      stoveLight.intensity = 2.4 + cookingIntensity * (5.8 + flicker * 2.2);
     },
   };
 }

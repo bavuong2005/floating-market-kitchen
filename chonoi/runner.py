@@ -14,6 +14,7 @@ tăng `tick`, phát `paused`; còn pause thì bỏ cạnh hành động/`buy`, k
 cả hai chạy CÙNG một lớp sim, không nhân đôi logic.
 """
 
+from .rulesets import V4_RULESETS
 import math
 import copy
 import hashlib
@@ -31,12 +32,15 @@ from .sim.quan import QuanSim
 
 def build_sim(mode, tuning, scenario, seed, inventory, days=1):
     streams, ids = Streams(seed), IdAllocator()
-    if tuning.get("ruleset_version") == "cho-noi-v4" and mode != "gather":
+    if tuning.get("ruleset_version") in V4_RULESETS and mode != "gather":
         from .sim.campaign_v4 import CampaignV4
         return CampaignV4(mode, tuning, scenario, streams, ids, inventory, days)
     if mode == "gather":
+        if tuning.get("ruleset_version") == "cho-noi-v4.1":
+            from .sim.river_v41 import prepare_river, forecast
+            tuning = prepare_river(tuning,{"river":forecast(tuning,1,streams)})
         sim = GatherSim(tuning, scenario, streams, ids, **({"contract_version": "1.2"} if tuning.get("vision") else {}))
-        if tuning.get("ruleset_version") == "cho-noi-v4":
+        if tuning.get("ruleset_version") in V4_RULESETS:
             sim.receipts, sim.journal, sim.revision, sim.gate = {}, [], 0, None
         return sim
     if mode == "day":
@@ -45,7 +49,7 @@ def build_sim(mode, tuning, scenario, seed, inventory, days=1):
 
 
 def _score(sim, tuning):
-    if tuning.get("ruleset_version") == "cho-noi-v4" and hasattr(sim, "ledger"):
+    if tuning.get("ruleset_version") in V4_RULESETS and hasattr(sim, "ledger"):
         return max(0, sim.summary()["net_business"]) + sim.cfg["score"]["rep_multiplier"] * (sim.rep_u // sim.cfg["reputation_scale"])
     return sim.earned + tuning["score"]["reputation_multiplier"] * math.floor(sim.reputation)
 
@@ -128,11 +132,17 @@ class Session:
     def command_v4(self, envelope, run_id=0, save=None):
         """Stage a complete graph; persist before publication at decision gates."""
         from .sim.depth_v4 import exact, integer, require, validate_command, CommandSyntax
-        exact(envelope, ("action_id", "run_id", "expected_revision", "day", "command", "data"), "envelope")
+        modal = envelope.get("modal", False) if isinstance(envelope,dict) else False
+        fields = ("action_id", "run_id", "expected_revision", "day", "command", "data")
+        if isinstance(envelope,dict) and "modal" in envelope:
+            require(self.tuning.get("ruleset_version") == "cho-noi-v4.1" and modal is True and self.paused and self.sim.gate is None, "paused modal required")
+            require(envelope.get("command") in ("cook.start","counter.take","ticket.release","walkup.respond","inventory.discard","service.close"), "modal command")
+            fields += ("modal",)
+        exact(envelope, fields, "envelope")
         if type(envelope["action_id"]) is not str or not envelope["action_id"] or not integer(envelope["day"],1) or not (envelope["expected_revision"] is None or integer(envelope["expected_revision"])):
             raise CommandSyntax("invalid envelope types")
         validate_command(envelope["command"],envelope["data"])
-        require(self.tuning.get("ruleset_version") == "cho-noi-v4", "unsupported mode")
+        require(self.tuning.get("ruleset_version") in V4_RULESETS, "unsupported mode")
         require(type(envelope["action_id"]) is str and bool(envelope["action_id"]), "action_id")
         require(type(envelope["run_id"]) is type(run_id) and envelope["run_id"] == run_id, "stale run epoch")
         require(type(envelope["command"]) is str and isinstance(envelope["data"], dict), "command/data")
@@ -151,7 +161,7 @@ class Session:
         require(not self.done, "campaign complete")
         revision = envelope["expected_revision"]
         require(integer(revision) and revision == self.sim.revision if gate else revision is None, "stale/invalid revision")
-        require(gate is not None or not self.paused, "paused")
+        require(gate is not None or not self.paused or modal, "paused")
         stage = copy.deepcopy(self)
         phase_before, day_before = stage.sim.phase, stage.sim.day
         if self.mode == "gather":
@@ -169,6 +179,8 @@ class Session:
                                   "command":envelope["command"], "data":copy.deepcopy(envelope["data"]), "action_id":envelope["action_id"]})
         stage.sim.receipts[envelope["action_id"]] = {"payload_hash":digest, "result":copy.deepcopy(result)}
         if (phase_before, day_before) != (stage.sim.phase, stage.sim.day):
+            if self.tuning.get("ruleset_version") == "cho-noi-v4.1":
+                stage.paused = False
             stage.phase_tick = 0
             stage.phase_changed = True
         if (gate or getattr(stage.sim,"gate",None) == "shop") and save is not None:

@@ -15,6 +15,7 @@ quan (Commit 1 — TV3): kiểm mâu thuẫn mức luật theo PRD-0 mục D: kh
 """
 
 import json
+from .rulesets import V4_RULESETS
 import math
 
 from .errors import BadInput
@@ -64,7 +65,7 @@ def load_scenario(path, mode: str, tuning: dict, version=None) -> dict:
         return {"day": {}, "gather": {}, "quan": {}} if mode == "day" else {}
     try:
         with open(path, encoding="utf-8") as f:
-            if tuning.get("ruleset_version") == "cho-noi-v4":
+            if tuning.get("ruleset_version") in V4_RULESETS:
                 from .sim.depth_v4 import strict_json
                 data = strict_json(f.read())
             else:
@@ -84,7 +85,7 @@ def _validate_block(mode, block, tuning, version=None):
     if not isinstance(block, dict):
         raise BadInput(f"khối {mode} phải là object")
     allowed = GATHER_KEYS if mode == "gather" else QUAN_KEYS
-    if tuning.get("ruleset_version") == "cho-noi-v4" and mode == "quan":
+    if tuning.get("ruleset_version") in V4_RULESETS and mode == "quan":
         allowed = {"player", "stock", "reputation"}
     extra = set(block) - allowed
     if extra:
@@ -100,7 +101,7 @@ def _validate_block(mode, block, tuning, version=None):
         _validate_gather(block, tuning)
     else:
         _validate_quan(block, tuning)
-    if tuning.get("ruleset_version") == "cho-noi-v4" and "reputation" in block:
+    if tuning.get("ruleset_version") in V4_RULESETS and "reputation" in block:
         _v4_reputation(block["reputation"])
     return block
 
@@ -139,7 +140,7 @@ def _validate_day(b, tuning):
     if not isinstance(b, dict):
         raise BadInput("khối day phải là object")
     extra = set(b) - DAY_KEYS
-    if tuning.get("ruleset_version") == "cho-noi-v4":
+    if tuning.get("ruleset_version") in V4_RULESETS:
         extra |= set(b) & {"day_plan", "commitments"}
         if "reputation" in b:
             _v4_reputation(b["reputation"])

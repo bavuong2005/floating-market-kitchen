@@ -3,6 +3,7 @@ import {mark, keycap} from './ui-marks.js';
 import {DISH_NAME,KIND_NAME} from './hud.js';
 import {BUYER,UPGRADE,clock,seconds,ticketName,plannedTotals,cookChoiceView} from './v4-model.js';
 import {createPreviewDraft} from './v4-session.js';
+import {isV41,tipView} from './v41-ui.js';
 export const name=id=>DISH_NAME[id]||KIND_NAME[id]||UPGRADE[id]||id;
 export function el(tag,text,parent,cls){const node=document.createElement(tag);if(text!==null&&text!==undefined)node.textContent=text;if(cls)node.className=cls;parent?.append(node);return node;}
 export function createPanels(api){
@@ -13,6 +14,42 @@ export function createPanels(api){
   function recipe(parent,dish){const row=el('div',null,parent,'recipe');for(const [kind,n] of Object.entries(snap().depth_v4.demand.menu[dish]?.recipe||{})){const chip=el('span',null,row,'ingredient-chip');thumb(kind,chip);el('span',n+' '+name(kind),chip);}return row;}
   function title(parent,label){return el('h2',label,parent,'section-title');}
   function note(parent,text,warning=false){return el('p',text,parent,'notice'+(warning?' warning':''));}
+  function dialogue(parent,lines){
+    for(const line of lines||[]){
+      if(!line.words)continue;
+      const quote=el('blockquote',null,parent,'customer-note');
+      el('p','“'+line.words+'”',quote);
+      const speakers={vy:'Út Vy',tu:'Bà Tư',sau:'Dì Sáu',bay:'Chú Bảy',lan:'Lan',mai:'Bé Mai'};
+      el('cite',speakers[line.speaker]||line.speaker||line.buyer||'Bà Tư',quote);
+    }
+  }
+  function economy(parent,{goals=false}={}){
+    if(!isV41(snap()))return;
+    const s=snap(),d=s.depth_v4,f=d.finance||{},v=tipView(s),box=el('section',null,parent,'v41-economy');
+    title(box,'Tiền quán và uy tín');
+    const cost=f.maintenance_today??cfg().finance?.maintenance?.[s.day-1]??0;
+    el('p','Trong ví '+s.money+' tiền · chi duy trì hôm nay '+cost+' tiền',box,'economy-line');
+    el('p','Uy tín '+Number(s.reputation).toFixed(2)+' · thêm '+(v.bonus/v.precision*100)+' điểm % tiền boa cho khách thường và khách ghé khi giao sớm.',box,'section-note');
+    if(Array.isArray(v.next))el('p','Mốc tiếp '+(v.next[0]/v.scale).toFixed(2)+' uy tín · thêm '+(v.next[1]/v.precision*100)+' điểm % tiền boa.',box,'section-note');
+    el('p','Chi duy trì được kết vào cuối ngày. Thiếu tiền sẽ giảm uy tín, ngày mai vẫn mở quán được.',box,'section-note');
+    if(goals){
+      const detail=el('details',null,box);el('summary','Mục tiêu năm ngày',detail);
+      const labels={beloved:'Quán quen của chợ',open:'Bếp vẫn sáng',retry:'Mai mình thử lại'};
+      for(const goal of f.ending_goals||cfg().finance?.endings||[]){
+        if(goal.min_profit==null)continue;
+        el('p',(goal.title||labels[goal.id]||goal.id)+' cần '+(goal.min_rep_u/v.scale).toFixed(2)+' uy tín và '+goal.min_profit+' tiền lãi kinh doanh sau phí, chưa trừ sắm sửa.',detail,'section-note');
+      }
+      el('p','Đang có '+(f.net_business??d.summary?.net_business??0)+' tiền lãi kinh doanh.',detail,'section-note');
+    }
+  }
+  function forecast(parent){
+    const s=snap(),d=s.depth_v4,river=d.demand.river;
+    if(!isV41(s))return;
+    const box=el('section',null,parent,'v41-forecast');
+    if(river){title(box,river.name||'Con nước hôm nay');el('p',river.hint||'',box,'section-note');
+      if(river.boat?.hint)el('p',river.boat.hint,box,'section-note');}
+    dialogue(box,s.dialogue);
+  }
   function stat(parent,value,label){const box=el('div',null,parent,'stat');el('strong',value,box);el('span',label,box);}
   function shell(root,titleText,subtitle,step){
     root.replaceChildren();
@@ -35,11 +72,13 @@ export function createPanels(api){
     const copy=el('div',null,row,'description');el('strong',name(dish),copy);
     const d=snap().depth_v4.demand;
     el('small',d.prices[dish]+' tiền cơ bản · tối đa '+d.caps[dish]+' phần'+(d.featured===dish?' · Bán chạy':''),copy);
+    if(isV41(snap()))el('small','Nấu '+snap().depth_v4.demand.menu[dish]?.cook_s+' giây mỗi phần'+(d.featured===dish?' · giá món được chuộng ×'+(cfg().demand.featured_bp/cfg().precision):''),copy,'menu-cook-time');
     recipe(copy,dish);return{row,copy};
   }
   function morning(root){
     const s=snap(),d=s.depth_v4,limit=d.demand.max_appointments;
     const {body,foot}=shell(root,'Trước khi xuống sông','','Buổi sáng');
+    forecast(body);
     const grid=el('div',null,body,'grid-two morning'),left=el('section',null,grid,'column'),right=el('section',null,grid,'column');
     const heading=title(left,'Khách đặt trước'),count=el('span','0 / '+limit,heading,'count');
     count.setAttribute('role','status');
@@ -80,6 +119,7 @@ export function createPanels(api){
     }
     update();
     el('p','Mỗi khách đặt một phần, giữ một bàn cả buổi và đến theo thứ tự bạn nhận hẹn. Món tươi, còn nóng và giao đúng giờ được giá cao nhất.',left,'section-note');
+    economy(right,{goals:true});
     title(right,'Chọn lối đi');
     const route=el('select',null,right,'route-select');route.setAttribute('aria-label','Chọn lối đi');
     for(const [id,r] of Object.entries(s.meta.routes)){
@@ -96,7 +136,7 @@ export function createPanels(api){
     for(const [kind,hint] of Object.entries(d.demand.ingredient_hints)){
       el('li',name(kind)+(hint.nodes?' trên mặt nước, vị trí '+hint.nodes.map(n=>n.pos[0]).join(', '):' ở độ sâu '+hint.spawn_depths.join('–')+' m, tùy lúc.'),list);
     }
-    el('p','Bạn có thể đi ngay. Đồng hồ chạy khi xuống sông.',foot);
+    el('p',isV41(s)&&s.day===1?'Bắt cá đầu tiên ở vùng gần bến. Thả phím bơi, đợi vòng khép rồi nhấn Space.':'Bạn có thể đi ngay. Đồng hồ chạy khi xuống sông.',foot);
     const start=button('Xuống sông',()=>command('morning.start',{route:route.value,appointments:roles}),foot,'primary');
     mark('next',start);
   }
@@ -122,6 +162,12 @@ export function createPanels(api){
     const sale=el('div',null,body,'market-note');mark('boat',sale);
     el('strong',marketState[r.market_state]||'Chợ hôm nay',sale);
     el('span',r.can_sell?'Bạn có thể bán phần còn tươi sau khi để dành nguyên liệu nấu ăn.':'Hôm nay giữ nguyên liệu để nấu.',sale);
+    if(isV41(s)){
+      const rumor=d.demand.rumor||[];
+      if(rumor.length){const box=el('section',null,body,'v41-rumor');title(box,'Tin đồn trên sông');el('p','Khách có thể ghé hỏi '+rumor.map(name).join(' hoặc ')+'. Giữ nguyên liệu dư nếu muốn đón thêm, lời đồn không bảo đảm có đơn.',box,'section-note');}
+      const boat=d.demand.river?.boat;if(boat?.hint)note(body,boat.hint);
+      economy(body);
+    }
     const grid=el('div',null,body,'grid-two'),left=el('section',null,grid,'column'),right=el('section',null,grid,'column');
     title(left,'Món sẽ nấu');const tally=el('p','',left,'section-note'),counts={},sales={},abandon={},draft=createPreviewDraft();let commit,previewButton,empty;
     const previewStatus=el('p','',right,'section-note preview-status');previewStatus.setAttribute('role','status');
@@ -142,7 +188,14 @@ export function createPanels(api){
         const item=el('li',null,stock);thumb(id,item);
         el('span',name(id),item);
         el('strong',usable+' có sẵn',item);
+        if(isV41(s)){const fresh=r.items.filter(i=>i.kind===id&&i.u>=cfg().market.minimum_raw_u).map(i=>i.u/cfg().fresh_scale);if(fresh.length)el('small',Math.floor(Math.min(...fresh))+'–'+Math.floor(Math.max(...fresh))+'% tươi',item);}
         el('span',usable<requested?'Thiếu '+(requested-usable):requested?'Cần '+requested:'Chưa dùng',item,usable<requested?'danger':'');
+      }
+      if(isV41(s))for(const [dish,input] of Object.entries(counts)){
+        const row=input.closest('.menu-row'),copy=row.querySelector('.description');let feasible=copy.querySelector('.menu-feasible');if(!feasible)feasible=el('small','',copy,'menu-feasible');
+        const recipe=d.demand.menu[dish]?.recipe||{};
+        const available=Math.min(d.demand.caps[dish],...Object.entries(recipe).map(([kind,n])=>Math.floor(Math.max(0,r.items.filter(i=>i.kind===kind&&i.u>=cfg().market.minimum_raw_u).length-(Number(sales[kind]?.value)||0))/n)));
+        feasible.textContent='Giỏ đủ tối đa '+available+' phần trước khi chia cho món khác';feasible.classList.toggle('danger',Number(input.value)>available);
       }
       if(!r.items.length)el('p','Giỏ trống. Bạn có thể bán cháo trắng hoặc nghỉ hôm nay.'+(d.appointments.length?' Hãy hủy hẹn trước nếu không đủ phần.':''),previewBox,'section-note');
       if(ordered.length){
@@ -162,6 +215,7 @@ export function createPanels(api){
     for(const [dish,cap] of Object.entries(d.demand.caps))if(cap){const {row}=menuRow(left,dish);counts[dish]=stepper(row,'Số phần '+name(dish),cap,d.appointments.filter(a=>a.dish===dish).length,invalidate);}
     const emptyLabel=el('label','Nếu không nấu các món trên',left,'section-note');empty=el('select',null,emptyLabel,'route-select');for(const [v,label] of [['','Dùng thực đơn trên'],['porridge','Bán một phần cháo trắng'],['close','Nghỉ bán hôm nay']]){const o=el('option',label,empty);o.value=v;}empty.onchange=()=>{if(empty.value)for(const i of Object.values(counts)){i.value=0;i.refreshStepper();}invalidate();};
     for(const a of d.appointments){const label=el('label',null,left,'choice-label'),check=el('input',null,label);check.type='checkbox';el('span','Hủy hẹn với '+BUYER[a.buyer]+' · '+name(a.dish)+' (có phí)',label);check.onchange=invalidate;abandon[a.role]=check;}
+    if(isV41(s)&&r.reason!=='docked')note(body,r.reason==='fainted'?'Bạn đã ngất trên sông. Hàng mang về và cơ hội bán đã bị ảnh hưởng.':'Ca sông đã hết giờ. Ghe chỉ mua khi bạn chủ động cập bến trong giờ mở.',true);
     if(r.can_sell){
       title(left,'Bán cho ghe chợ');
       el('p','Ưu tiên phần khách đặt, rồi đến các món khác. Bạn có thể bán nguyên liệu còn dư.',left,'section-note');
@@ -263,12 +317,13 @@ export function createPanels(api){
   function summary(root){
     const s=snap(),d=s.depth_v4,q=d.summary,finished=s.finished,final=s.day>=s.meta.days;
     const {body,foot}=shell(root,finished?s.ending||'Bếp vẫn sáng':'Sổ quán cuối ngày','',finished?'Ngày cuối ở bến':'Buổi tối');
+    if(isV41(s))dialogue(body,s.v41_review);
     const grid=el('div',null,body,final?'grid-two closing':'grid-two');
     const left=el('section',null,grid,'column'),right=el('section',null,grid,'column');
     title(left,finished?'Thu chi cả đợt':'Thu chi hôm nay');
     const stats=el('div',null,left,'stats');
     stat(stats,s.money,'Tiền trong ví');
-    stat(stats,finished?q.net_business:q.daily_net_business,'Thu sau phí hẹn');
+    stat(stats,finished?q.net_business:q.daily_net_business,isV41(s)?'Lãi sau phí và duy trì':'Thu sau phí hẹn');
     const sources={market:'Bán ở chợ',regular:'Khách thường',appointment:'Khách hẹn',walkup:'Khách ghé',fallback:'Cháo trắng'};
     const list=el('ol',null,left,'preview-schedule ledger');
     for(const [key,label] of Object.entries(sources)){
@@ -277,6 +332,13 @@ export function createPanels(api){
     }
     const fee=el('li',null,list),paid=finished?q.fee_applied:q.daily_fee_applied;
     el('span','Phí hủy và lỡ hẹn',fee);el('strong',(paid?'−':'')+paid+' tiền',fee);
+    if(isV41(s)){
+      const expense=el('li',null,list),amount=finished?(q.maintenance_assessed??d.finance?.maintenance_assessed??0):(q.daily_maintenance??d.finance?.maintenance_today??0);
+      el('span','Duy trì ghe và quán',expense);el('strong','−'+amount+' tiền',expense);
+      const shortfall=finished?(d.finance?.shortfall??q.maintenance_shortfall??0):(q.daily_shortfall??0);
+      if(shortfall)note(left,'Thiếu '+shortfall+' tiền duy trì. Ví đã trừ đến 0 và uy tín đã phản ánh khoản thiếu.',true);
+      const delta=q.daily_rep_delta??0;el('p','Uy tín '+Number(s.reputation).toFixed(2)+' · hôm nay '+(delta>0?'+':'')+(delta/(cfg().reputation_scale||100)).toFixed(2),left,'economy-line');
+    }
     if(q.investments)el('p','Bạn đã chi '+q.investments+' tiền để sắm sửa từ ngày đầu.',left,'section-note');
     const report=final?right:left;
     title(report,finished?'Đơn ngày cuối':'Đơn hôm nay');
@@ -299,6 +361,16 @@ export function createPanels(api){
     }
     if(final){
       title(right,'Kết sổ');
+      if(isV41(s)){
+        economy(right,{goals:true});
+        const saveReport=el('a','Lưu nhật ký lượt chơi',right,'report-link');saveReport.href='/report';saveReport.download='cho-noi-seed-'+s.seed+'.json';
+        if(finished){
+          title(right,'Một con nước khác');
+          el('p','Đổi seed để gặp lời hẹn và con nước khác. Mỗi lần bắt đầu lại đều thay hồ sơ chiến dịch hiện tại.',right,'section-note');
+          const row=el('div',null,right,'button-row');
+          for(const seed of cfg().challenge_seeds||[])button('Chơi seed '+seed,()=>api.restart(seed),row,'honey');
+        }
+      }
       if(!finished)el('p','Hôm nay là ngày cuối. Xem lại thu chi trước khi kết sổ.',right,'section-note');
       else el('p','Bạn đã đi hết '+s.day+' ngày ở chợ nổi. Nếu muốn, bạn có thể bắt đầu lại từ ngày 1.',right,'section-note');
     }else{
@@ -324,11 +396,11 @@ export function createPanels(api){
       stove:'Bếp '+u.stove.id+' giảm '+(100-u.stove.time_bp/cfg().precision*100)+'% thời gian nấu.',
       seat:'Khách ở '+u.seat.id+' chờ thêm '+seconds(u.seat.patience_ticks,hz())+'.',
       oxygen:next?'Lặn được '+next.oxygen_max_s+' giây.':'Bình oxy lớn nhất.',
-      hp:next?'Tăng sức bền lên '+next.hp_max+'.':'Sức bền đã tối đa.',
+      hp:next?'Tăng sức bền lên '+next.hp_max+'.'+(next.protected_items?' Giữ lại thêm '+next.protected_items+' nguyên liệu khi bị Năm Chèo va trúng.':''):'Sức bền đã tối đa.',
     })[uid]||'';
   }
   function cook(root,stove,chooseRef){
-    const s=snap();note(root,'Đồng hồ vẫn chạy. Độ tươi được tính khi bạn bắt đầu nấu.');
+    const s=snap();note(root,isV41(s)?'Đồng hồ tạm dừng khi chọn món. Độ tươi được chốt lúc bắt đầu nấu. Các phần cùng món có thể giao cho bàn đang gọi món đó.':'Đồng hồ vẫn chạy. Độ tươi được tính khi bạn bắt đầu nấu.');
     const tickets=s.depth_v4.tickets.filter(t=>t.status==='pending'&&['raw','blocked'].includes(t.production));if(!tickets.length)el('p','Đã nấu hết các đơn hiện có.',root,'empty-state');
     for(const t of tickets){
       const box=el('article',null,root,'card cook-card'),head=el('div',null,box,'card-heading');
@@ -346,7 +418,7 @@ export function createPanels(api){
   function refreshCook(root){
     const s=snap();
     for(const b of root.querySelectorAll('[data-ticket-ref]')){
-      const t=s.depth_v4.tickets.find(t=>t.ref===b.dataset.ticketRef),view=cookChoiceView(s,t,b.dataset.stove,name),box=b.parentElement;
+      const t=s.depth_v4.tickets.find(t=>t.ref===b.dataset.ticketRef),view=cookChoiceView(isV41(s)?{...s,paused:false}:s,t,b.dataset.stove,name),box=b.parentElement;
       const focused=b===document.activeElement;
       b.disabled=!!view.reason;box.classList.toggle('blocked',view.blocked);
       if(focused&&b.disabled){box.tabIndex=-1;box.focus({preventScroll:true});}

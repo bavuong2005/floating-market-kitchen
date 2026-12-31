@@ -1,0 +1,9 @@
+{
+  "file": "ChoNoi-Gameplay-v4.1.zip",
+  "bytes": 20909853,
+  "sha256": "2e0ee88811148ef1b6e56e497d5e385b3af136eac51ec1c12e5a08ed75c0e535",
+  "ruleset": "cho-noi-v4.1",
+  "runtime": "CPython 3.11",
+  "package_source_match": true,
+  "human_acceptance": "unverified"
+}

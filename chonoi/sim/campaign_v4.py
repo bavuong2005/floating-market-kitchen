@@ -2,6 +2,7 @@
 import copy
 
 from .day import DayState
+from .river_v41 import prepare_river, finance_view
 from .depth_v4 import (dock_receipt, exact, integer, open_context, plan_landing, require, select_appointments)
 from .gather import GatherSim
 from .service_v4 import ServiceV4
@@ -9,11 +10,13 @@ from .shop import ShopSim, upgrade_entry
 
 
 class CampaignV4:
+    v41 = False
     def __init__(self, mode, tuning, scenario, streams, ids, inventory=None, days=1):
         self.mode, self.tuning, self.streams, self.ids = mode, tuning, streams, ids
         self.ruleset_version = tuning["ruleset_version"]
         self.cfg = tuning["depth_v4"]
         self.days = days
+        self.v41 = self.ruleset_version == "cho-noi-v4.1"
         self.scenario = copy.deepcopy(scenario)
         block = copy.deepcopy(scenario.get("day", {})) if mode == "day" else {"reputation":scenario.get("reputation",self.cfg["initial_rep_u"]/self.cfg["reputation_scale"])}
         block.setdefault("reputation",self.cfg["initial_rep_u"]/self.cfg["reputation_scale"])
@@ -21,12 +24,14 @@ class CampaignV4:
         self.rep_u = int(round(self.state.reputation * self.cfg["reputation_scale"]))
         self.ledger = {"initial_money":self.state.money, "initial_earned":self.state.earned,
                        "revenue":dict.fromkeys(("market","regular","appointment","walkup","fallback"),0), "purchases":0,
-                       "fee_applied":0}
+                       "fee_applied":0, **({"maintenance_assessed":0,"maintenance_paid":0,"maintenance_shortfall":0} if self.v41 else {})}
         self.revision, self.event_seq = 0, 0
         self.receipts, self.journal, self._pending = {}, [], []
         self.done, self.reason, self.phase_changed = False, None, False
         self.day, self.featured_previous = 0, None
         self.history = []
+        if self.v41:
+            self.activity = {"counts":{},"milestones":{}}
         self.open_day(1, inventory)
 
     @property
@@ -69,6 +74,14 @@ class CampaignV4:
 
     def emit(self, name, **data):
         self.event_seq += 1
+        if self.v41:
+            counts = self.activity["counts"]
+            counts[name] = counts.get(name,0)+1
+            if name == "strike_miss":
+                key = name+":"+data.get("reason","unknown")
+                counts[key] = counts.get(key,0)+1
+            if name == "fish_caught" or name == "ticket_settled" and data.get("status") == "served":
+                self.activity["milestones"].setdefault(str(self.day)+":"+name,{"phase":self.phase,"tick":self.child.phase_tick,**copy.deepcopy(data)})
         self._pending.append(("v4_"+name, {"event_seq":self.event_seq,"day":self.day,"phase":self.phase,
                                                 "phase_tick":self.child.phase_tick if hasattr(self,"child") and hasattr(self.child,"phase_tick") else 0, **data}, self.phase, self.day))
 
@@ -83,6 +96,7 @@ class CampaignV4:
         self.featured_previous = self.context["featured"]
         self.appointments, self.manifest, self.receipt = [], None, None
         self.day_ledger = copy.deepcopy(self.ledger)
+        self.day_rep_start = self.rep_u
         self.phase_changed = True
         if self.mode == "day":
             self.phase, self.gate = "gather", "morning"
@@ -90,6 +104,8 @@ class CampaignV4:
             for upgrade, level in self.state.active_upgrades.items():
                 entry = upgrade_entry(tuning["shop"],upgrade,level) or {}
                 tuning["gather"].update({k:v for k,v in entry.items() if k not in ("level","price","desc")})
+            if self.v41:
+                tuning = prepare_river(tuning, self.context)
             scenario = copy.deepcopy(self.scenario.get("gather",{}))
             if day > 1:
                 for item in scenario.get("hold",[]):
@@ -117,6 +133,8 @@ class CampaignV4:
                                 "ownership":{iid:t["ref"] for iid,t in service.ownership().items()} if service else {},
                                 "cooled_ids":list(service.cooled_ids) if service else [],
                                 "walkup":copy.deepcopy(service.offer) if service else None}
+        if self.v41:
+            snapshot["depth_v4"]["finance"] = finance_view(self)
         if service:
             snapshot["counter"] = copy.deepcopy(service.counter)
             snapshot["depth_v4"]["interaction"] = service.interaction_hint()
@@ -130,10 +148,13 @@ class CampaignV4:
             outcomes["appointment"]["released"] += len(self.manifest["abandoned"])
         daily_revenue = {kind:amount-self.day_ledger["revenue"][kind] for kind,amount in self.ledger["revenue"].items()}
         daily_fee = self.ledger["fee_applied"]-self.day_ledger["fee_applied"]
-        return {"revenue":dict(self.ledger["revenue"]),"fee_applied":self.ledger["fee_applied"],
-                "net_business":revenue-self.ledger["fee_applied"],"bank_money":self.money,"investments":self.ledger["purchases"],"rep_u":self.rep_u,
-                "outcomes":outcomes,"daily_revenue":daily_revenue,"daily_fee_applied":daily_fee,"daily_net_business":sum(daily_revenue.values())-daily_fee,
-                "appointments":[{"buyer":t.get("buyer"),"status":t["status"],"dish":t["dish"]} for t in tickets if t["kind"]=="appointment"] + ([{"buyer":card["buyer"],"status":"released","dish":card["dish"]} for card in self.manifest["abandoned"]] if self.manifest else []),
+        maintenance = self.ledger.get("maintenance_assessed",0)
+        daily_maintenance = maintenance-self.day_ledger.get("maintenance_assessed",0)
+        extra = {"daily_maintenance":daily_maintenance,"daily_shortfall":self.ledger.get("maintenance_shortfall",0)-self.day_ledger.get("maintenance_shortfall",0),"daily_rep_delta":self.rep_u-self.day_rep_start} if self.v41 else {}
+        return {**extra,"revenue":dict(self.ledger["revenue"]),"fee_applied":self.ledger["fee_applied"],
+                "net_business":revenue-self.ledger["fee_applied"]-maintenance,"bank_money":self.money,"investments":self.ledger["purchases"],"rep_u":self.rep_u,
+                "outcomes":outcomes,"daily_revenue":daily_revenue,"daily_fee_applied":daily_fee,"daily_net_business":sum(daily_revenue.values())-daily_fee-daily_maintenance,
+                "appointments":[{"buyer":t.get("buyer"),"status":t["status"],"dish":t["dish"],**({"timing":t.get("settlement",{}).get("timing")} if self.v41 else {})} for t in tickets if t["kind"]=="appointment"] + ([{"buyer":card["buyer"],"status":"released","dish":card["dish"]} for card in self.manifest["abandoned"]] if self.manifest else []),
                 "cooked_dishes":[t["dish"] for t in tickets if t["consumed_ids"] or t.get("ready_at") is not None],
                 "featured_served":sum(t["dish"]==self.context["featured"] and t["status"]=="served" for t in tickets)}
 
@@ -231,6 +252,16 @@ class CampaignV4:
         if self.mode == "quan":
             self.done,self.reason = True,self.child.reason
         else:
+            if self.v41:
+                requested = self.cfg["finance"]["maintenance"][self.day-1]
+                paid = min(self.money, requested)
+                self.state.money -= paid
+                self.ledger["maintenance_assessed"] += requested
+                self.ledger["maintenance_paid"] += paid
+                self.ledger["maintenance_shortfall"] += requested-paid
+                if paid < requested:
+                    self.change_rep(self.cfg["finance"]["shortfall_rep"])
+                self.emit("maintenance",assessed=requested,paid=paid,shortfall=requested-paid)
             self.phase,self.gate = "shop","shop"
             self.child = ShopSim(self.tuning["shop"],self.state,self.child.stock)
             self.child.phase_tick = 0

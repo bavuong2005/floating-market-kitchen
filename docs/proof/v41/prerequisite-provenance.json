@@ -1,0 +1,268 @@
+{
+  "chonoi/checkpoint.py": {
+    "path": "chonoi/checkpoint.py",
+    "origin": "C2-S",
+    "bytes": 10044,
+    "sha256": "d5878021f1055e5a27ca39c263761c29a8c04f751f59205ddce43490e913e933"
+  },
+  "chonoi/decisions_v4.py": {
+    "path": "chonoi/decisions_v4.py",
+    "origin": "007 baseline",
+    "bytes": 8043,
+    "sha256": "64c83dd98cebde0fab9f41f10203f2c3d2356d60f42b6e1b8f1d9be1c144fe8e"
+  },
+  "chonoi/headless.py": {
+    "path": "chonoi/headless.py",
+    "origin": "007 baseline",
+    "bytes": 5975,
+    "sha256": "dcd145f8dec1b03739fa9e4108e3ed3f003a43522867a03d02081aee0d2ed401"
+  },
+  "chonoi/launcher.py": {
+    "path": "chonoi/launcher.py",
+    "origin": "007 baseline",
+    "bytes": 1143,
+    "sha256": "3c19170b32767f8ce6eabc5d6bbbc51a6ce422ced84d9e2b8d1cff3d058a01f0"
+  },
+  "chonoi/live-features-v4.json": {
+    "path": "chonoi/live-features-v4.json",
+    "origin": "007 baseline",
+    "bytes": 9445,
+    "sha256": "99f90a6a505f0eb4f25c4268bc5b66b80beedd057c45fe4db09d0965480577d2"
+  },
+  "chonoi/live.py": {
+    "path": "chonoi/live.py",
+    "origin": "C2-S",
+    "bytes": 54807,
+    "sha256": "70a095f5fddf4a0021763a24ae38fb6c7fb83d2734d7090178a602b96b41bac1"
+  },
+  "chonoi/rulesets.py": {
+    "path": "chonoi/rulesets.py",
+    "origin": "007 baseline",
+    "bytes": 17569,
+    "sha256": "9b04d22a3c3e339c5959f63466de7c10f685d55b30bc9ae31a75151ef4c78d21"
+  },
+  "chonoi/runner.py": {
+    "path": "chonoi/runner.py",
+    "origin": "007 baseline",
+    "bytes": 13107,
+    "sha256": "9527c1c402f314b8a249bceaa9bd9af8fc1d75ae888e18c8cdcf615a31fd9191"
+  },
+  "chonoi/scenario.py": {
+    "path": "chonoi/scenario.py",
+    "origin": "007 baseline",
+    "bytes": 33115,
+    "sha256": "d703a5828ea3b7bf9ec05f0670fc952d870ef4734e2f61731335b673329975e1"
+  },
+  "chonoi/sim/gather.py": {
+    "path": "chonoi/sim/gather.py",
+    "origin": "007 baseline",
+    "bytes": 26835,
+    "sha256": "bdc1aa8db4d03c47d0ad8ec1586285354dd803e34db71f7d973a7864a509909a"
+  },
+  "chonoi/sim/campaign_v4.py": {
+    "path": "chonoi/sim/campaign_v4.py",
+    "origin": "007 baseline",
+    "bytes": 14968,
+    "sha256": "2c9e4fb5c5b6e403f610d4055278b8d31278f1919ba91853916362e14139395d"
+  },
+  "chonoi/sim/depth_v4.py": {
+    "path": "chonoi/sim/depth_v4.py",
+    "origin": "007 baseline",
+    "bytes": 23433,
+    "sha256": "45038119a5e92f02303d3b54f3a3524319e269680e8f0249ef079ca9160d5199"
+  },
+  "chonoi/sim/service_v4.py": {
+    "path": "chonoi/sim/service_v4.py",
+    "origin": "007 baseline",
+    "bytes": 21003,
+    "sha256": "511305c76a38f188beed352aa7bab437a7786118069bccbc5fa3e44c8cf842fe"
+  },
+  "chonoi/vision-story-v4.json": {
+    "path": "chonoi/vision-story-v4.json",
+    "origin": "007 baseline",
+    "bytes": 673,
+    "sha256": "ca52fcd4a24bc13d4204449b4ea91ae4000ad3d8e11adf4610b3634e7e8430ab"
+  },
+  "chonoi/web/render3d/scene-dissolve.js": {
+    "path": "chonoi/web/render3d/scene-dissolve.js",
+    "origin": "007 baseline",
+    "bytes": 2635,
+    "sha256": "e177c66eda3d93c96ae446222f10ba7d0d7c6da020fe7da124b2b321f8f52f4f"
+  },
+  "chonoi/web/ui-dialog.js": {
+    "bytes": 742,
+    "sha256": "a0c4952ef3cbecfc8ff1d4abe775c349f98c6de3d2eda6eae3091e0cf4eb6205",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/ui-launch.svg": {
+    "bytes": 1762,
+    "sha256": "b158c7c1098db33c70a8bdbb0a0ee9b83488a4b5b4b04f6f45b9b879fbd56640",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/ui-marks.js": {
+    "bytes": 2157,
+    "sha256": "f47b5112db70ec029c89051846166122b3924bc85ef1d2b4c54c2bfdfacbd021",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/ui-river-sign.js": {
+    "bytes": 2064,
+    "sha256": "1b79097513d4b1cf7518a522588e9484747a26a3fa5f118a50f1c303f037953e",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/ui-save.js": {
+    "bytes": 4985,
+    "sha256": "492b176bb28bece3852755f926b4d4f25dc063f6079ef4235881d3842b353430",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/ui-table-labels.js": {
+    "bytes": 7333,
+    "sha256": "17977147e23a4b1761e7c9369ac8e71b01df0cc92ff991738d35f57080616159",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/v4-events.js": {
+    "path": "chonoi/web/v4-events.js",
+    "origin": "007 baseline",
+    "bytes": 3419,
+    "sha256": "74ff6fa6875b2ad5d5e9add26de0985c81a7bc03a04207207cbeeb647e5c4f09"
+  },
+  "chonoi/web/v4-model.js": {
+    "path": "chonoi/web/v4-model.js",
+    "origin": "C2-S",
+    "bytes": 7181,
+    "sha256": "993e16817b387228669f079f4b9bd592fd9bf5e21c28c250e07a3f414c50e040"
+  },
+  "chonoi/web/v4-panels.js": {
+    "bytes": 27990,
+    "sha256": "fcb44735ef646d4be95d87c47cff9f42eacbed52bc209e077072480767e3a814",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/v4-save-status.js": {
+    "path": "chonoi/web/v4-save-status.js",
+    "origin": "C2-S",
+    "bytes": 1766,
+    "sha256": "81495913ef261074080a9e963d442ece4f3ec188bee88a518b6c9abf7a089c4a"
+  },
+  "chonoi/web/v4-session.js": {
+    "path": "chonoi/web/v4-session.js",
+    "origin": "007 baseline",
+    "bytes": 2800,
+    "sha256": "4e5679faa7a200fcb8acceb6b271be214500d77dab565f43460cef5491422852"
+  },
+  "chonoi/web/v4.css": {
+    "bytes": 45740,
+    "sha256": "c04ea2c2cb4e2d22e91013c676b16829b53744aaad0b5f3e21322a46eba4f797",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/v4.html": {
+    "bytes": 5652,
+    "sha256": "06af9066ed9682eb44b669a81e6d3f50d808487c370496ece7d262d92e6ad4b7",
+    "origin": "008 visual handoff"
+  },
+  "chonoi/web/v4.js": {
+    "bytes": 50626,
+    "sha256": "328019ddcd869086cf6d65a289b40a585af83e1a81109b43b6af4eca42e710e0",
+    "origin": "008 visual handoff"
+  },
+  "tests/test_checkpoint_reliability.py": {
+    "path": "tests/test_checkpoint_reliability.py",
+    "origin": "C2-S",
+    "bytes": 15298,
+    "sha256": "ca87e4e32e989aa3f4c5bec4be2668bd09665229d6d5ccbb73145c6f69630edc"
+  },
+  "tests/test_decisions_v4.py": {
+    "path": "tests/test_decisions_v4.py",
+    "origin": "007 baseline",
+    "bytes": 4888,
+    "sha256": "9d86dd53461a357d0ec5e705bf4f97284eb6ba0b91d093f0caf17c86a9d98577"
+  },
+  "tests/test_gameplay_v4.py": {
+    "path": "tests/test_gameplay_v4.py",
+    "origin": "007 baseline",
+    "bytes": 27665,
+    "sha256": "12942ef2820aaf893437b40e568de1f8fc8d932dd6cba1961eb914c35f9f92d8"
+  },
+  "tests/test_gameplay_v4_ui.py": {
+    "path": "tests/test_gameplay_v4_ui.py",
+    "origin": "C2-S",
+    "bytes": 7267,
+    "sha256": "b716390056fec9251bd59ab0293c094bc6e4e75faf589e3e510b4e0bb9e8b9ac"
+  },
+  "tests/test_live_v4.py": {
+    "path": "tests/test_live_v4.py",
+    "origin": "C2-S",
+    "bytes": 25160,
+    "sha256": "ac2265aec9810075b355a21b15c2081634e0bf4b2b6b4b622246f4ddeffbfa68"
+  },
+  "tests/test_scene_dissolve.mjs": {
+    "path": "tests/test_scene_dissolve.mjs",
+    "origin": "007 baseline",
+    "bytes": 3614,
+    "sha256": "18377338cdf15a081af92e03512a043425ad640eb549f60ec84ca81e77220d8e"
+  },
+  "tests/test_v4_cooking.mjs": {
+    "path": "tests/test_v4_cooking.mjs",
+    "origin": "007 baseline",
+    "bytes": 8274,
+    "sha256": "234773e624386a754821542beb0d48e95df43ef454b847dc9bfd254712372e53"
+  },
+  "tests/test_v4_events.mjs": {
+    "path": "tests/test_v4_events.mjs",
+    "origin": "007 baseline",
+    "bytes": 4652,
+    "sha256": "7a26ef3536013f35bf00ac6194db545060522b4f074f9f2c211a36c5cdc87d94"
+  },
+  "tests/test_v4_model.mjs": {
+    "path": "tests/test_v4_model.mjs",
+    "origin": "007 baseline",
+    "bytes": 5383,
+    "sha256": "48068321053435402076741a5c2a638786c850421453a056ac41a168529afe6c"
+  },
+  "tests/test_v4_save_status.mjs": {
+    "path": "tests/test_v4_save_status.mjs",
+    "origin": "C2-S",
+    "bytes": 4019,
+    "sha256": "0de3293ed2572c58a55b3405133765db0da099ac8e009a3bc014b41c2dfdd4f0"
+  },
+  "tests/test_v4_session.mjs": {
+    "path": "tests/test_v4_session.mjs",
+    "origin": "007 baseline",
+    "bytes": 6221,
+    "sha256": "b1f10c64feb23c96e53ed4290538f5662237e01fba501467b5c2efb3cd5080c6"
+  },
+  "tools/build_local_release.py": {
+    "path": "tools/build_local_release.py",
+    "origin": "007 baseline",
+    "bytes": 4718,
+    "sha256": "7e7d5aa96256d00638156fa328209f9a4cd4f0b4d1998a16fd823943a826501e"
+  },
+  "tools/economy_v4.py": {
+    "path": "tools/economy_v4.py",
+    "origin": "007 baseline",
+    "bytes": 3726,
+    "sha256": "a311a4b1754481223bda62b4e9e1d2d850180f16adeeee21d611548b0fcca769"
+  },
+  "tools/playtest_v4.py": {
+    "path": "tools/playtest_v4.py",
+    "origin": "007 baseline",
+    "bytes": 5243,
+    "sha256": "9246ab975ca1c87c135b63afc5843ed2b07a09447e89693cee32cb5f2fb04fb4"
+  },
+  "tools/preview_ui_v4.py": {
+    "path": "tools/preview_ui_v4.py",
+    "origin": "007 baseline",
+    "bytes": 5844,
+    "sha256": "afe77cb3d8b870afed602c2af9021a35e59381bd41eed0630290e1c84ead8350"
+  },
+  "tools/smoke_release_v4.py": {
+    "path": "tools/smoke_release_v4.py",
+    "origin": "007 baseline",
+    "bytes": 2768,
+    "sha256": "f382f3dac5932f521fa649b95c908978cfe3fb1f1ef0e463e5dac504f97d6691"
+  },
+  "tools/verify_v4.py": {
+    "path": "tools/verify_v4.py",
+    "origin": "007 baseline",
+    "bytes": 3745,
+    "sha256": "cdfe2ab9e5cbe3411e4d7a91fb73b136b158921d1801a609d4433858bead81bf"
+  }
+}

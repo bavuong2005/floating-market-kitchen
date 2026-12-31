@@ -36,7 +36,7 @@ export async function createWorld3D(canvas, opts = {}) {
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.00;
+  renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = quality === "high";
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -48,8 +48,9 @@ export async function createWorld3D(canvas, opts = {}) {
   await registry.readyPromise;
   const river = new RiverScene3D(registry, quality === "high");
   const quan = new QuanScene3D(registry, quality === "high");
-  river.scene.environment = riverEnvRT.texture;
-  quan.scene.environment = quanEnvRT.texture;
+  // Tắt PMREM PBR mềm trên cảnh chính để Hard Cel-Shading tách mảng sáng–tối dứt khoát chuẩn hoạt hình!
+  river.scene.environment = null;
+  quan.scene.environment = null;
   const thumbnails = new ThumbnailBaker3D(renderer, registry);
   const portrait = new PortraitRenderer3D(renderer, registry);
   portrait.scene.environment = riverEnvRT.texture;
@@ -126,13 +127,13 @@ export async function createWorld3D(canvas, opts = {}) {
     if (quality === "high") {
       renderPass.scene = scene;
       renderPass.camera = camera;
-      // Ban đêm (Quán) tăng nhẹ bloom cho đèn lồng & đom đóm; ban ngày dịu nhẹ giữ sắc pastel trong trẻo
+      // Hậu kỳ gọn sắc nét chuẩn Ghibli: giữ mảng màu cel-shading trong trẻo, chỉ bloom nhẹ đèn lồng & nắng gắt
       const story = !isNight && river.storyGroup.visible;
       const focus = isNight ? quan.focusDistance : story ? camera.position.z + 2 : 0;
       focusPass.prepare(camera, focus, isNight, width, height);
-      bloomPass.strength = isNight ? 0.36 : story ? 0.29 : 0.17;
-      bloomPass.radius = isNight ? 0.62 : 0.50;
-      bloomPass.threshold = isNight ? 0.82 : 0.90;
+      bloomPass.strength = isNight ? 0.18 : story ? 0.08 : 0.06;
+      bloomPass.radius = isNight ? 0.38 : 0.28;
+      bloomPass.threshold = isNight ? 0.90 : 0.98;
       dissolve.prepare(renderer, shot, dt, reducedMotion);
       composer.render();
     } else {

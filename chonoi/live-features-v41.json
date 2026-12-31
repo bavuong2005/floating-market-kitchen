@@ -1,0 +1,270 @@
+{
+  "ruleset_version": "cho-noi-v4.1",
+  "vision": {
+    "dialogue": "vision-story-v41.json"
+  },
+  "depth_v4": {
+    "edition": "4.1",
+    "persistence": {
+      "file": "campaign-v41.json",
+      "dialogue": "vision-story-v41.json"
+    },
+    "campaign": {
+      "days": {
+        "5": {
+          "max_dishes": 4
+        }
+      }
+    },
+    "demand": {
+      "featured_bp": 15000
+    },
+    "market": {
+      "price": {
+        "ca_keo": 23
+      }
+    },
+    "menu_prices": {
+      "ca_keo_nuong": 105
+    },
+    "finance": {
+      "maintenance": [
+        0,
+        30,
+        60,
+        90,
+        120
+      ],
+      "shortfall_rep": -6,
+      "tip_steps": [
+        [
+          0,
+          0
+        ],
+        [
+          330,
+          400
+        ],
+        [
+          375,
+          800
+        ],
+        [
+          420,
+          1200
+        ]
+      ],
+      "endings": [
+        {
+          "id": "beloved",
+          "min_rep_u": 420,
+          "min_profit": 600
+        },
+        {
+          "id": "open",
+          "min_rep_u": 310,
+          "min_profit": 80
+        },
+        {
+          "id": "retry",
+          "min_rep_u": 0,
+          "min_profit": null
+        }
+      ]
+    },
+    "settlement": {
+      "rep": {
+        "served": 6,
+        "on_time": 16,
+        "late": 0,
+        "failed": -5,
+        "appointment_failed": -18,
+        "walkup": 8,
+        "featured": 3
+      }
+    },
+    "walkup": {
+      "rumor_size": 2,
+      "rumor_weight": 4
+    },
+    "service": {
+      "warning_ticks": 600
+    },
+    "upgrades": {
+      "catalog": {
+        "basket": [
+          {
+            "level": 1,
+            "price": 95,
+            "hold_capacity": 16
+          }
+        ],
+        "cooler": [
+          {
+            "level": 1,
+            "price": 100
+          }
+        ],
+        "stove": [
+          {
+            "level": 1,
+            "price": 115
+          }
+        ],
+        "seat": [
+          {
+            "level": 1,
+            "price": 65
+          }
+        ],
+        "oxygen": [
+          {
+            "level": 1,
+            "price": 95,
+            "oxygen_max_s": 45
+          },
+          {
+            "level": 2,
+            "price": 165,
+            "oxygen_max_s": 60
+          }
+        ],
+        "hp": [
+          {
+            "level": 1,
+            "price": 80,
+            "hp_max": 4,
+            "protected_items": 1
+          },
+          {
+            "level": 2,
+            "price": 145,
+            "hp_max": 5,
+            "protected_items": 2
+          }
+        ]
+      }
+    },
+    "river": {
+      "day1_calm_ticks": 27,
+      "warning_speed_bp": 4500,
+      "exit_radius": 23,
+      "air_warning_ticks": 480,
+      "schools": {
+        "ca_loc": 3,
+        "ca_linh": 3,
+        "ca_keo": 2
+      },
+      "starter": {
+        "kind": "ca_loc",
+        "x": 15,
+        "depth": 10
+      },
+      "calendar": [
+        [
+          "quiet"
+        ],
+        [
+          "flood"
+        ],
+        [
+          "ebb",
+          "shoal"
+        ],
+        [
+          "flood",
+          "ebb"
+        ],
+        [
+          "shoal",
+          "ebb",
+          "flood"
+        ]
+      ],
+      "conditions": {
+        "quiet": {
+          "name": "Nước êm",
+          "hint": "Cá lóc gần bến ở độ sâu 10 m. Thả phím bơi, đợi vòng khép rồi nhấn Space."
+        },
+        "flood": {
+          "name": "Con nước lớn",
+          "hint": "Lạch dừa đẩy sang phải khi nước lên. Nước ròng vướng rễ giữa lạch, hãy vòng trên mặt nước.",
+          "tide_kind": "ca_loc"
+        },
+        "ebb": {
+          "name": "Nước ròng",
+          "hint": "Cá kèo lên cạn hơn. Năm Chèo rình sát bờ, bơi lên vùng an toàn nếu thấy nó đuổi.",
+          "species": "ca_keo",
+          "depths": [
+            16,
+            25
+          ],
+          "spawns": [
+            18,
+            22
+          ],
+          "detect_radius": 22
+        },
+        "shoal": {
+          "name": "Mùa cá linh",
+          "hint": "Cá linh tụ thành đàn gần mặt nước. Năm Chèo bơi nhanh hơn, ngoi lên sớm để tránh nó.",
+          "species": "ca_linh",
+          "depths": [
+            3,
+            9
+          ],
+          "spawns": [
+            4,
+            7
+          ],
+          "extra_schools": 2,
+          "chase_speed_bp": 11500
+        }
+      },
+      "boat": {
+        "days": [
+          2,
+          4
+        ],
+        "kind": "ca_keo",
+        "count": 2,
+        "bonus_each": 27,
+        "hint": "Ghe Dì Sáu ghé trong giờ chợ. Hai cá kèo bán đầu tiên được cộng mỗi con 27 tiền, ngoài giá chợ."
+      },
+      "spawn_x": {
+        "ca_loc": [
+          15,
+          30,
+          45
+        ],
+        "ca_linh": [
+          15,
+          30,
+          45
+        ],
+        "ca_keo": [
+          30,
+          45
+        ]
+      }
+    },
+    "challenge_seeds": [
+      1,
+      7
+    ]
+  },
+  "fish_behavior": {
+    "ca_loc": {
+      "warning_ticks": 75
+    },
+    "ca_linh": {
+      "warning_ticks": 60
+    },
+    "ca_keo": {
+      "warning_ticks": 60
+    }
+  },
+  "freshness_overrides": {
+    "gather_decay_per_s": 0.25
+  }
+}

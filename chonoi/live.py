@@ -38,7 +38,7 @@ from .runner import Session
 from .scenario import load_scenario
 from .sim.day import missing_day_keys
 from .checkpoint import CheckpointError, CheckpointStore, fingerprint
-from .rulesets import VERSION, VERSION_V3, VERSION_V4, apply_ruleset, load_features
+from .rulesets import VERSION, VERSION_V3, VERSION_V4, VERSION_V41, V4_RULESETS, apply_ruleset, load_features
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 FEATURES_PATH = os.path.join(os.path.dirname(WEB_DIR), "live-features.json")
@@ -55,8 +55,8 @@ def default_save_path(features) -> str:
     như cũ; v3 dùng `campaign-v3.json`, nên người chơi hai ruleset không đè nhau.
     """
     name = "campaign-v3.json" if (features or {}).get("ruleset_version") == VERSION_V3 else "campaign.json"
-    if (features or {}).get("ruleset_version") == VERSION_V4:
-        name = "campaign-v4.json"
+    if (features or {}).get("ruleset_version") in V4_RULESETS:
+        name = "campaign-v41.json" if features["ruleset_version"] == VERSION_V41 else "campaign-v4.json"
     base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local" / "share")))
     return str(base / "ChoNoi" / name)
 
@@ -68,7 +68,7 @@ class LiveGame:
         version = (contract or {}).get("contract_version", "1.0")
         if (features or {}).get("vision"):
             tuning = apply_ruleset(tuning, features)
-        if tuning.get("ruleset_version") == VERSION_V4:
+        if tuning.get("ruleset_version") in V4_RULESETS:
             version = "1.2"
         fish_per_catch = (features or {}).get("fish_per_catch")
         if mode in ("gather", "day") and fish_per_catch is not None:
@@ -76,7 +76,7 @@ class LiveGame:
             fish_yield = dict.fromkeys(gather["fish_yield"], fish_per_catch)
             tuning = {**tuning, "gather": {**gather, "fish_yield": fish_yield}}
         seat = (features or {}).get("seat_upgrade")
-        if mode == "day" and seat and tuning.get("ruleset_version") != VERSION_V4 and tuning["shop"]["upgrades"].get("oxygen"):
+        if mode == "day" and seat and tuning.get("ruleset_version") not in V4_RULESETS and tuning["shop"]["upgrades"].get("oxygen"):
             upgrades = dict(tuning["shop"]["upgrades"])
             upgrades["seat"] = [{"level": 1, "price": upgrades["oxygen"][0]["price"],
                                 "desc": f'{seat["table_id"]} +{seat["patience_bonus_s"]} giây kiên nhẫn'}]
@@ -88,7 +88,7 @@ class LiveGame:
         self.restaurant_layout = json.loads(Path(__file__).with_name("restaurant-layout.json").read_text(encoding="utf-8"))
         self.table_footprint = self.restaurant_layout["table_footprint"]
         self.high_tide = None
-        if mode == "day" and self.features.get("vision") and tuning.get("ruleset_version") != VERSION_V4:
+        if mode == "day" and self.features.get("vision") and tuning.get("ruleset_version") not in V4_RULESETS:
             self.high_tide = json.loads(Path(__file__).with_name("high-tide.json").read_text(encoding="utf-8"))
         self.tuning = tuning
         self.story = None
@@ -104,7 +104,7 @@ class LiveGame:
         self.run_id = 0
         self.selected_route = "shore" if mode == "day" and "shore" in tuning.get("gather", {}).get("route_choices", {}) else None
         hash_material = [tuning, features, days, version]
-        if tuning.get("ruleset_version") == VERSION_V4:
+        if tuning.get("ruleset_version") in V4_RULESETS:
             hash_material += [self.story, self.restaurant_layout]
         self.save_store = CheckpointStore(save_path, fingerprint(hash_material),
                                           self.features.get("ruleset_version", "contract")) if save_path and mode == "day" else None
@@ -126,7 +126,7 @@ class LiveGame:
                 self._profile_blocked = True
                 self._save_context = "load"
         self._reset()
-        if self.tuning.get("ruleset_version") == VERSION_V4 and not self.saved_campaign and not self.save_error:
+        if self.tuning.get("ruleset_version") in V4_RULESETS and not self.saved_campaign and not self.save_error:
             self._save_checkpoint(context="initial")
 
     def _reset(self):
@@ -194,11 +194,14 @@ class LiveGame:
         if s.sim.phase == "quan":
             self._restaurant().require_table_cleanup = True
         self._prepare_features()
+        was_paused = s.paused
         rows = s.step(self.inputs.advance())
+        if not was_paused and s.paused and self.tuning.get("ruleset_version") == VERSION_V41:
+            self.inputs.set([0,0],interact=False,catch=False)
         for row in rows:
             self.events.append(row)
             self._record_day_event(row)
-            counter = {"fish_caught": "caught", "catch_missed": "missed", "monster_hit": "hits"}.get(row["name"])
+            counter = {"fish_caught": "caught", "catch_missed": "missed", "strike_miss":"missed", "monster_hit": "hits"}.get(row["name"].removeprefix("v4_"))
             if counter:
                 self.telemetry[counter] += 1
             if row["name"] == "bought":
@@ -233,7 +236,7 @@ class LiveGame:
             snap["save_error"] = self.save_error
             snap["saved_campaign"] = self.saved_campaign[1] if self.saved_campaign else None
             snap["ruleset_version"] = self.features.get("ruleset_version", "contract")
-            if self.tuning.get("ruleset_version") == VERSION_V4:
+            if self.tuning.get("ruleset_version") in V4_RULESETS:
                 snap["save_status"] = self._save_status()
                 snap["meta"].pop("day_plan", None)
                 snap["meta"]["depth_v4"] = self.tuning["depth_v4"]
@@ -242,8 +245,19 @@ class LiveGame:
                 snap["meta"]["tick_hz"] = self.tuning["tick_hz"]
                 snap["checkpoint_notice"] = self.story["checkpoint"]
                 if hasattr(self.session.sim,"summary"):
-                    snap["v4_story"] = [{"buyer":self.story["buyers"].get(item["buyer"],item["buyer"]),"words":self.story["appointment"].get(item["status"],""),"dish":item["dish"]} for item in self.session.sim.summary()["appointments"] if item["status"] != "pending"]
+                    snap["v4_story"] = [{"buyer":self.story["buyers"].get(item["buyer"],item["buyer"]),"words":self.story["appointment"].get(item.get("timing") or item["status"],self.story["appointment"].get(item["status"],"")),"dish":item["dish"]} for item in self.session.sim.summary()["appointments"] if item["status"] != "pending"]
                     snap["ending"] = next(ending["title"] for ending in self.story["endings"] if self.session.sim.rep_u >= ending["min_rep_u"])
+                if self.tuning.get("ruleset_version") == "cho-noi-v4.1":
+                    sim = self.session.sim
+                    snap["dialogue"] = copy.deepcopy(self.story["days"].get(str(sim.day),[]))
+                    if getattr(sim,"history",None):
+                        previous = sim.history[-1]
+                        snap["dialogue"].insert(0,{"speaker":"Út Vy","words":("Hôm qua còn thiếu tiền duy trì. Hôm nay mình chọn mẻ vừa sức, giao cho kịp giờ." if previous.get("daily_shortfall",0) else "Hôm qua lời "+str(previous["daily_net_business"])+" tiền sau chi phí. Hôm nay mình xem con nước rồi tính tiếp.")})
+                    if hasattr(sim,"summary"):
+                        ending_id = snap["depth_v4"]["finance"]["ending"]
+                        snap["ending"] = dict(zip(("beloved","open","retry"),(e["title"] for e in self.story["endings"])))[ending_id]
+                        summary = sim.summary()
+                        snap["v41_review"] = [{"speaker":"Bà Tư","words":("Hôm nay có lãi, mình dành dụm cho ngày mai." if summary["daily_net_business"] > 0 else "Hôm nay chi nhiều hơn thu. Mai mình chọn mẻ vừa sức nghen.")}, {"speaker":"Chú Bảy","words":("Có lời hẹn chưa trọn. Mai con chừa thời gian giao món." if any(a["status"] != "served" for a in summary["appointments"]) else "Sổ hẹn hôm nay đã khép lại. Con xem thu chi rồi nghỉ tay.")}]
                 snap["seed"] = self.session.sim.streams._seed if hasattr(self.session.sim, "streams") else self.session.sim.rng._seed
                 return json.dumps(snap, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             snap["seed"] = (self.session.sim.streams if self.mode == "day" else self.session.sim.rng)._seed
@@ -299,7 +313,7 @@ class LiveGame:
 
     def _restaurant(self):
         sim = self.session.sim
-        if self.tuning.get("ruleset_version") == VERSION_V4 and self.mode == "quan":
+        if self.tuning.get("ruleset_version") in V4_RULESETS and self.mode == "quan":
             return sim.child
         return sim.child if self.mode == "day" else sim
 
@@ -333,7 +347,10 @@ class LiveGame:
             if checkpoint is not None:
                 self.saved_campaign = checkpoint
                 self._save_succeeded()
-            self.events.extend(self.session.initial_events())
+            rows = self.session.initial_events()
+            self.events.extend(rows)
+            for row in rows:
+                self._record_day_event(row)
             del self.events[:-RECENT_EVENTS]
             self.waiting_for_start = bool(getattr(self.session.sim,"gate",None))
             return result
@@ -436,7 +453,7 @@ class LiveGame:
             self.owner = None
 
     def _prepare_features(self):
-        if self.tuning.get("ruleset_version") == VERSION_V4:
+        if self.tuning.get("ruleset_version") in V4_RULESETS:
             return
         sim = self.session.sim
         if (self.high_tide and sim.day == self.high_tide["day"]
@@ -477,12 +494,16 @@ class LiveGame:
     def _record_day_event(self, event):
         if self.mode != "day":
             return
-        day, name, data = event["day"], event["name"], event["data"]
+        day, name, data = event["day"], event["name"].removeprefix("v4_"), event["data"]
         if day not in self.day_results:
             self.day_results[day] = {"served": 0, "left": 0, "money": 0, "tip": 0, "bonus": 0,
                                      "stock_in": {}, "dishes": {}, "reputation": self.session.sim.reputation}
         result = self.day_results[day]
-        if name == "gather_end":
+        if name == "ticket_settled":
+            result["served" if data["status"] == "served" else "left"] += 1
+            result["money"] += data.get("credit",0)
+            result["tip"] += data.get("tip",0)
+        elif name == "gather_end":
             result["stock_in"] = data["inventory"]["items"]
         elif name == "boat_paid":
             result["money"] += data["amount"]
@@ -632,14 +653,21 @@ class LiveGame:
         with self._lock:
             self.inputs.set(move, buy=buy, **buttons)
 
-    def restart(self):
+    def restart(self, seed=None):
         with self._lock:
-            if self.tuning.get("ruleset_version") != VERSION_V4 or not self.save_store:
+            args = self._args
+            if seed is not None:
+                if self.tuning.get("ruleset_version") != "cho-noi-v4.1" or type(seed) is not int or seed not in self.tuning["depth_v4"]["challenge_seeds"] or not self.session.done:
+                    raise ValueError("challenge seed requires a completed campaign")
+                args = (*self._args[:3],seed,*self._args[4:])
+            if self.tuning.get("ruleset_version") not in V4_RULESETS or not self.save_store:
+                self._args = args
                 self._reset()
                 return
             # The confirmed new campaign replaces even an incompatible profile.
             # Prepare separately so a failed write leaves the current run intact.
             stage = copy.copy(self)
+            stage._args = args
             stage._reset()
             payload = copy.deepcopy({key: getattr(stage, key) for key in (
                 "session", "special_order", "day_results", "selected_route",
@@ -734,10 +762,13 @@ class _Handler(BaseHTTPRequestHandler):
             with self.game._lock:
                 report = {"ruleset": self.game.features.get("ruleset_version", "contract"),
                           "seed": self.game._args[3], "telemetry": self.game.telemetry, "days": self.game.day_results}
+                if self.game.tuning.get("ruleset_version") == VERSION_V41 and hasattr(self.game.session.sim,"history"):
+                    sim = self.game.session.sim
+                    report.update(campaign=sim.history,decisions=sim.journal,metrics=sim.activity,summary=sim.summary(),human_results=None)
                 self._send(200, json.dumps(report, ensure_ascii=False).encode("utf-8"))
         elif path in ("/", "/index.html"):
             try:
-                page = "v4.html" if self.game.tuning.get("ruleset_version") == VERSION_V4 else "index.html"
+                page = "v4.html" if self.game.tuning.get("ruleset_version") in V4_RULESETS else "index.html"
                 with open(os.path.join(WEB_DIR, page), "rb") as f:
                     self._send(200, f.read(), "text/html; charset=utf-8")
             except OSError:
@@ -747,7 +778,7 @@ class _Handler(BaseHTTPRequestHandler):
             rel = path.lstrip("/")
             file_path = os.path.abspath(os.path.join(WEB_DIR, rel))
             if file_path.startswith(os.path.abspath(WEB_DIR) + os.sep) and os.path.isfile(file_path):
-                ctype = {".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+                ctype = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
                          ".json": "application/json; charset=utf-8", ".png": "image/png",
                          ".svg": "image/svg+xml", ".ico": "image/x-icon",
                          ".mjs": "application/javascript; charset=utf-8", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".ttf": "font/ttf", ".txt": "text/plain; charset=utf-8"}.get(os.path.splitext(file_path)[1].lower(), "application/octet-stream")
@@ -794,7 +825,8 @@ class _Handler(BaseHTTPRequestHandler):
                 if client == self.game.owner:
                     self.game.lose_focus()
             elif path == "/restart":
-                self.game.restart()
+                require(set(body) <= {"seed"},"restart fields")
+                self.game.restart(body.get("seed"))
             elif path == "/resume":
                 self.game.resume_campaign()
                 self.game.waiting_for_start = bool(getattr(self.game.session.sim,"gate",None))
@@ -820,7 +852,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, b'{"error":"body sai"}')
             return
         raw = self.rfile.read(n) if n else b""
-        if self.game.tuning.get("ruleset_version") == VERSION_V4:
+        if self.game.tuning.get("ruleset_version") in V4_RULESETS:
             if self._post_v4(path,raw):
                 return
         request_id = self.headers.get("X-Chonoi-Action")
@@ -946,7 +978,7 @@ def main(argv=None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--scenario")
     p.add_argument("--save", help="đường dẫn hồ sơ chiến dịch")
-    p.add_argument("--ruleset", choices=("v2", "v3", "v4", VERSION, VERSION_V3, VERSION_V4), default="v2",
+    p.add_argument("--ruleset", choices=("v2", "v3", "v4", "v4.1", VERSION, VERSION_V3, *V4_RULESETS), default="v2",
                    help="v2 (mặc định) hoặc v3; nhận cả tên đầy đủ cho-noi-v2/cho-noi-v3")
     p.add_argument("--practice", action="store_true", help="luyện gather hoặc quan")
     p.add_argument("--inventory", help="chỉ với quan: nạp kho từ file")
@@ -968,11 +1000,13 @@ def main(argv=None) -> int:
         tuning = contract["tuning"]
         if a.mode == "day" and missing_day_keys(tuning):
             raise BadInput(f"--mode day: contract chưa có khóa {', '.join(missing_day_keys(tuning))} (chờ TV1)")
-        ruleset = {"v2": VERSION, "v3": VERSION_V3, "v4": VERSION_V4}.get(a.ruleset, a.ruleset)
+        ruleset = {"v2": VERSION, "v3": VERSION_V3, "v4": VERSION_V4, "v4.1": VERSION_V41}.get(a.ruleset, a.ruleset)
         features = load_features(ruleset)
-        validation_tuning = apply_ruleset(tuning,features) if ruleset == VERSION_V4 else tuning
+        if a.days is None and a.mode == "day" and ruleset == VERSION_V41:
+            days = 5
+        validation_tuning = apply_ruleset(tuning,features) if ruleset in V4_RULESETS else tuning
         scenario = load_scenario(a.scenario, a.mode, validation_tuning)
-        inventory = read_inventory(a.inventory, version="1.2" if ruleset == VERSION_V4 else contract["contract_version"]) if a.inventory else None
+        inventory = read_inventory(a.inventory, version="1.2" if ruleset in V4_RULESETS else contract["contract_version"]) if a.inventory else None
         if inventory is not None and "stock" in scenario:
             raise BadInput("vừa có quan.stock vừa có --inventory")
         if a.practice:

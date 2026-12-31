@@ -1,0 +1,99 @@
+{
+  "inputs_sha256": "ade70c3fa48d8cd212a69817fecaf6f8fa35681ce598ed0f83e50cf5b28dcec9",
+  "visual_head": "9ec8ec3cef52c4da35297a4d703298b178a28cf0",
+  "files": [
+    {
+      "path": "chonoi/web/render3d/index.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\index.js",
+      "source_sha256": "5075f646dc52cf215cf39c027e95a2eb7145469dfe6f1aec4dd963173c71fa2c",
+      "published_delta_after": null,
+      "delivered_sha256": "5075f646dc52cf215cf39c027e95a2eb7145469dfe6f1aec4dd963173c71fa2c",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/lighting.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\lighting.js",
+      "source_sha256": "0f734af3d9c1acb362be6514f9f3c857a19716ec39856de5347f42d91799d47e",
+      "published_delta_after": null,
+      "delivered_sha256": "0f734af3d9c1acb362be6514f9f3c857a19716ec39856de5347f42d91799d47e",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/painted-textures.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\painted-textures.js",
+      "source_sha256": "94a7c068cb129ebd7d799cf096b5061bb4694e91b2dbb909bad6caa5370304d6",
+      "published_delta_after": {
+        "bytes": 34365,
+        "sha256": "94a7c068cb129ebd7d799cf096b5061bb4694e91b2dbb909bad6caa5370304d6"
+      },
+      "delivered_sha256": "94a7c068cb129ebd7d799cf096b5061bb4694e91b2dbb909bad6caa5370304d6",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/petit-shaders.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\petit-shaders.js",
+      "source_sha256": "710cdbdecf0f58e98fbdb5490a2e568258829bbb294d41d7b6955bc4e842e068",
+      "published_delta_after": {
+        "bytes": 33699,
+        "sha256": "710cdbdecf0f58e98fbdb5490a2e568258829bbb294d41d7b6955bc4e842e068"
+      },
+      "delivered_sha256": "710cdbdecf0f58e98fbdb5490a2e568258829bbb294d41d7b6955bc4e842e068",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/quan-art.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\quan-art.js",
+      "source_sha256": "21ff95b6526d2d0bf4bf98cfd26090a089966e171a6b40f477e9719c7d0f001c",
+      "published_delta_after": {
+        "bytes": 27299,
+        "sha256": "21ff95b6526d2d0bf4bf98cfd26090a089966e171a6b40f477e9719c7d0f001c"
+      },
+      "delivered_sha256": "21ff95b6526d2d0bf4bf98cfd26090a089966e171a6b40f477e9719c7d0f001c",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/quan-scene.js",
+      "source": "..\\..\\chonoi\\web\\render3d\\quan-scene.js",
+      "source_sha256": "366ccd570e6b418628b84e379b2348b596824b50b0e3e19c7661d6ce1dc87a0d",
+      "published_delta_after": null,
+      "delivered_sha256": "366ccd570e6b418628b84e379b2348b596824b50b0e3e19c7661d6ce1dc87a0d",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/river-focus.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\river-focus.js",
+      "source_sha256": "1f9e1c227f4509eb361f5a3f04c9ec5cfec0ef4a8799a5febbbd4ee12de75a0e",
+      "published_delta_after": null,
+      "delivered_sha256": "1f9e1c227f4509eb361f5a3f04c9ec5cfec0ef4a8799a5febbbd4ee12de75a0e",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/river-garden.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\river-garden.js",
+      "source_sha256": "9eb50c0f53f5b94d6f88b52216d6f67cd437c2ffd95a527e9b53cf09bb2bb49b",
+      "published_delta_after": null,
+      "delivered_sha256": "9eb50c0f53f5b94d6f88b52216d6f67cd437c2ffd95a527e9b53cf09bb2bb49b",
+      "note": "verified environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/river-scene.js",
+      "source": "..\\..\\chonoi\\web\\render3d\\river-scene.js",
+      "source_sha256": "4bc9c93257ef31bfa7821c3707db8a69cdc4de1dff4f22e73af8fffea20a9466",
+      "published_delta_after": null,
+      "delivered_sha256": "0ee882332549cf72745551a060d09ab5083bf0dd3bf8ed14ce439ad032195145",
+      "note": "v4.1 changes only fish behavior cues in river-scene after environment import"
+    },
+    {
+      "path": "chonoi/web/render3d/riverbank.js",
+      "source": "..\\visual-008\\chonoi\\web\\render3d\\riverbank.js",
+      "source_sha256": "d68c663bdcd65e0d4a2b0d065596652a50145c70817919c71079ae8d5632a6bd",
+      "published_delta_after": {
+        "bytes": 6893,
+        "sha256": "d68c663bdcd65e0d4a2b0d065596652a50145c70817919c71079ae8d5632a6bd"
+      },
+      "delivered_sha256": "d68c663bdcd65e0d4a2b0d065596652a50145c70817919c71079ae8d5632a6bd",
+      "note": "verified environment import"
+    }
+  ],
+  "character_assets_changed": false
+}

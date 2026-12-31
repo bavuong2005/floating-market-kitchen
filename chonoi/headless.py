@@ -18,7 +18,7 @@ from .inventory import menu_kinds, read_inventory
 from .runner import run
 from .scenario import load_scenario
 from .sim.day import missing_day_keys
-from .rulesets import VERSION, VERSION_V3, VERSION_V4, apply_ruleset, load_features
+from .rulesets import VERSION, VERSION_V3, VERSION_V4, VERSION_V41, V4_RULESETS, apply_ruleset, load_features
 
 
 class _Parser(argparse.ArgumentParser):
@@ -45,7 +45,7 @@ def main(argv=None) -> int:
     p.add_argument("--ticks", required=True, type=_int("ticks"))
     p.add_argument("--out", required=True)
     p.add_argument("--scenario")
-    p.add_argument("--ruleset", choices=("contract", VERSION, VERSION_V3, VERSION_V4), default="contract")
+    p.add_argument("--ruleset", choices=("contract", VERSION, VERSION_V3, *V4_RULESETS), default="contract")
     p.add_argument("--decisions")
     p.add_argument("--inputs")
     p.add_argument("--inventory")
@@ -53,7 +53,7 @@ def main(argv=None) -> int:
     p.add_argument("--snapshot-every", dest="snapshot_every", type=_int("snapshot-every"), default=10)
     a = p.parse_args(argv)
     try:
-        if a.decisions and a.ruleset != VERSION_V4:
+        if a.decisions and a.ruleset not in V4_RULESETS:
             raise BadInput("--decisions requires cho-noi-v4")
         if a.days is not None and a.mode != "day":
             raise BadInput("--days chỉ dùng với --mode day")
@@ -79,8 +79,8 @@ def main(argv=None) -> int:
         tuning = contract["tuning"]
         if a.ruleset == VERSION:
             tuning = apply_ruleset(tuning, load_features(VERSION))
-        elif a.ruleset == VERSION_V4:
-            tuning = apply_ruleset(tuning, load_features(VERSION_V4))
+        elif a.ruleset in V4_RULESETS:
+            tuning = apply_ruleset(tuning, load_features(a.ruleset))
         elif a.ruleset == VERSION_V3:
             tuning = apply_ruleset(tuning, load_features(VERSION_V3))
             # Chính sách headless (spec US2.7): nhận ngay `min(max_commitments, số thẻ)` thẻ đầu theo
@@ -93,10 +93,10 @@ def main(argv=None) -> int:
         buttons, strings = buttons_for(contract)
         scenario = load_scenario(a.scenario, a.mode, tuning)
         frames = load_frames(a.inputs, buttons, strings)
-        effective_version = "1.2" if a.ruleset == VERSION_V4 else contract["contract_version"]
+        effective_version = "1.2" if a.ruleset in V4_RULESETS else contract["contract_version"]
         inventory = read_inventory(a.inventory, version=effective_version) if a.inventory else None
         decisions = None
-        if a.ruleset == VERSION_V4:
+        if a.ruleset in V4_RULESETS:
             from .decisions_v4 import load_decisions
             decisions = load_decisions(a.decisions,a.mode,days,tuning)
         if inventory is not None and "stock" in scenario:

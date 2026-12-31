@@ -1,0 +1,46 @@
+[
+  {
+    "scene": "morning-1",
+    "status": "passed"
+  },
+  {
+    "scene": "morning-3",
+    "status": "passed"
+  },
+  {
+    "scene": "river",
+    "status": "passed"
+  },
+  {
+    "scene": "landing",
+    "status": "passed"
+  },
+  {
+    "scene": "at-stove",
+    "modal_command": "passed"
+  },
+  {
+    "scene": "at-stove",
+    "status": "passed"
+  },
+  {
+    "scene": "cooking",
+    "status": "passed"
+  },
+  {
+    "scene": "hand",
+    "status": "passed"
+  },
+  {
+    "scene": "shop",
+    "status": "passed"
+  },
+  {
+    "scene": "finished",
+    "report": "passed"
+  },
+  {
+    "scene": "finished",
+    "status": "passed"
+  }
+]

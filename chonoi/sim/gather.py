@@ -24,7 +24,7 @@ import math
 
 from ..ids import id_key, sort_by_id
 from ..inventory import hold_to_items
-from ..rulesets import VERSION_V3, VERSION_V4
+from ..rulesets import VERSION_V3, VERSION_V4, VERSION_V41, V4_RULESETS
 from .freshness import (
     build_hold_items,
     decay_hold,
@@ -38,6 +38,7 @@ from .monsters import build_monsters, serialize_monsters, step_monsters
 from .market import market_open, remove_sold, reserved_for, sell_surplus
 from .fish import alert_fish, alert_fish_v3, day1_behaviors, initial_schools, spawn_if_due, swim
 from .ramp import ramp_velocity
+from .river_v41 import guaranteed_schools
 from .shop import upgrade_entry
 
 TICK = 60.0
@@ -56,12 +57,17 @@ class GatherSim:
         self.t = t
         self.ruleset_version = tuning.get("ruleset_version")
         self.day = max(1, int(day))
-        if self.ruleset_version in (VERSION_V3, VERSION_V4) and self.day == 1:
+        if self.ruleset_version in (VERSION_V3, *V4_RULESETS) and self.day == 1:
             # US3.8: Ngày 1 dạy vòng lặp bằng `warning_ticks`/`calm_ticks` dài hơn. Chỉ Ngày 1, chỉ
             # trên bản sao `self.t` — dữ liệu gốc trong `tuning` không đổi (`day1_behaviors` trả dict mới).
             mult = float(t.get("strike", {}).get("day1_patience_mult", 1.0))
             if mult != 1.0:
                 t["fish_behavior"] = day1_behaviors(t["fish_behavior"], mult)
+        if self.ruleset_version == VERSION_V41 and "river_v41" in t and self.day == 1:
+            for behavior in t["fish_behavior"].values():
+                behavior["calm_ticks"] = t["river_v41"]["day1_calm_ticks"]
+        if "tide" in t:
+            self.tide = t["tide"]
         self.active_upgrades = dict(active_upgrades or {})
         self.rng = streams
         self.ids = ids
@@ -95,7 +101,7 @@ class GatherSim:
         if "fish" in scenario:
             src_fish = scenario["fish"]
         elif self._fish_live and isinstance(t.get("fish_initial"), int):
-            self.fish = initial_schools(t, self.rng, ids, int(t["fish_initial"]))
+            self.fish = guaranteed_schools(t, self.rng, ids, self.day) if "river_v41" in t else initial_schools(t, self.rng, ids, int(t["fish_initial"]))
             src_fish = None
         elif random_fish and isinstance(t.get("fish_initial"), list):
             src_fish = t["fish_initial"]
@@ -159,11 +165,16 @@ class GatherSim:
                       for n in sort_by_id(self.nodes)],
             "fish": [{"id": f["id"], "pos": f["pos"], "kind": f["kind"], "heading_deg": f["heading_deg"],
                        **({"behavior": f["behavior"]} if "behavior" in f else {}),
+                       **({"still_ticks":f.get("still_ticks",0),"calm_ticks":self.t["fish_behavior"][f["kind"]]["calm_ticks"]} if self.ruleset_version == VERSION_V41 else {}),
                        "age_ticks": f.get("age_ticks", 0)}
                      for f in sort_by_id(self.fish)],
             "monsters": serialize_monsters(self.monsters),
             **({"tide": self.tide, "flood": self.phase_tick % self.tide["cycle"] < self.tide["flood_ticks"]} if hasattr(self, "tide") else {}),
         }
+        if self.ruleset_version == VERSION_V41:
+            fish = self._nearest_in_radius(self.fish,self.t["catch_radius"])
+            state = fish.get("behavior","calm") if fish else None
+            s["fishing"] = {"target":fish["id"] if fish else None,"state":state,"in_range":bool(fish),"can_catch":bool(fish and state == "calm" and not self._at_surface() and not self.catch_cd_ticks),"still_ticks":fish.get("still_ticks",0) if fish else 0,"calm_ticks":self.t["fish_behavior"][fish["kind"]]["calm_ticks"] if fish else 0,"hint":"Thả phím bơi, chờ cá yên rồi nhấn Space" if state == "warning" else "Cá đang chạy, tìm đàn khác" if state == "flee" else "Nhấn Space để bắt" if fish and not self._at_surface() else "Lặn xuống và đến gần cá"}
         if self.ruleset_version == VERSION_V3:
             s.update(self._snapshot_v3())
         return s
@@ -215,7 +226,7 @@ class GatherSim:
                     self.vel[0] = 0
             if elapsed == 1:
                 for i in range(min(tide["school_size"], self.t["fish_max"] - len(self.fish))):
-                    self.fish.append({"id": self.ids.new("F"), "kind": "ca_keo", "pos": [left + i, deep],
+                    self.fish.append({"id": self.ids.new("F"), "kind": tide.get("fish_kind","ca_keo"), "pos": [left + i, min(max(deep,self.t["fish_depths"][tide.get("fish_kind","ca_keo")][0]),self.t["fish_depths"][tide.get("fish_kind","ca_keo")][1])],
                                       "heading_deg": 0, "age_ticks": 0})
         if self._oxygen_and_breath(events, was_surface):
             return events
@@ -229,6 +240,8 @@ class GatherSim:
                 return events
             self._try_harvest(events)
         # 4. bắt cá
+        if self.ruleset_version == VERSION_V41 and self._fish_live:
+            self._alert_v41(inp, events)
         if inp.pressed("catch"):
             self._try_catch(events)
         # 5. hết giờ. Còn giờ thì cá bơi rồi mới sinh (cá mới bơi từ bước sau).
@@ -240,7 +253,7 @@ class GatherSim:
                 # `moving` từ `inp.move`, không từ `self.vel` (ramp còn dư vận tốc khi nhả phím).
                 moving = any(abs(float(c)) > 0 for c in inp.move)
                 alert_fish_v3(self.fish, self.pos, moving, self.t["fish_behavior"], self.t["fish_speed"])
-            elif self.t.get("vision_fish"):
+            elif self.ruleset_version != VERSION_V41 and self.t.get("vision_fish"):
                 alert_fish(self.fish, self.pos, self.t["vision_fish"])
             swim(self.fish, self.t, self.rng)
             spawn_if_due(self.fish, self.t, self.rng, self.ids, self.phase_tick, events,
@@ -279,6 +292,8 @@ class GatherSim:
             self.oxygen_ticks = min(self.oxygen_max, prev + int(self.t["oxygen_refill_per_tick"]))
         else:
             self.oxygen_ticks = max(0, prev - 1)
+        if self.ruleset_version == VERSION_V41 and prev > self.t.get("river_v41",{}).get("air_warning_ticks",480) >= self.oxygen_ticks:
+            events.append(("oxygen_low",{}))
         if prev > 0 and self.oxygen_ticks == 0:
             events.append(("oxygen_empty", {}))
         if self.oxygen_ticks == 0 and not now_surface:
@@ -309,7 +324,7 @@ class GatherSim:
     def _finish(self, reason, events):
         self.done = True
         self.reason = reason
-        if reason == "docked" and self.ruleset_version != VERSION_V4:
+        if reason == "docked" and self.ruleset_version not in V4_RULESETS:
             # US4.2: cập bến khi thuyền chợ đang ghé -> bán thặng dư TỰ ĐỘNG (không thêm nút).
             self._sell_market(events)
         events.append(("gather_end", {"reason": reason, "inventory": {"items": self.inventory_items()}}))
@@ -335,6 +350,16 @@ class GatherSim:
         self.hold = remove_sold(self.hold, sold)
         self.market_earned = earned
         events.append(("market_sold", {"items": sold, "earned": earned}))
+
+    def _alert_v41(self, inp, events):
+        before = {f["id"]:f.get("behavior","calm") for f in self.fish}
+        alert_fish_v3(self.fish,self.pos,any(inp.move),self.t["fish_behavior"],self.t["fish_speed"])
+        for fish in self.fish:
+            state = fish.get("behavior","calm")
+            if state == "warning":
+                fish["vision_speed"] *= self.t.get("river_v41",{}).get("warning_speed_bp",4500)/10000
+            if state != before[fish["id"]] and state in ("warning","flee"):
+                events.append(("fish_warn" if state == "warning" else "fish_fled",{"fish_id":fish["id"]}))
 
     def _move(self, inp):
         speed = self.t["swim_speed"]
@@ -410,8 +435,10 @@ class GatherSim:
     def _try_catch(self, events):
         """Bắt đàn cá gần nhất khi dưới nước và hết hồi chiêu (PRD-0 v1.0, TICKET-02 §1.1)."""
         if self.catch_cd_ticks > 0 or self._at_surface():
+            if self.ruleset_version == VERSION_V41:
+                events.append(("strike_miss", {"reason":"cooldown" if self.catch_cd_ticks else "surface","pos":list(self.pos)}))
             return
-        if self.ruleset_version in (VERSION_V3, VERSION_V4):
+        if self.ruleset_version in (VERSION_V3, *V4_RULESETS):
             self._try_catch_v3(events)
             return
         fish = self._nearest_in_radius(self.fish, self.t["catch_radius"])
@@ -472,13 +499,27 @@ class GatherSim:
         """Cập nhật thủy quái và xử lý tối đa một hit. Trả True nếu buổi kết thúc vì ngất."""
         if not self.monsters or self._monster_cfg is None:
             return False
+        before = {m["id"]:m.get("state") for m in self.monsters}
         hitter = step_monsters(self.monsters, self._monster_cfg, self.t["bounds"], self.pos, self.invuln_ticks)
+        if self.ruleset_version == VERSION_V41:
+            for monster in self.monsters:
+                if monster.get("state") == "chase" and before[monster["id"]] != "chase":
+                    events.append(("monster_warn",{"monster_id":monster["id"]}))
         if hitter is None:
             return False
         self.hp -= 1
         loss_ratio = float(self._monster_cfg.get("loss_ratio", 0.5))
         drop_count = math.floor(len(self.hold) * loss_ratio)
-        lost = self._drop_hold_lifo(drop_count)
+        if self.ruleset_version == VERSION_V41:
+            drop_count = max(0,drop_count-int(self.t.get("protected_items",0)))
+        if self.ruleset_version == VERSION_V41 and self._freshness is not None:
+            prices = self.t.get("river_v41",{}).get("item_prices",{})
+            raw_lost = sorted(self.hold,key=lambda item:(prices.get(item["kind"],0),item["u"],id_key(item["id"])))[:drop_count]
+            lost_ids = {item["id"] for item in raw_lost}
+            self.hold[:] = [item for item in self.hold if item["id"] not in lost_ids]
+            lost = serialize_hold(raw_lost)
+        else:
+            lost = self._drop_hold_lifo(drop_count)
         self.invuln_ticks = int(self._monster_cfg.get("invuln_ticks", 90))
         events.append(("monster_hit", {
             "monster_id": hitter["id"],

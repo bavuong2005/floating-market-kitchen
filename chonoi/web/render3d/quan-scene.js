@@ -303,11 +303,12 @@ export class QuanScene3D {
 
     if (this.coolerMesh) this.houseRoot.remove(this.coolerMesh);
     this.coolerMesh = this.registry.create("cooler_box");
+    this.coolerMesh.traverse((o) => { if (o.isMesh) { o.receiveShadow = false; } });
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 1.05), mat(PALETTE.woodDark));
-    shelf.position.set(0, -0.07, 0);
+    shelf.position.set(0, -0.075, 0);
     this.coolerMesh.add(shelf);
     this._addContactAO(this.coolerMesh, 1.85, 1.45);
-    this.coolerMesh.position.set(0.75, 0.05, 6.2);
+    this.coolerMesh.position.set(0.75, 0.06, 6.2);
     this.coolerMesh.visible = false;
     this.houseRoot.add(this.coolerMesh);
 
@@ -582,7 +583,7 @@ export class QuanScene3D {
     const day = Number(snap?.day ?? meta.day ?? 1) || 1;
     this._updateDayProgression(day);
 
-    updatePetitGlobals(this.time, reducedMotion);
+    updatePetitGlobals(this.time, reducedMotion, this._tmpVec.set(0.35, 0.85, 0.42));
     if (this.waterMat) this.waterMat.uniforms.uTime.value = reducedMotion ? 0 : this.time;
     if (this.skyMat) this.skyMat.uniforms.uTime.value = reducedMotion ? 0 : this.time;
 
@@ -997,18 +998,19 @@ export class QuanScene3D {
     this.peekPitch = damp(this.peekPitch, this.targetPeekPitch, this.peeking ? 16 : 7, dt);
 
     const lookCenter = this._lookCenter;
-    // Fit the entire playable deck at narrower aspect ratios. The floor takes priority over the far roofline.
+    // Góc nhìn 3/4 ấm cúng hơi chéo (điện ảnh hơn chính diện phẳng nhưng vẫn thấy trọn bếp, quầy và 4 bàn)
     const aspectFit = Math.max(0.93, (1.64 / this.camera.aspect) ** 0.72);
-    const baseDist = 22.3 * this.zoomScale * aspectFit;
-    const baseElev = 0.63 + this.peekPitch;
+    const baseDist = 21.4 * this.zoomScale * aspectFit;
+    const baseElev = 0.55 + this.peekPitch;
+    const baseYaw = 0.14 + this.peekYaw;
     const horizDist = Math.cos(baseElev) * baseDist;
     const sh = this.traumaShake.step(dt, reducedMotion);
     this.camera.position.set(
-      lookCenter.x + Math.sin(this.peekYaw) * horizDist + sh.x,
+      lookCenter.x + Math.sin(baseYaw) * horizDist + sh.x,
       lookCenter.y + Math.sin(baseElev) * baseDist + sh.y,
-      lookCenter.z + Math.cos(this.peekYaw) * horizDist
+      lookCenter.z + Math.cos(baseYaw) * horizDist
     );
-    this.camera.lookAt(lookCenter.x + sh.x * 0.3, lookCenter.y + sh.y * 0.3, lookCenter.z);
+    this.camera.lookAt(lookCenter.x + sh.x * 0.3, lookCenter.y + 0.18 + sh.y * 0.3, lookCenter.z);
     if (sh.roll !== 0) this.camera.rotation.z += sh.roll;
     this.focusDistance = 0;
     if (closeUp) this._focusGuest(closeUp,orbit,dt,reducedMotion,serving);

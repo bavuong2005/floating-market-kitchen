@@ -9,16 +9,31 @@ from .errors import BadInput
 VERSION = "cho-noi-v2"
 VERSION_V3 = "cho-noi-v3"
 VERSION_V4 = "cho-noi-v4"
+VERSION_V41 = "cho-noi-v4.1"
+V4_RULESETS = (VERSION_V4, VERSION_V41)
 
 FEATURES_FILES = {VERSION: "live-features.json", VERSION_V3: "live-features-v3.json",
-                  VERSION_V4: "live-features-v4.json"}
+                  VERSION_V4: "live-features-v4.json", VERSION_V41: "live-features-v41.json"}
 
 
 def load_features(version=VERSION):
     name = FEATURES_FILES.get(version)
     if name is None:
         raise BadInput("Ruleset không được hỗ trợ: " + str(version))
-    return json.loads(Path(__file__).with_name(name).read_text(encoding="utf-8"))
+    patch = json.loads(Path(__file__).with_name(name).read_text(encoding="utf-8"))
+    if version != VERSION_V41:
+        return patch
+    result = load_features(VERSION_V4)
+    def merge(target, overlay):
+        for key, value in overlay.items():
+            if isinstance(value, dict) and isinstance(target.get(key), dict):
+                merge(target[key], value)
+            else:
+                target[key] = copy.deepcopy(value)
+    merge(result, patch)
+    result["vision"]["upgrades"] = copy.deepcopy(result["depth_v4"]["upgrades"]["catalog"])
+    result["river_tide"] = json.loads(Path(__file__).with_name("high-tide.json").read_text(encoding="utf-8"))
+    return result
 
 
 def apply_vision(tuning, features):
@@ -31,7 +46,7 @@ def apply_ruleset(tuning, features):
     Dùng chung cho live và headless để hai cửa vào không lệch nhau. `features` thiếu marker hoặc là v2
     đi đường cũ (`apply_vision`), nên mặc định vẫn là hành vi v2/contract.
     """
-    if (features or {}).get("ruleset_version") == VERSION_V4:
+    if (features or {}).get("ruleset_version") in V4_RULESETS:
         return apply_v4(tuning, features)
     if (features or {}).get("ruleset_version") == VERSION_V3:
         return apply_v3(tuning, features)
@@ -277,12 +292,19 @@ def apply_v4(tuning, features):
 
 def _apply_v4(tuning, features):
     from .sim.depth_v4 import validate_config
-    result = _apply_vision_checked(tuning, features, VERSION_V4)
+    result = _apply_vision_checked(tuning, features, features["ruleset_version"])
     if "vision" not in result:
         raise BadInput("v4 requires vision")
     layout = json.loads(Path(__file__).with_name("restaurant-layout.json").read_text(encoding="utf-8"))
+    if features["ruleset_version"] == VERSION_V41:
+        from .sim.river_v41 import validate_v41
+        validate_v41(features)
+        result["freshness"].update(copy.deepcopy(features["freshness_overrides"]))
+        for dish, price in features["depth_v4"]["menu_prices"].items():
+            result["menu"][dish]["price"] = price
+        result["river_tide"] = copy.deepcopy(features["river_tide"])
     validate_config(features, result, layout)
-    result["ruleset_version"] = VERSION_V4
+    result["ruleset_version"] = features["ruleset_version"]
     result["depth_v4"] = copy.deepcopy(features["depth_v4"])
     result["restaurant_layout"] = layout
     result["shop"]["upgrades"] = copy.deepcopy(features["depth_v4"]["upgrades"]["catalog"])

@@ -124,9 +124,15 @@ export class RiverScene3D {
     this._tmpObj = new THREE.Object3D();
     this._tmpSunDir = new THREE.Vector3();
     this._tmpProj = new THREE.Vector3();
-    this._colTopB = new THREE.Color(0x3ea0eb);
-    this._colMidB = new THREE.Color(0x9ce2fa);
-    this._colHorB = new THREE.Color(0xdff8ff);
+    this._colTopB = new THREE.Color(0x1c69db);
+    this._colMidB = new THREE.Color(0x55aef7);
+    this._colHorB = new THREE.Color(0xb9e7ff);
+    this._colCloudLitA = new THREE.Color(0xfff0d8);
+    this._colCloudLitB = new THREE.Color(0xffffff);
+    this._colCloudMidA = new THREE.Color(0xf394a8);
+    this._colCloudMidB = new THREE.Color(0xdbeeff);
+    this._colCloudShA = new THREE.Color(0x6b4785);
+    this._colCloudShB = new THREE.Color(0x729fd8);
     this._popOut = { sx: 1, sy: 1, sz: 1 };
 
     this.playerMesh = null;
@@ -162,9 +168,10 @@ export class RiverScene3D {
   }
 
   _buildEnvironment() {
-    // 1. Bầu trời Pastel Sky Dome GLSL (vòm bán cầu mịn không lộ mép!)
+    // 1. Bầu trời Mây vẽ tay Ghibli Sky Dome GLSL (bật layer 1 để phản chiếu trực tiếp xuống mặt sông gương!)
     this.skyMat = createPetitSkyMaterial(false);
     this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), this.skyMat);
+    this.skyDome.layers.enable(1);
     this.scene.add(this.skyDome);
 
     // 2. Mặt nước GLSL Stylized Water Shader chuẩn Petit Planet (KHÔNG vạch thẳng cứng!)
@@ -424,18 +431,26 @@ export class RiverScene3D {
     pebbleInst.instanceMatrix.needsUpdate = true;
     this.sceneryGroup.add(pebbleInst);
 
-    // 14 Đám mây 3D kẹo bông bồng bềnh trôi chậm trên bầu trời bình minh (ngang tầm nhìn phía trên tán dừa!)
-    for (let i = 0; i < 14; i++) {
-      const cloud = this.registry.create("cloud_puff");
-      const cx = -12 + i * 9.8;
-      const cy = 5.74 + (i % 3) * 1.44;
-      const cz = -22 - (i % 4) * 4.5;
-      cloud.position.set(cx, cy, cz);
-      cloud.scale.set(1.12+(i%4)*0.27,0.66+(i%3)*0.27,1.1);
-      cloud.userData.speed = 0.28 + (i % 4) * 0.12;
-      cloud.userData.baseY = cy;
-      this.sceneryGroup.add(cloud);
-      this.clouds.push(cloud);
+    // Mây 3D cũ được thay bằng lớp mây Ghibli sắc nét trực tiếp trong Sky Dome Shader;
+    // bổ sung vài vệt gió mảnh bay ngang mặt sông (wind streaks kiểu hoạt hình Ghibli).
+    this.windStreaks = [];
+    const streakGeo = new THREE.PlaneGeometry(3.4, 0.055);
+    const streakMat = new THREE.MeshBasicMaterial({
+      color: 0xfffdf5,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    for (let i = 0; i < 10; i++) {
+      const s = new THREE.Mesh(streakGeo, streakMat);
+      const sx = -8 + i * 11.5;
+      const sy = 1.4 + (i % 4) * 1.15;
+      const sz = -2.2 - (i % 3) * 2.6;
+      s.position.set(sx, sy, sz);
+      s.userData = { speed: 2.2 + (i % 3) * 0.75, baseY: sy, phase: i * 1.7 };
+      this.sceneryGroup.add(s);
+      this.windStreaks.push(s);
     }
 
     for (const [x, yaw] of [[-2, -0.45], [12.6, 0.34], [37, -0.2], [67, 0.3], [87, -0.4]]) {
@@ -728,8 +743,8 @@ export class RiverScene3D {
     this.buoys.visible = !this.storyGroup.visible && !submerged;
     this.groves.visible = this.sceneryGroup.visible = this.bankMesh.visible = !submerged;
     this.deepBackdrop.position.y = submerged ? -17.5 : -18.3;
-    this.waterMat.depthWrite = submerged || this.storyGroup.visible;
-    this.waterMat.uniforms.uOpacity.value = this.storyGroup.visible ? 1 : 0.95 - 0.53 * THREE.MathUtils.smoothstep(playerDepth, 0.1, 1.4);
+    this.waterMat.depthWrite = submerged || this.storyGroup.visible || playerDepth < 0.25;
+    this.waterMat.uniforms.uOpacity.value = this.storyGroup.visible ? 1 : 0.96 - 0.54 * THREE.MathUtils.smoothstep(playerDepth, 0.25, 1.4);
 
     if (this.ambientFish && this.ambientFishData && (!reducedMotion || !this.shoalReady)) {
       const dObj = this._tmpObj;
@@ -759,24 +774,30 @@ export class RiverScene3D {
       }
     }
 
-    // Bầu trời & phản chiếu nước chuyển sắc mượt từ Bình minh hồng đào-xanh trời -> Nắng sớm xanh trong
+    // Bầu trời xanh dương Ghibli + mây trắng khối lớn (sáng trong -> trưa cobalt rực rỡ như Ảnh 2)
     const p = Math.max(0, Math.min(1, progress));
-    this.skyMat.uniforms.uTopColor.value.setHex(0x297fd6).lerp(this._colTopB, p);
-    this.skyMat.uniforms.uMidColor.value.setHex(0xff8c70).lerp(this._colMidB, p);
-    this.skyMat.uniforms.uHorizonColor.value.setHex(0xffbe67).lerp(this._colHorB, p);
-    const sunElev = this.storyGroup.visible ? 0.119 : lerp(0.156,0.36,p);
+    this.skyMat.uniforms.uSkyProgress.value = p;
+    this.waterMat.uniforms.uSkyProgress.value = p;
+    this.skyMat.uniforms.uTopColor.value.setHex(0x125ed0).lerp(this._colTopB, p);
+    this.skyMat.uniforms.uMidColor.value.setHex(0x63bffc).lerp(this._colMidB, p);
+    this.skyMat.uniforms.uHorizonColor.value.setHex(0xd6f4ff).lerp(this._colHorB, p);
+    const sunElev = this.storyGroup.visible ? 0.135 : lerp(0.165, 0.36, p);
     this._tmpSunDir.set(this.storyGroup.visible ? 0.113 : 0.186, sunElev, -0.95).normalize();
     this.skyMat.uniforms.uSunDir.value.copy(this._tmpSunDir);
     this.waterMat.uniforms.uSunDir.value.copy(this._tmpSunDir);
     this.waterMat.uniforms.uSkyColor.value.copy(this.skyMat.uniforms.uHorizonColor.value);
     this.skyDome.position.set(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+    updatePetitGlobals(this.time, reducedMotion, this.lighting.sun.position.clone().sub(this.lighting.sun.target.position));
 
-    // Đám mây 3D trôi nhẹ
-    if (!reducedMotion) {
-      for (const cl of this.clouds) {
-        cl.position.x += cl.userData.speed * dt;
-        if (cl.position.x > 125) cl.position.x = -20;
-        cl.position.y = cl.userData.baseY + Math.sin(this.time * 0.6 + cl.position.x * 0.1) * 0.25;
+    // Vệt gió mảnh bay ngang mặt sông kiểu hoạt hình Ghibli
+    if (this.windStreaks) {
+      for (const s of this.windStreaks) {
+        s.visible = !reducedMotion && !submerged;
+        if (!reducedMotion && !submerged) {
+          s.position.x += s.userData.speed * dt;
+          if (s.position.x > 112) s.position.x = -12;
+          s.position.y = s.userData.baseY + Math.sin(this.time * 1.4 + s.userData.phase) * 0.18;
+        }
       }
     }
 
@@ -1111,7 +1132,12 @@ export class RiverScene3D {
         entry.mesh.add(ring);
         entry.calmRing = ring;
       }
-      entry.calmRing.visible = f.behavior === "calm";
+      entry.calmRing.visible = f.behavior === "calm" || f.behavior === "warning";
+      if (f.calm_ticks) {
+        const calm = f.behavior === "calm" ? 1 : Math.min(1,(f.still_ticks||0)/f.calm_ticks);
+        entry.calmRing.scale.setScalar(0.5 + calm * 0.5);
+        entry.calmRing.material.color.set(f.behavior === "calm" ? 0x9ce7bd : 0xf5cb79);
+      }
       entry.x = damp(entry.x, f.pos[0], 16, dt);
       entry.y = damp(entry.y, f.pos[1], 16, dt);
       entry.mesh.position.set(entry.x, -entry.y, 0);
@@ -1124,9 +1150,9 @@ export class RiverScene3D {
 
       const parts = entry.mesh.userData.parts || {};
       if (entry.mesh.userData.anim) entry.mesh.userData.anim.update(dt, "swim");
-      const alert = f.alert_state || f.state;
+      const alert = f.behavior || f.alert_state || f.state;
       const warning = alert === "warning" || (f.warning_ticks || 0) > 0;
-      const dashing = alert === "dash" || (f.dash_ticks || 0) > 0;
+      const dashing = alert === "dash" || alert === "flee" || (f.dash_ticks || 0) > 0;
       if (parts.tailPivot) {
         const wagFreq = dashing ? 26 : warning ? 18 : 8.5;
         parts.tailPivot.rotation.y = Math.sin(this.time * wagFreq + entry.x) * (dashing ? 0.55 : 0.30);
@@ -1273,10 +1299,10 @@ export class RiverScene3D {
     // Follow the swimmer through the waterline before the glare can hide her.
     // The start and end are relative to the same threshold as the swimming pose.
     const diveBlend = THREE.MathUtils.smoothstep(this.playerState.y, surfaceDepth * 0.28, surfaceDepth + 0.36);
-    const surfaceLookY = 1.95;
+    const surfaceLookY = 2.38;
     const deepLookY = THREE.MathUtils.clamp(-this.playerState.y - 0.8, -boundsD[1] + Math.min(3.3, halfHeight * 0.40), -2.6);
     const lookY = lerp(surfaceLookY, deepLookY, diveBlend);
-    const targetCamY = lerp(3.75, deepLookY + 0.15 + THREE.MathUtils.smoothstep(this.playerState.y, 18, 29) * 1.65, diveBlend);
+    const targetCamY = lerp(3.22, deepLookY + 0.15 + THREE.MathUtils.smoothstep(this.playerState.y, 18, 29) * 1.65, diveBlend);
     const targetCamZ = lerp(this.zoomZ + 1.8, this.zoomZ + 0.6, diveBlend);
 
     if (!this.camInitialized) {

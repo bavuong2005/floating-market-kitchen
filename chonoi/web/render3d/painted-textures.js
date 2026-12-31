@@ -611,11 +611,11 @@ export function getPastelGrassTexture() {
   const tex = makeCanvasTexture("pastel_grass_bank", 512, 512, (g, w, h) => {
     // Đỉnh ảnh (y = 0 -> v = 1): đồi cỏ xanh cốm tươi tắn; đáy ảnh (y = h -> v = 0): bãi cát vàng kem & cát ướt dưới nước!
     const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0.0, "#68b847");
-    grad.addColorStop(0.50, "#84cf58");
-    grad.addColorStop(0.68, "#a6dd6c");
-    grad.addColorStop(0.76, "#e8d69a");
-    grad.addColorStop(0.87, "#f7e6b8");
+    grad.addColorStop(0.0, "#549068");
+    grad.addColorStop(0.50, "#7fac5b");
+    grad.addColorStop(0.68, "#9cbf64");
+    grad.addColorStop(0.76, "#cead76");
+    grad.addColorStop(0.87, "#e8cca0");
     grad.addColorStop(0.95, "#74b6a6");
     grad.addColorStop(1.0, "#3a8f96");
     g.fillStyle = grad;
@@ -625,7 +625,7 @@ export function getPastelGrassTexture() {
     for (let i = 0; i < 95; i++) {
       const x = (i * 97) % w;
       const y = (i * 53) % Math.round(h * 0.68);
-      g.fillStyle = i % 3 === 0 ? "rgba(225, 252, 142, 0.28)" : "rgba(68, 136, 48, 0.18)";
+      g.fillStyle = i % 3 === 0 ? "rgba(230, 235, 146, 0.21)" : "rgba(53, 120, 83, 0.19)";
       g.beginPath();
       g.ellipse(x, y, 24 + (i % 4) * 8, 11 + (i % 3) * 4, 0, 0, Math.PI * 2);
       g.fill();
@@ -835,20 +835,22 @@ export function enhanceGlbMaterials(root, opts = {}) {
       if (mat.map) mat.userData._chonoiTex = true;
     }
 
-    // Áp dụng Petit Planet Toon-SSS, ánh xà cừ vảy cá, gió thổi tán dừa & uốn thân cá hình chữ S!
+    // Áp dụng Ghibli 3-Band Cel-Shading, bóng nhuộm màu lạnh/ấm, gió thổi tán dừa & uốn thân cá!
     const isSkin = name.includes("face") || name.includes("skin");
     const isChar = isSkin || name.includes("shirt") || name.includes("scarf") || name.includes("hair");
     const isPlant = name.includes("leaf") || name.includes("keo_neo") || name.includes("petal") || name.includes("dien_dien");
     const isFishBody = isFishAsset && !name.includes("alert") && !name.includes("eye");
     if (name !== "mat_cloud_white" && name !== "mat_window_glow" && name !== "mat_lantern_glow") {
       applyPetitMaterial(mat, {
-        rimColor: isFishBody ? 0x9ef6ff : isChar ? 0xfff0c8 : 0xe8f8d8,
-        rimStrength: isChar ? 0.38 : isPlant ? 0.18 : isFishBody ? 0.42 : 0.22,
-        shadowLift: isPlant ? 0x38694a : isFishBody ? 0x245d6e : 0x52486b,
-        liftAmount: isChar ? 0.30 : 0.22,
+        rimColor: isFishBody ? 0xaaf8ff : isChar ? 0xfff2cc : isPlant ? 0xfff6b8 : 0xffe8c2,
+        rimStrength: isChar ? 0.32 : isPlant ? 0.24 : isFishBody ? 0.44 : 0.26,
+        shadowLift: isPlant ? 0x265c5e : isFishBody ? 0x204d78 : 0x453d6e,
+        liftAmount: isChar ? 0.24 : 0.22,
+        toonStrength: isSkin ? 0.42 : isChar ? 0.62 : 0.84,
+        toonCrisp: isSkin ? 0.16 : isChar ? 0.11 : 0.068,
         sssColor: isSkin ? 0xffa68a : isPlant ? 0xd2f562 : 0xffe4b5,
-        sssStrength: isSkin ? 0.36 : isPlant ? 0.21 : 0.0,
-        iridescence: isFishBody && assetId !== "ca_sau" ? 0.48 : 0.0,
+        sssStrength: isSkin ? 0.26 : isPlant ? 0.18 : 0.0,
+        iridescence: isFishBody && assetId !== "ca_sau" ? 0.38 : 0.0,
         fishSwim: isFishBody
           ? {
               freq: assetId === "ca_sau" ? 2.6 : 4.6,

@@ -130,7 +130,7 @@ def validate_config(features, tuning, layout):
         for day, block in days.items():
             budget = block["budget"]
             require(integer(budget, 1, 7), "budget")
-            require(integer(block["max_dishes"], 1, min(3, budget)), "max dishes")
+            require(integer(block["max_dishes"], 1, min(4 if cfg.get("edition") == "4.1" else 3, budget)), "max dishes")
             require(integer(block["max_appointments"], 0, min(2, budget)), "max appointments")
             caps = block["caps"]
             require(isinstance(caps, dict) and caps and set(caps) <= set(menu), "caps dishes")
@@ -228,6 +228,24 @@ def open_context(tuning, day, previous_featured, streams, ids):
     context["ingredient_hints"] = {kind:({"spawn_x":list(gather["fish_spawn_x"]),"spawn_depths":list(depths),"guaranteed":False}) for kind,depths in gather["fish_spawn_depths"].items()}
     for node in gather["nodes"]:
         context["ingredient_hints"].setdefault(node["kind"],{"nodes":[]})["nodes"].append({"id":node["id"],"pos":list(node["pos"])})
+    if cfg.get("edition") == "4.1":
+        from .river_v41 import forecast
+        context["river"] = forecast(tuning, day, streams)
+        choices = list(opened)
+        streams.get("v41_rumor").shuffle(choices)
+        context["rumors"] = choices[:cfg["walkup"]["rumor_size"]] if day >= cfg["walkup"]["from_day"] else []
+        context["rumor"] = list(context["rumors"])
+        for kind, hint in context["ingredient_hints"].items():
+            if "spawn_depths" in hint:
+                hint["guaranteed"] = True
+        event = context["river"]
+        if "species" in event:
+            context["ingredient_hints"][event["species"]]["spawn_depths"] = list(event["spawns"])
+        if day == 1:
+            context["ingredient_hints"][cfg["river"]["starter"]["kind"]]["starter"] = copy.deepcopy(cfg["river"]["starter"])
+        if event["boat"]:
+            b = event["boat"]
+            b["hint"] = f"Dì Sáu mua thêm {b['bonus_each']} tiền mỗi cá kèo, tối đa {b['count']} con bán dư trong giờ ghe ghé."
     return context
 
 
@@ -299,7 +317,7 @@ def plan_landing(tuning, context, appointments, receipt, payload, streams, ids, 
         tickets.append({"id": private_ids.new("K"), "customer_id": private_ids.new("C"), "ref": ref,
                         "kind": kind, "dish": dish, "status": "pending", "production": "raw",
                         "reserved_ids": reserved, "consumed_ids": [], "consumed_kinds": [],
-                        "day_price": context["prices"].get(dish, cfg["fallback"]["price"]), **extra})
+                        "day_price": context["prices"].get(dish, cfg["fallback"]["price"]), **({"featured":dish == context["featured"]} if cfg.get("edition") == "4.1" else {}), **extra})
 
     retained = [card for card in appointments if card["role"] not in abandoned]
     for card in retained:
@@ -331,12 +349,17 @@ def plan_landing(tuning, context, appointments, receipt, payload, streams, ids, 
         sold.extend(item["id"] for item in selected)
         pool[:] = [item for item in pool if item["id"] not in sold]
     revenue = sum(receipt["prices"][item["kind"]] for item in receipt["items"] if item["id"] in sold)
+    boat_bonus = 0
+    boat = context.get("river", {}).get("boat")
+    if boat and receipt["can_sell"]:
+        boat_bonus = min(boat["count"], sum(item["kind"] == boat["kind"] and item["id"] in sold for item in receipt["items"])) * boat["bonus_each"]
+        revenue += boat_bonus
     sold.sort(key=id_key)
     ownership = {iid: entry["ref"] for entry in tickets for iid in entry["reserved_ids"]}
     kept = sorted([*ownership, *(item["id"] for item in pool)], key=id_key)
     return {"ok": not shortages, "shortages": shortages, "tickets": tickets, "ownership": ownership,
             "sold_ids": sold, "kept_ids": kept, "free_ids": sorted((item["id"] for item in pool), key=id_key),
-            "wasted_ids": wasted, "market_credit": revenue,
+            "wasted_ids": wasted, "market_credit": revenue, **({"boat_bonus":boat_bonus} if cfg.get("edition") == "4.1" else {}),
             "abandoned": [copy.deepcopy(card) for card in appointments if card["role"] in abandoned],
             "fee_requested": sum(context["prices"][card["dish"]] * cfg["settlement"]["fee_bp"] // cfg["precision"] for card in appointments if card["role"] in abandoned),
             "empty_shift": payload["empty_shift"], "streams": private_streams, "ids": private_ids}
@@ -346,7 +369,7 @@ def raw_quality(cfg, units):
     return next((bp for threshold, bp in cfg["quality"]["raw"] if units >= threshold), 0)
 
 
-def quote_service(cfg, ticket, serve_tick, raw_bp, ready_at, flipped=False):
+def quote_service(cfg, ticket, serve_tick, raw_bp, ready_at, flipped=False, rep_u=0):
     """Integer-only food/tip/flip quote; callers enforce physical delivery guards."""
     require(ticket["arrival_tick"] <= serve_tick < ticket["deadline_tick"], "delivery window")
     require(ready_at <= serve_tick, "dish not ready")
@@ -360,6 +383,14 @@ def quote_service(cfg, ticket, serve_tick, raw_bp, ready_at, flipped=False):
     precision = cfg["precision"]
     food = ticket["day_price"] * raw_bp * cooked_bp * service_bp // precision**3
     tip = food * cfg["service"][kind]["tip_bp"] // precision if 2*(ticket["deadline_tick"]-serve_tick) >= ticket["deadline_tick"]-ticket["arrival_tick"] else 0
+    if cfg.get("edition") == "4.1" and kind in ("regular", "walkup") and 2*(ticket["deadline_tick"]-serve_tick) >= ticket["deadline_tick"]-ticket["arrival_tick"]:
+        bonus = next(bp for threshold,bp in reversed(cfg["finance"]["tip_steps"]) if rep_u >= threshold)
+        tip = food * (cfg["service"][kind]["tip_bp"] + bonus) // precision
     flip = cfg["settlement"]["flip_bonus"] if flipped else 0
     rep = cfg["settlement"]["rep"]["on_time" if on_time else "late" if kind == "appointment" else "served"]
-    return {"base": ticket["day_price"], "raw_bp": raw_bp, "cooked_bp": cooked_bp, "service_bp": service_bp, "food_payment": food, "tip": tip, "flip_bonus": flip, "credit": food+tip+flip, "rep_delta": rep}
+    if cfg.get("edition") == "4.1":
+        if kind == "walkup":
+            rep = cfg["settlement"]["rep"]["walkup"]
+        if ticket.get("featured") and (kind != "appointment" or on_time):
+            rep += cfg["settlement"]["rep"]["featured"]
+    return {**({"timing":"on_time" if on_time else "late" if kind == "appointment" else "served"} if cfg.get("edition") == "4.1" else {}), "base": ticket["day_price"], "raw_bp": raw_bp, "cooked_bp": cooked_bp, "service_bp": service_bp, "food_payment": food, "tip": tip, "flip_bonus": flip, "credit": food+tip+flip, "rep_delta": rep}

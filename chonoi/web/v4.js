@@ -7,16 +7,20 @@ import {PHASE,BUYER,clock,seconds,ticketName,ticketState,sortedTickets,appointme
 import {createStatePoller,createPauseController,createCommandSender,createPostQueue} from './v4-session.js';
 import {createVisualEventFeed} from './v4-events.js';
 import {updateLiveSave,updateSheetSave} from './ui-save.js';
+import './acoustic-audio.js';
+import {isV41,tipView,deliveryTargets,fishPrompt,feedbackForEvent} from './v41-ui.js';
+import {createGameplayAudio} from './v41-audio.js';
 
 const $=id=>document.getElementById(id),client=crypto.randomUUID(),keys=new Set(),visualFeed=createVisualEventFeed();
 let snap,world,panels,busy=false,inputFlight=false,gateKey='',gateView='',modalKind='',modalPaused=false,modalReturn=null,lastRun,connectionLost=false;
-const held={interact:false,catch:false,pause:false},prefs={motion:matchMedia('(prefers-reduced-motion:reduce)').matches,contrast:false,scale:'1',quality:'high'};
+const held={interact:false,catch:false,pause:false},prefs={motion:matchMedia('(prefers-reduced-motion:reduce)').matches,contrast:false,scale:'1',quality:'high',muted:false,volume:.65};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('chonoi_v4_prefs')||'{}'));}catch{}
 // Standalone gather has no campaign, board or tickets. Keep this empty
 // presentation projection local; never invent campaign state on the server.
 const soloDepth={gate:null,tickets:[],appointments:[],ownership:{},cooled_ids:[],walkup:null,demand:{menu:{}}};
 const hz=()=>snap?.meta.tick_hz||60,time=t=>clock(t,hz()),depth=()=>snap?.depth_v4||(snap?.mode==='gather'?soloDepth:undefined);
-function savePrefs(){document.body.classList.toggle('reduced-motion',prefs.motion);document.body.classList.toggle('high-contrast',prefs.contrast);document.documentElement.style.setProperty('--scale',prefs.scale);try{localStorage.setItem('chonoi_v4_prefs',JSON.stringify(prefs));}catch{}}
+const sfx=createGameplayAudio(()=>prefs);
+function savePrefs(){sfx.apply();document.body.classList.toggle('reduced-motion',prefs.motion);document.body.classList.toggle('high-contrast',prefs.contrast);document.documentElement.style.setProperty('--scale',prefs.scale);try{localStorage.setItem('chonoi_v4_prefs',JSON.stringify(prefs));}catch{}}
 savePrefs();
 populateMarks(document);
 keepDialogFocus($('modal'));
@@ -106,7 +110,10 @@ const queuedPost=createPostQueue(async(path,data,run)=>{
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Chonoi-Client':client,'X-Chonoi-Run':String(run)},body:JSON.stringify(data)});
   const value=await response.json();if(!response.ok)throw new Error(value.error||'HTTP '+response.status);return value;
 },path=>!['/input','/heartbeat'].includes(path)||(!document.hidden&&document.hasFocus()));
-function request(path,data={},run=snap?.run_id){return queuedPost(path,data,run);}
+function request(path,data={},run=snap?.run_id){
+  if(path==='/v4/command'&&isV41(snap)&&$('modal').open&&snap.paused)data={...data,modal:true};
+  return queuedPost(path,data,run);
+}
 async function act(fn,button){
   if(busy)return;
   busy=true;clearErrors();button?.setAttribute('aria-busy','true');
@@ -143,6 +150,7 @@ function showDialog(kind,title){
   $('modal-close').setAttribute('aria-label',label);
 }
 async function openModal(kind,title,build,pause=true){
+  if(isV41(snap))pause=true;
   const dialog=$('modal'),content=$('modal-content'),wasOpen=dialog.open;
   if(!wasOpen){
     clearNotice();nextMessage=null;
@@ -187,9 +195,9 @@ function confirm(title,message,fn,{resumeBefore=true}={}){
     panels.button('Hủy',back,row).dataset.preferred='true';
     panels.button(snap.paused&&resumeBefore?'Xác nhận và tiếp tục':'Xác nhận',async()=>{
       const wasPaused=snap.paused;
-      if(resumeBefore)await setPaused(false);
+      if(resumeBefore&&!isV41(snap))await setPaused(false);
       try{await fn();}
-      catch(e){if(wasPaused&&resumeBefore)await setPaused(true);throw e;}
+      catch(e){if(wasPaused&&resumeBefore&&!isV41(snap))await setPaused(true);throw e;}
       if($('modal').open)await closeModal();
     },row,'honey');
   });
@@ -198,13 +206,14 @@ async function resume(){
   await request('/resume');keys.clear();Object.keys(held).forEach(k=>held[k]=false);gateKey='';
   world?.clearDynamic?.();modalPaused=false;await closeModal();
 }
-function restart(){
+function restart(seed){
+  if(typeof seed!=='number')seed=undefined;
   const solo=snap.mode!=='day';
   const title=solo?'Chơi lại lượt này?':'Chơi lại từ ngày 1?';
   const message=solo?'Lượt đang chơi sẽ bắt đầu lại từ đầu.':
     'Ngày 1 sẽ thay thế bản lưu hiện tại. Bạn sẽ mất tiến độ của lượt này. Bản lưu của các chế độ khác vẫn được giữ.';
   return confirm(title,message,async()=>{
-    await request('/restart');keys.clear();gateKey='';world?.clearDynamic?.();modalPaused=false;
+    await request('/restart',seed===undefined?{}:{seed});keys.clear();gateKey='';world?.clearDynamic?.();modalPaused=false;
   },{resumeBefore:false});
 }
 function help(){return openModal('help','Một ngày trên sông',root=>{
@@ -215,6 +224,8 @@ function help(){return openModal('help','Một ngày trên sông',root=>{
   const sections=[
     day&&['Hẹn khách','Bạn có thể xuống sông ngay hoặc nhận hẹn trước. Mỗi khách giữ một bàn suốt buổi và đặt một phần ăn. Ai đặt trước sẽ đến trước.'],
     river&&['Tìm nguyên liệu','Bơi bằng phím mũi tên hoặc các nút hướng. Đến gần bông súng để hái, lặn xuống để bắt cá. Bơi lên mặt nước để lấy hơi.'+(day?' Muốn bán nguyên liệu, hãy về bến lúc ghe chợ còn ở đó.':'')],
+    river&&isV41(snap)&&['Cá bình tĩnh','Đến gần cá rồi thả các phím bơi. Đợi vòng quanh cá khép lại và nhấn Space một lần. Nếu cá bỏ chạy, giữ khoảng cách và để ý oxy. Ngày đầu cá nguôi nhanh hơn.'],
+    kitchen&&isV41(snap)&&['Chọn món và tạm dừng','Mở giỏ, chọn đơn ở bếp, chọn đĩa trên quầy hoặc đọc xác nhận đều tạm dừng thời gian. Một đĩa có thể giao cho bất kỳ bàn đang chờ đúng loại món đó.'],
     day&&['Về bến','Chọn số phần cho từng món, kể cả phần đã hẹn. Chọn lượng muốn bán rồi xem trước số tiền và giờ khách đến. Nếu giỏ trống, bạn có thể nấu cháo hoặc nghỉ bán.'],
     kitchen&&['Nấu và giao món','Đến bếp, chọn món rồi lấy khi chín. Chạm số bàn để xem khách gọi gì. Bạn có thể nấu trước khi khách tới, nhưng món để lâu sẽ nguội. Giao đúng giờ hẹn sẽ được thưởng.'],
     kitchen&&['Dọn bàn','Giao món xong, đợi khách ăn rồi đến dọn bàn. Bạn có thể gửi món ở quầy và quay lại lấy. Nhớ để ý khách ghé thêm.'],
@@ -242,6 +253,15 @@ function settings(){return openModal('settings',depth()?.gate||snap.finished?'C�
     select.value=prefs[key];
     select.onchange=()=>{prefs[key]=select.value;savePrefs();if(key==='quality')world.setQuality(prefs.quality);};
   }
+  if(isV41(snap)){
+    const mute=el('label',null,root,'settings-row');el('span','Tắt âm hiệu ứng',mute);
+    const input=el('input',null,mute);input.type='checkbox';input.checked=!!prefs.muted;input.onchange=()=>{prefs.muted=input.checked;savePrefs();};
+    const line=el('label',null,root,'settings-row');el('span','Âm lượng hiệu ứng',line);
+    const volume=el('input',null,line);volume.type='range';volume.min='0';volume.max='100';volume.step='5';volume.value=Math.round((prefs.volume??.65)*100);volume.setAttribute('aria-label','Âm lượng hiệu ứng');
+    const output=el('output',volume.value+'%',line);volume.oninput=()=>{prefs.volume=Number(volume.value)/100;output.textContent=volume.value+'%';savePrefs();};
+    panels.button('Nghe chuông bếp',async()=>{await sfx.unlock();sfx.play('ready');},root,'quiet');
+    el('p','Đồng hồ, oxy, độ tươi và khách chờ đều dừng trong hộp lựa chọn. Đóng hộp để tiếp tục.',root,'section-note');
+  }
   if(!solo&&!snap.save_status?.message)el('p','Nếu thoát giữa chừng, bạn sẽ chơi lại từ mốc lưu gần nhất.',root,'section-note');
   panels.button(solo?'Chơi lại lượt này':'Chơi lại từ ngày 1',restart,root,'quiet danger');
 });}
@@ -254,7 +274,7 @@ function saveDetails(){
 function inventory(){return openModal('inventory',snap.phase==='gather'?'Giỏ nguyên liệu':'Kho của quán',root=>panels.inventory(root));}
 function cooking(stove,ref){return openModal('cook','Bếp '+stove+' nấu món gì?',root=>panels.cook(root,stove,ref),false);}
 function counterChooser(){return openModal('counter','Món trên quầy',root=>{
-  panels.note(root,'Chọn phần muốn lấy. Đồng hồ vẫn chạy.');
+  panels.note(root,isV41(snap)?'Đồng hồ tạm dừng khi chọn đĩa. Các phần cùng món có thể giao cho bàn đang gọi món đó.':'Chọn phần muốn lấy. Đồng hồ vẫn chạy.');
   for(const [slot,dish] of (snap.counter?.slots||[]).entries())if(dish){
     const t=depth().tickets.find(t=>t.id===dish.ticket_id),box=el('article',null,root,'card');
     const b=panels.button('Lấy '+name(dish.dish_id)+' · '+(t?ticketName(t):'Phần '+(slot+1)),async()=>{await command('counter.take',{slot});await closeModal();},box,'honey');
@@ -265,7 +285,7 @@ function counterChooser(){return openModal('counter','Món trên quầy',root=>{
 function refreshCounter(){
   for(const b of $('modal-content').querySelectorAll('[data-slot]')){
     const t=depth().tickets.find(t=>t.id===b.dataset.ticketId),dish=snap.counter?.slots[+b.dataset.slot];
-    const reason=!t||t.status!=='pending'||dish?.ticket_id!==t.id?'Phần này không còn ở quầy.':snap.paused?'Tiếp tục chơi để lấy món.':snap.hand?'Tay đang cầm món.':depth().interaction?.kind!=='counter_pick'?'Đến sát quầy để lấy món.':'';
+    const reason=!t||t.status!=='pending'||dish?.ticket_id!==t.id?'Phần này không còn ở quầy.':snap.paused&&!isV41(snap)?'Tiếp tục chơi để lấy món.':snap.hand?'Tay đang cầm món.':depth().interaction?.kind!=='counter_pick'?'Đến sát quầy để lấy món.':'';
     const focused=b===document.activeElement;
     b.disabled=!!reason;
     if(focused&&b.disabled){b.parentElement.tabIndex=-1;b.parentElement.focus({preventScroll:true});}
@@ -431,7 +451,7 @@ function renderTickets(){
   if(list.scrollTop!==scroll)list.scrollTop=scroll;
 }
 function renderStoves(){
-  const handTicket=depth().tickets.find(t=>t.id===snap.hand?.ticket_id);
+  const handTicket=(isV41(snap)&&deliveryTargets(snap)[0])||depth().tickets.find(t=>t.id===snap.hand?.ticket_id);
   const slots=snap.counter?.slots||[];
   const key=JSON.stringify([(snap.stoves||[]).map(s=>[s.id,s.state,s.dish?.ticket_id]),snap.hand?.ticket_id,
     slots.map(d=>d?.ticket_id),handTicket?.table_id,handTicket?.location,handTicket?.status,snap.can_close_early]);
@@ -513,7 +533,7 @@ function context(){
     hands_full:'Tay đang cầm món',cooking:'Bếp đang nấu',wrong_table:info.target?'Mang món tới '+info.target:'Khách chưa tới bàn',
     counter_full:'Quầy đã đầy',counter_empty:'Quầy đang trống'};
   if(info.kind==='cook'&&snap.hand){
-    const t=depth().tickets.find(t=>t.id===snap.hand.ticket_id);
+    const t=(isV41(snap)&&deliveryTargets(snap)[0])||depth().tickets.find(t=>t.id===snap.hand.ticket_id);
     return {label:t?.table_id?'Mang món tới '+t.table_id:'Chờ khách hoặc gửi ở quầy',fn:null};
   }
   if(!labels[info.kind])return null;
@@ -534,10 +554,12 @@ function renderAction(river){
   }
   $('touch-interact').hidden=!!action||snap.paused;
   hint.classList.toggle('critical',critical);
-  paint(hint,[river,critical,snap.paused].join(':'),root=>{
+  const fishing=isV41(snap)&&river?fishPrompt(snap):'';
+  paint(hint,[river,critical,snap.paused,fishing].join(':'),root=>{
     if(critical){root.setAttribute('role','alert');root.append('Sắp hết oxy! Bơi lên!');return;}
     root.removeAttribute('role');
     if(snap.paused){root.append('Đã tạm dừng');return;}
+    if(fishing){el('span',fishing,root,'fishing-prompt');return;}
     shortcut(root,river?'Bơi':'Đi','WASD');
     if(river)shortcut(root,'Bắt cá','SPACE');
     shortcut(root,'Cách chơi','H');
@@ -605,6 +627,7 @@ function render(){
   setText($('phase'),snap.paused?'Tạm dừng':PHASE[snap.phase]);
   setText($('timer'),time(snap.time_left_ticks));setText($('money'),snap.money);
   setText($('reputation'),Number(snap.reputation).toFixed(2));
+  if(isV41(snap)){const v=tipView(snap);$('reputation').parentElement.title='Uy tín '+Number(snap.reputation).toFixed(2)+' · cộng '+(v.bonus/v.precision*100)+' điểm % tiền boa'+(v.next?' · mốc tiếp '+(v.next[0]/v.scale).toFixed(2):'');}
   renderGate();renderSaveIndicators();
   $('river-status').hidden=!river;$('market').hidden=!river||snap.mode==='gather';
   if(!river)$('goal').hidden=true;
@@ -627,6 +650,10 @@ function feedback(){
     const data=event.data||{},seq=data.event_seq;
     if(!seq||seq<=eventSeq)continue;
     eventSeq=seq;
+    if(isV41(snap)){
+      const feedback=feedbackForEvent(event,name);
+      if(feedback){toast(feedback.text);sfx.play(feedback.sound);}
+    }
     if(event.name==='v4_cook_started'){
       const stove=snap.stoves?.find(b=>b.state==='cooking'&&b.dish?.ticket_id===data.ticket_id);
       if(stove)setText($('announcement'),stove.id+' đang nấu '+name(stove.dish.dish_id));
@@ -634,13 +661,14 @@ function feedback(){
     if(event.name==='v4_cook_ready'){
       const ready=()=>snap.stoves?.find(b=>b.state==='ready'&&b.dish?.ticket_id===data.ticket_id);
       const stove=ready();
+      if(isV41(snap))sfx.play('ready',{stove:data.stove||stove?.id});
       if(!stove)continue;
       const message='Món đã chín ở '+stove.id;
       const action=depth()?.interaction;
       if(action?.kind==='pick'&&action.target===stove.id)setText($('announcement'),message);
       else toast(message,ready);
     }
-    if(event.name==='v4_ticket_settled'&&data.status==='served')toast('Đã giao món · +'+data.credit+' tiền');
+    if(!isV41(snap)&&event.name==='v4_ticket_settled'&&data.status==='served')toast('Đã giao món · +'+data.credit+' tiền');
     if(event.name==='v4_inventory_discarded')toast('Đã lấy ra khỏi giỏ');
   }
 }
@@ -649,7 +677,7 @@ const poll=createStatePoller(async()=>{
   if(!response.ok)throw new Error('HTTP '+response.status);
   return response.json();
 },next=>{
-  if(next.run_id!==lastRun){clearNotice();nextMessage=null;keys.clear();Object.keys(held).forEach(k=>held[k]=false);eventSeq=Math.max(0,...(next.events||[]).map(e=>e.data?.event_seq||0));lastRun=next.run_id;gateKey='';}
+  if(next.run_id!==lastRun){sfx.reset();clearNotice();nextMessage=null;keys.clear();Object.keys(held).forEach(k=>held[k]=false);eventSeq=Math.max(0,...(next.events||[]).map(e=>e.data?.event_seq||0));lastRun=next.run_id;gateKey='';}
   snap=next;if(connectionLost)setConnection(false);
   render();feedback();world?.handleEvents(snap.phase,visualFeed.read(snap),snap,prefs.motion);
 });
@@ -665,7 +693,9 @@ $('modal').addEventListener('cancel',event=>{event.preventDefault();act(back);})
 $('touch-interact').onclick=()=>act(interact);
 $('touch-catch').onclick=()=>act(()=>pulse('catch'));
 let keyboardNavigation=false;
-window.addEventListener('pointerdown',()=>{keyboardNavigation=false},true);
+window.addEventListener('pointerdown',()=>{keyboardNavigation=false;if(isV41(snap))sfx.unlock().catch(()=>{});},true);
+window.addEventListener('keydown',()=>{if(isV41(snap))sfx.unlock().catch(()=>{});},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.suspend();});
 window.addEventListener('keydown',event=>{
   const key=event.key.toLowerCase(),target=document.activeElement;
   if(key==='tab')keyboardNavigation=true;
@@ -707,7 +737,7 @@ window.addEventListener('keydown',event=>{
   if(key==='e')act(interact);
   if(key===' '&&snap.phase==='gather')act(()=>pulse('catch'));
 });
-window.addEventListener('keyup',event=>keys.delete(event.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();Object.keys(held).forEach(k=>held[k]=false);if(snap)request('/focus').catch(()=>{});});
+window.addEventListener('keyup',event=>keys.delete(event.key.toLowerCase()));window.addEventListener('blur',()=>{sfx.suspend();keys.clear();Object.keys(held).forEach(k=>held[k]=false);if(snap)request('/focus').catch(()=>{});});
 function foldTrayForMovement(){
   if(document.body.classList.contains('panel-open'))setPanel($('tickets').hidden?'stove-panel':'tickets',false);
 }

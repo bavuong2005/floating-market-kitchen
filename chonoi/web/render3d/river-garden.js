@@ -56,8 +56,8 @@ function addRoots(group, x, z, spread, stones, fern, broad) {
         const angle = j * Math.PI * 2 / sides;
         normal.copy(frames.normals[i]).multiplyScalar(cos(angle)).addScaledVector(frames.binormals[i], sin(angle));
         p.copy(center).addScaledVector(normal, r);
-        const l = 0.55 + normal.y * 0.17 + normal.z * 0.2 + t * 0.29;
-        colors.push(l, l, l + 0.04);
+        const shade = THREE.MathUtils.smoothstep(0.52 + normal.y * 0.22 + normal.z * 0.26, 0.35, 0.72);
+        colors.push(0.36 + shade * 0.56, 0.32 + shade * 0.44, 0.38 + shade * 0.32);
         const a = points.length / 3, b = a + (j === sides - 1 ? 1 - sides : 1);
         points.push(p.x, p.y, p.z);
         if (i < steps) indices.push(a,b,a+sides, b,b+sides,a+sides);
@@ -82,7 +82,7 @@ function addRoots(group, x, z, spread, stones, fern, broad) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
-  group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x318591, vertexColors: true, fog: false })));
+  group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x6b5c62, vertexColors: true, fog: false })));
 
   // Mossy soil is visible from below, even when the above-water bank is culled.
   for (let i = -6; i <= 6; i++) {
@@ -151,12 +151,12 @@ export function makeRiverGarden(scene) {
   const plant = frondMaterial(time);
   const fern = new DetailBatch(blade(0.35, 0.08, 0.62), plant, 23);
   const broad = new DetailBatch(blade(0.61, 0.29, 0.47), plant, 23);
-  const geo = new THREE.SphereGeometry(1, 9, 6);
+  const geo = new THREE.IcosahedronGeometry(1, 0);
   const color = [];
   for (let i = 0; i < geo.attributes.position.count; i++) {
     const t = geo.attributes.position.getY(i) * 0.5 + 0.5;
-    const g = 0.29 + 0.65 * t * t + 0.1 * sin(geo.attributes.position.getX(i) * 3);
-    color.push(g, g, g + 0.05);
+    const band = THREE.MathUtils.smoothstep(t + 0.16 * sin(geo.attributes.position.getX(i) * 3), 0.38, 0.62);
+    color.push(0.28 + band * 0.62, 0.42 + band * 0.52, 0.56 + band * 0.38);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
   const stones = new DetailBatch(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 22);

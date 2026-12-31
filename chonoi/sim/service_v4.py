@@ -7,6 +7,11 @@ from .quan import QuanSim
 
 
 class ServiceV4(QuanSim):
+    # Production follows the physical food when a v4.1 plate changes recipient.
+    # Arrival, customer, price and settlement remain properties of the order.
+    PRODUCTION_FIELDS = ("production", "reserved_ids", "consumed_ids", "consumed_kinds",
+                         "fresh_avg_u", "raw_bp", "ready_at", "shortage")
+
     def __init__(self, owner, scenario, inventory):
         super().__init__(owner.tuning, {"player": scenario.get("player", {}), "random_customers": False},
                          owner.streams, owner.ids, inventory=inventory, day=owner.day, active_upgrades=owner.state.active_upgrades)
@@ -22,6 +27,71 @@ class ServiceV4(QuanSim):
         self.reserved_tables = []
         self.unused_raw = []
         self.spoiled_raw = []
+
+    @property
+    def flexible_service(self):
+        return self.owner.ruleset_version == "cho-noi-v4.1"
+
+    @staticmethod
+    def ticket_priority(ticket):
+        return (ticket["kind"] != "appointment", ticket["deadline_tick"],
+                ticket["arrival_tick"], id_key(ticket["id"]))
+
+    def matching_tickets(self, dish=None, table_id=None):
+        """The same eligible recipients drive both the hint and delivery."""
+        dish = self.hand if dish is None else dish
+        if not dish:
+            return []
+        return sorted((ticket for ticket in self.pending()
+                       if ticket["location"] == "seated"
+                       and (table_id is None or ticket.get("table_id") == table_id)
+                       and ticket["dish"] == dish["dish_id"]
+                       and (self.flexible_service or ticket["id"] == dish.get("ticket_id"))
+                       and ticket["arrival_tick"] <= self.phase_tick < ticket["deadline_tick"]),
+                      key=self.ticket_priority)
+
+    def snapshot(self):
+        result = super().snapshot()
+        if self.flexible_service:
+            result["serve_targets"] = [{key: ticket[key] for key in
+                                       ("id", "ref", "table_id", "dish", "kind", "deadline_tick")}
+                                      for ticket in self.matching_tickets()]
+            for target in result["serve_targets"]:
+                target["ticket_id"] = target.pop("id")
+        return result
+
+    def swap_production(self, source, recipient, reason):
+        """Swap complete allocations without creating food or freeing stock twice."""
+        if source is recipient:
+            return
+        require(self.flexible_service and source["dish"] == recipient["dish"]
+                and source["status"] == recipient["status"] == "pending",
+                "matching pending orders required")
+        source_values = {key: source[key] for key in self.PRODUCTION_FIELDS if key in source}
+        recipient_values = {key: recipient[key] for key in self.PRODUCTION_FIELDS if key in recipient}
+        for ticket, values in ((source, recipient_values), (recipient, source_values)):
+            for key in self.PRODUCTION_FIELDS:
+                ticket.pop(key, None)
+            ticket.update(values)
+        remap = {source["id"]: recipient, recipient["id"]: source}
+        dishes = [*(stove["dish"] for stove in self.stoves), self.hand, *self.counter["slots"]]
+        for dish in dishes:
+            if dish and dish.get("ticket_id") in remap:
+                target = remap[dish["ticket_id"]]
+                dish.update(ticket_id=target["id"], customer_id=target["customer_id"],
+                            order_id=target["customer_id"])
+        self.emit("dish_reassigned", source_ticket_id=source["id"],
+                  ticket_id=recipient["id"], dish=recipient["dish"], reason=reason)
+
+    def rescue_production(self, ticket):
+        if not self.flexible_service or ticket["production"] not in ("cooking", "ready", "hand", "counter"):
+            return
+        candidates = [other for other in self.pending() if other is not ticket
+                      and other["dish"] == ticket["dish"]
+                      and other["production"] in ("raw", "blocked")
+                      and self.phase_tick < other["deadline_tick"]]
+        if candidates:
+            self.swap_production(ticket, min(candidates, key=self.ticket_priority), "order_closed")
 
     def emit(self, name, **data):
         self.owner.emit(name, **data)
@@ -116,6 +186,7 @@ class ServiceV4(QuanSim):
             delta = 0 if ticket["kind"] == "fallback" else self.cfg["settlement"]["rep"]["appointment_failed" if ticket["kind"] == "appointment" else "failed"]
             if ticket["kind"] == "appointment":
                 fee_requested = ticket["day_price"] * self.cfg["settlement"]["fee_bp"] // self.cfg["precision"]
+            self.rescue_production(ticket)
             wasted = self.remove_dishes(ticket)
             ticket["production"] = "wasted" if ticket["consumed_ids"] or wasted else "raw"
             self.customers[:] = [c for c in self.customers if c["id"] != ticket["customer_id"]]
@@ -125,6 +196,13 @@ class ServiceV4(QuanSim):
         ticket.update(status=status, reserved_ids=[])
         ticket["settlement"] = {"kind":ticket["kind"],"status":status,"reason":reason,"fee_requested":fee_requested,
                                 "fee_applied":applied,"before":before,"after":self.owner.balances(),"waste":wasted, **(quote or {})}
+        if self.flexible_service:
+            on_time = status == "served" and ticket["kind"] == "appointment" and self.phase_tick < ticket["on_time_end"]
+            timing = ("on_time" if on_time else "late") if status == "served" and ticket["kind"] == "appointment" else status
+            ticket["settlement"].update(
+                on_time=on_time, timing=timing, dish=ticket["dish"], table_id=ticket.get("table_id"),
+                rep_applied=self.owner.rep_u-before["rep_u"],
+                service_ticks=max(0, self.phase_tick-ticket["arrival_tick"]))
         self.emit("ticket_settled", ticket_id=ticket["id"], **ticket["settlement"])
         self.select_cooled()
 
@@ -156,6 +234,14 @@ class ServiceV4(QuanSim):
         if ident in self.dirty_tables:
             return {'kind': 'clean', 'target': ident}
         if self.hand:
+            if self.flexible_service:
+                matching = self.matching_tickets(table_id=ident)
+                if matching:
+                    return {"kind": "serve", "target": ident, "ticket_id": matching[0]["id"],
+                            "ref": matching[0]["ref"]}
+                destinations = self.matching_tickets()
+                return {"kind": "wrong_table",
+                        "target": destinations[0]["table_id"] if destinations else None}
             ticket = next((t for t in self.pending() if t['id'] == self.hand['ticket_id']), None)
             if ticket and ticket.get('table_id') == ident and ticket['location'] == 'seated':
                 return {'kind': 'serve', 'target': ident}
@@ -171,7 +257,7 @@ class ServiceV4(QuanSim):
             dish = target["dish"]
             if dish and not dish["flipped"] and "fire_due" in dish and dish["fire_due"] <= self.phase_tick < dish["fire_due"] + self.vision["fire"]["window_ticks"]:
                 dish["flipped"] = True
-                self.emit("fish_turned", ticket_id=dish["ticket_id"])
+                self.emit("fish_turned", ticket_id=dish["ticket_id"], **({"stove": target["id"]} if self.flexible_service else {}))
             elif target["state"] == "ready" and self.hand is None:
                 self.hand = dish
                 target.update(state="idle", dish=None, ready_ticks=0)
@@ -194,14 +280,25 @@ class ServiceV4(QuanSim):
             self.dirty_tables.remove(target["id"])
             self.emit("table_cleaned", table_id=target["id"])
         elif self.hand:
-            ticket = next((t for t in self.pending() if t["id"] == self.hand["ticket_id"] and t.get("table_id") == target["id"] and t["location"] == "seated"), None)
+            if self.flexible_service:
+                matches = self.matching_tickets(table_id=target["id"])
+                ticket = matches[0] if matches else None
+            else:
+                ticket = next((t for t in self.pending() if t["id"] == self.hand["ticket_id"] and t.get("table_id") == target["id"] and t["location"] == "seated"), None)
             if ticket and ticket["arrival_tick"] <= self.phase_tick < ticket["deadline_tick"]:
-                quote = quote_service(self.cfg, ticket, self.phase_tick, self.hand["raw_bp"], self.hand["ready_at"], self.hand["flipped"])
+                options = {"rep_u": self.owner.rep_u} if self.flexible_service else {}
+                quote = quote_service(self.cfg, ticket, self.phase_tick, self.hand["raw_bp"], self.hand["ready_at"], self.hand["flipped"], **options)
+                if self.flexible_service:
+                    source = next(t for t in self.pending() if t["id"] == self.hand["ticket_id"])
+                    self.swap_production(source, ticket, "delivered")
                 self.terminal(ticket, "served", "delivered", quote)
                 ticket["location"] = "eating"
                 customer = next(c for c in self.customers if c["id"] == ticket["customer_id"])
                 customer.update(state="eating", order_status="served", eat_ticks_left=self.cfg["service"][ticket["kind"]]["eat"])
                 self.hand = None
+            elif self.flexible_service:
+                self.emit("serve_rejected", reason="no_matching_order", table_id=target["id"],
+                          dish=self.hand["dish_id"], targets=[t["table_id"] for t in self.matching_tickets()])
 
     def select_cooled(self):
         owned = self.ownership()
@@ -274,7 +371,13 @@ class ServiceV4(QuanSim):
             self.emit("walkup_skipped", reason="no_free_recipe_or_cap")
             self.offer = {"status":"skipped"}
             return
-        dish = self.owner.streams.get("v4_walkup").choice(candidates)
+        if self.flexible_service:
+            rumors = set(self.owner.context.get("rumors", []))
+            weight = self.cfg["walkup"]["rumor_weight"]
+            pool = [dish for dish in candidates for _ in range(weight if dish in rumors else 1)]
+            dish = self.owner.streams.get("v41_walkup").choice(pool)
+        else:
+            dish = self.owner.streams.get("v4_walkup").choice(candidates)
         self.offer = {"id":self.owner.ids.new("O"), "dish":dish, "status":"offered", "expires":self.phase_tick+self.cfg["walkup"]["offer_duration"], "price":self.owner.context["prices"][dish]}
         self.emit("walkup_offered", **self.offer)
 
@@ -290,6 +393,8 @@ class ServiceV4(QuanSim):
                       "status":"pending","production":"raw","reserved_ids":selected,"consumed_ids":[],"consumed_kinds":[],
                       "day_price":self.offer["price"],"arrival_tick":self.phase_tick,
                       "deadline_tick":min(self.phase_tick+self.cfg["service"]["walkup"]["patience"],self.cfg["max_ticks"]),"location":"queued"}
+            if self.flexible_service:
+                ticket["featured"] = dish == self.owner.context["featured"]
             self.tickets.append(ticket)
             self.emit("ticket_arrived", ticket_id=ticket["id"])
             self.seat()
@@ -317,15 +422,22 @@ class ServiceV4(QuanSim):
         for ticket in sorted(self.pending(), key=lambda t:(t["arrival_tick"],id_key(t["id"]))):
             if self.phase_tick >= ticket["deadline_tick"]:
                 self.terminal(ticket, "missed", "deadline")
+            elif self.flexible_service and self.phase_tick == ticket["deadline_tick"] - self.cfg["service"]["warning_ticks"]:
+                self.emit("ticket_warning", ticket_id=ticket["id"], table_id=ticket.get("table_id"),
+                          ticks_left=self.cfg["service"]["warning_ticks"], kind=ticket["kind"], dish=ticket["dish"])
         for stove in self.stoves:
             if stove["state"] == "cooking":
+                if self.flexible_service and stove["dish"].get("fire_due") == self.phase_tick:
+                    self.emit("flip_window_opened", stove=stove["id"], ticket_id=stove["dish"]["ticket_id"],
+                              window_ticks=self.vision["fire"]["window_ticks"])
                 stove["cook_ticks_left"] -= 1
                 if stove["cook_ticks_left"] == 0:
                     stove["state"] = "ready"
                     stove["dish"]["ready_at"] = self.phase_tick
                     ticket = next(t for t in self.tickets if t["id"] == stove["dish"]["ticket_id"])
                     ticket.update(production="ready", ready_at=self.phase_tick)
-                    self.emit("cook_ready", ticket_id=ticket["id"])
+                    self.emit("cook_ready", ticket_id=ticket["id"],
+                              **({"stove": stove["id"], "dish": ticket["dish"]} if self.flexible_service else {}))
             elif stove["state"] == "ready":
                 stove["ready_ticks"] += 1
         for customer in list(self.customers):
