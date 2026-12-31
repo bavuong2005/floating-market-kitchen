@@ -15,6 +15,9 @@ cả hai chạy CÙNG một lớp sim, không nhân đôi logic.
 """
 
 import math
+import copy
+import hashlib
+import json
 
 from .ids import IdAllocator
 from .inputs import BUTTONS_V10, InputPlayer
@@ -28,14 +31,22 @@ from .sim.quan import QuanSim
 
 def build_sim(mode, tuning, scenario, seed, inventory, days=1):
     streams, ids = Streams(seed), IdAllocator()
+    if tuning.get("ruleset_version") == "cho-noi-v4" and mode != "gather":
+        from .sim.campaign_v4 import CampaignV4
+        return CampaignV4(mode, tuning, scenario, streams, ids, inventory, days)
     if mode == "gather":
-        return GatherSim(tuning, scenario, streams, ids, **({"contract_version": "1.2"} if tuning.get("vision") else {}))
+        sim = GatherSim(tuning, scenario, streams, ids, **({"contract_version": "1.2"} if tuning.get("vision") else {}))
+        if tuning.get("ruleset_version") == "cho-noi-v4":
+            sim.receipts, sim.journal, sim.revision, sim.gate = {}, [], 0, None
+        return sim
     if mode == "day":
         return DaySim(tuning, scenario, streams, ids, days=days, version="1.2" if tuning.get("vision") else None)
     return QuanSim(tuning, scenario, streams, ids, inventory=inventory)
 
 
 def _score(sim, tuning):
+    if tuning.get("ruleset_version") == "cho-noi-v4" and hasattr(sim, "ledger"):
+        return max(0, sim.summary()["net_business"]) + sim.cfg["score"]["rep_multiplier"] * (sim.rep_u // sim.cfg["reputation_scale"])
     return sim.earned + tuning["score"]["reputation_multiplier"] * math.floor(sim.reputation)
 
 
@@ -87,6 +98,9 @@ class Session:
 
     def step(self, inp) -> list:
         """Chạy một bước với `inp` (chonoi.inputs.InputState); trả các dòng event (tick = k + 1)."""
+        if getattr(self.sim, "gate", None):
+            from .errors import BadInput
+            raise BadInput("decision_required")
         self.phase_changed = False
         self.tick += 1
         rows = []
@@ -98,7 +112,10 @@ class Session:
             rows.append(self._row("resumed", {}))
         elif self.paused:
             return []
+        before_seq = getattr(self.sim, "event_seq", 0)
         events = self.sim.step(inp)
+        if getattr(self.sim, "event_seq", 0) != before_seq:
+            self.sim.revision += 1
         self.sim_tick += 1
         self.phase_tick += 1
         for e in events:
@@ -107,6 +124,57 @@ class Session:
             self.phase_changed = True
             self.phase_tick = 0
         return rows
+
+    def command_v4(self, envelope, run_id=0, save=None):
+        """Stage a complete graph; persist before publication at decision gates."""
+        from .sim.depth_v4 import exact, integer, require, validate_command, CommandSyntax
+        exact(envelope, ("action_id", "run_id", "expected_revision", "day", "command", "data"), "envelope")
+        if type(envelope["action_id"]) is not str or not envelope["action_id"] or not integer(envelope["day"],1) or not (envelope["expected_revision"] is None or integer(envelope["expected_revision"])):
+            raise CommandSyntax("invalid envelope types")
+        validate_command(envelope["command"],envelope["data"])
+        require(self.tuning.get("ruleset_version") == "cho-noi-v4", "unsupported mode")
+        require(type(envelope["action_id"]) is str and bool(envelope["action_id"]), "action_id")
+        require(type(envelope["run_id"]) is type(run_id) and envelope["run_id"] == run_id, "stale run epoch")
+        require(type(envelope["command"]) is str and isinstance(envelope["data"], dict), "command/data")
+        logical = {key: envelope[key] for key in ("day", "command", "data")}
+        try:
+            digest = hashlib.sha256(json.dumps(logical, sort_keys=True, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+        except (ValueError, TypeError) as exc:
+            from .errors import BadInput
+            raise BadInput("v4: invalid command values") from exc
+        previous = self.sim.receipts.get(envelope["action_id"])
+        if previous:
+            require(previous["payload_hash"] == digest, "action_id conflict")
+            return copy.deepcopy(previous["result"])
+        require(envelope["day"] == self.sim.day, "day mismatch")
+        gate = self.sim.gate
+        require(not self.done, "campaign complete")
+        revision = envelope["expected_revision"]
+        require(integer(revision) and revision == self.sim.revision if gate else revision is None, "stale/invalid revision")
+        require(gate is not None or not self.paused, "paused")
+        stage = copy.deepcopy(self)
+        phase_before, day_before = stage.sim.phase, stage.sim.day
+        if self.mode == "gather":
+            require(envelope["command"] == "inventory.discard", "unsupported gather command")
+            exact(envelope["data"],("item_id",),"discard")
+            iid = envelope["data"]["item_id"]
+            require(type(iid) is str and any(item["id"] == iid for item in stage.sim.hold), "hold item")
+            stage.sim.hold[:] = [item for item in stage.sim.hold if item["id"] != iid]
+            result = {"ok":True,"command":envelope["command"]}
+        else:
+            result = stage.sim.apply_command(envelope["command"], envelope["data"])
+        stage.sim.revision += 1
+        result["revision"] = stage.sim.revision
+        stage.sim.journal.append({"day":day_before, "phase":phase_before, "phase_tick":self.phase_tick,
+                                  "command":envelope["command"], "data":copy.deepcopy(envelope["data"]), "action_id":envelope["action_id"]})
+        stage.sim.receipts[envelope["action_id"]] = {"payload_hash":digest, "result":copy.deepcopy(result)}
+        if (phase_before, day_before) != (stage.sim.phase, stage.sim.day):
+            stage.phase_tick = 0
+            stage.phase_changed = True
+        if (gate or getattr(stage.sim,"gate",None) == "shop") and save is not None:
+            save(stage)
+        self.__dict__.update(stage.__dict__)
+        return result
 
     def end_row(self) -> dict:
         sim = self.sim
@@ -126,7 +194,7 @@ class Session:
 
 
 def run(mode, tuning, scenario, seed, frames, ticks, out_path, snapshot_every, inventory=None, inventory_out=None,
-        days=1, buttons=BUTTONS_V10, strings=(), contract_version="1.0"):
+        days=1, buttons=BUTTONS_V10, strings=(), contract_version="1.0", decisions=None):
     sess = Session(mode, tuning, scenario, seed, inventory, days, contract_version)
     player = InputPlayer(frames, buttons, strings)
     w = JsonlWriter(out_path)
@@ -134,11 +202,42 @@ def run(mode, tuning, scenario, seed, frames, ticks, out_path, snapshot_every, i
         for row in sess.initial_events():
             w.write(row)
         w.write(sess.snapshot())  # tick 0: sau khi dựng scenario, trước mọi input
-        last_snapped = 0
+        last_snapped = -1 if decisions is not None else 0
+        decision_index = 0
+        def apply_decisions():
+            nonlocal decision_index
+            if decisions is None:
+                return
+            from .decisions_v4 import resolve_gate
+            from .errors import BadInput
+            try:
+                while getattr(sess.sim, "gate", None) and not sess.done:
+                    resolve_gate(sess, decisions)
+                    for row in sess.initial_events():
+                        w.write(row)
+                while decision_index < len(decisions["runtime"]):
+                    command = decisions["runtime"][decision_index]
+                    expected = (command["day"],0 if command["phase"] == "gather" else 1,command["phase_tick"])
+                    current = (getattr(sess.sim,"day",1), {"gather":0,"quan":1,"shop":2}[sess.sim.phase],sess.phase_tick)
+                    if expected > current:
+                        break
+                    if expected < current or sess.done:
+                        raise BadInput("runtime command phase/time skipped")
+                    sess.command_v4({"action_id":command["id"],"run_id":0,"expected_revision":None,"day":command["day"],"command":command["command"],"data":command["data"]})
+                    decision_index += 1
+                    for row in sess.initial_events():
+                        w.write(row)
+                if getattr(sess.sim, "gate", None) and not sess.done:
+                    apply_decisions()
+            except BadInput as exc:
+                w.write(sess._row("v4_command_rejected",{"reason":str(exc)}))
+                sess.sim.done,sess.sim.reason = True,"invalid_command"
+        apply_decisions()
         while sess.tick < ticks and not sess.done:
             inp = player.advance(sess.tick)  # bước k đọc input có tick == k
             for row in sess.step(inp):
                 w.write(row)
+            apply_decisions()
             if sess.tick % snapshot_every == 0 or sess.done or sess.phase_changed:
                 w.write(sess.snapshot())
                 last_snapped = sess.tick

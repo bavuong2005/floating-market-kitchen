@@ -1,0 +1,27 @@
+{
+  "title": "Quán theo mẻ",
+  "checkpoint": "Đóng giữa ca sẽ chơi lại từ đầu ca đã lưu.",
+  "buyers": {
+    "sau": "Dì Sáu",
+    "bay": "Chú Bảy"
+  },
+  "appointment": {
+    "served": "Đã giao một phần đúng lời hẹn.",
+    "missed": "Lời hẹn chưa trọn; mai vẫn có thể thử lại.",
+    "released": "Đã nhả lời hẹn với phí hiển thị."
+  },
+  "endings": [
+    {
+      "min_rep_u": 420,
+      "title": "Quán quen của chợ"
+    },
+    {
+      "min_rep_u": 300,
+      "title": "Bếp vẫn sáng"
+    },
+    {
+      "min_rep_u": 0,
+      "title": "Mai mình thử lại"
+    }
+  ]
+}

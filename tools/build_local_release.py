@@ -1,6 +1,8 @@
 """Build a Windows ZIP with the running CPython runtime and standard library."""
 
 from pathlib import Path
+import argparse
+import subprocess
 import shutil
 import sys
 import zipfile
@@ -8,14 +10,32 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build(name="ChoNoi-Windows"):
+def build(name="ChoNoi-Windows", runtime_dir=None, ruleset='v2'):
     if sys.platform != "win32":
         raise SystemExit("Build the Windows package using CPython on Windows.")
-    if sys.version_info[:2] != (3, 11):
+    if runtime_dir is None and sys.version_info[:2] != (3, 11):
         raise SystemExit("The portable runtime configuration currently targets CPython 3.11.")
     release = ROOT / "dist" / name
     release.mkdir(parents=True, exist_ok=True)
     runtime = release / "runtime"
+    if runtime_dir is not None:
+        source = Path(runtime_dir).resolve()
+        if source == runtime.resolve():
+            raise SystemExit('Source runtime must differ from output runtime.')
+        for required in ('python.exe', 'python311.dll', 'python311.zip', 'python311._pth', 'LICENSE.txt'):
+            if not (source / required).is_file():
+                raise SystemExit('Missing runtime file: ' + required)
+        version = subprocess.check_output([str(source / 'python.exe'), '-I', '-c',
+                                           'import sys; print(sys.version_info[:2])'], text=True).strip()
+        if version != '(3, 11)':
+            raise SystemExit('Supplied runtime must be CPython 3.11.')
+        shutil.copytree(source, runtime, dirs_exist_ok=True)
+    else:
+        _build_runtime(runtime)
+    _package(release, ruleset)
+
+
+def _build_runtime(runtime):
     runtime.mkdir(exist_ok=True)
     base = Path(sys.base_prefix)
     for name in ("python.exe", "python3.dll", "python311.dll", "vcruntime140.dll", "vcruntime140_1.dll"):
@@ -36,17 +56,22 @@ def build(name="ChoNoi-Windows"):
     (runtime / "python311._pth").write_text("python311.zip\n.\n..\n", encoding="utf-8")
     for path in base.glob("LICENSE*"):
         shutil.copy2(path, runtime / path.name)
+
+
+def _package(release, ruleset):
     shutil.copytree(ROOT / "chonoi", release / "chonoi", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for name in ("game.contract.json", "CREDITS.md"):
         shutil.copy2(ROOT / name, release / name)
     (release / "Choi Cho Noi.cmd").write_text(
-        '@echo off\r\ncd /d "%~dp0"\r\nset PYTHONUTF8=1\r\nruntime\\python.exe -m chonoi.launcher\r\nif errorlevel 1 pause\r\n',
+        '@echo off\r\ncd /d "%~dp0"\r\nset PYTHONUTF8=1\r\nruntime\\python.exe -m chonoi.launcher --ruleset ' + ruleset + '\r\nif errorlevel 1 pause\r\n',
         encoding="ascii", newline="")
     (release / "HUONG-DAN.txt").write_text(
-        "QUAN AN CHO NOI\n\nMo Choi Cho Noi.cmd de choi 5 ngay. Khong can cai Python.\n"
+        "QUAN AN CHO NOI — " + ruleset + "\n\nGiai nen toan bo ZIP, mo Choi Cho Noi.cmd de choi 5 ngay. Khong can cai Python.\n"
         "Giu cua so launcher khi choi, Ctrl+C de dong. Mo lai va chon Tiep de khoi phuc checkpoint.\n"
-        "WASD di chuyen, E tuong tac, Space bat ca, Esc tam dung, V am luong.\n"
+        "WASD di chuyen, E tuong tac, Space bat ca. Xem nut va huong dan tren man hinh.\n"
+        "Day la ban thu nghiem. Moi may co ho so rieng; khong choi nhieu nguoi chung mot server.\n"
+        "Gui nguyen file ZIP cho nguoi thu Windows. Dia chi 127.0.0.1 chi mo tren may dang chay game.\n"
         "Ho so luu trong %LOCALAPPDATA%\\ChoNoi. Dong giua ca se choi lai tu dau ca da luu.\n",
         encoding="utf-8")
     output = release.with_suffix(".zip")
@@ -58,4 +83,11 @@ def build(name="ChoNoi-Windows"):
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--name', default='ChoNoi-Windows')
+    parser.add_argument('--runtime-dir', type=Path)
+    parser.add_argument('--ruleset', choices=('v2', 'v4'), default='v2')
+    args = parser.parse_args()
+    if Path(args.name).name != args.name or args.name in ('.', '..'):
+        parser.error('--name must be a directory name')
+    build(args.name, args.runtime_dir, args.ruleset)

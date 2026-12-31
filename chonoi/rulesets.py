@@ -8,8 +8,10 @@ from .errors import BadInput
 
 VERSION = "cho-noi-v2"
 VERSION_V3 = "cho-noi-v3"
+VERSION_V4 = "cho-noi-v4"
 
-FEATURES_FILES = {VERSION: "live-features.json", VERSION_V3: "live-features-v3.json"}
+FEATURES_FILES = {VERSION: "live-features.json", VERSION_V3: "live-features-v3.json",
+                  VERSION_V4: "live-features-v4.json"}
 
 
 def load_features(version=VERSION):
@@ -29,6 +31,8 @@ def apply_ruleset(tuning, features):
     Dùng chung cho live và headless để hai cửa vào không lệch nhau. `features` thiếu marker hoặc là v2
     đi đường cũ (`apply_vision`), nên mặc định vẫn là hành vi v2/contract.
     """
+    if (features or {}).get("ruleset_version") == VERSION_V4:
+        return apply_v4(tuning, features)
     if (features or {}).get("ruleset_version") == VERSION_V3:
         return apply_v3(tuning, features)
     return apply_vision(tuning, features)
@@ -261,3 +265,28 @@ def apply_v3(tuning, features):
 
 def is_v3(tuning) -> bool:
     return tuning.get("ruleset_version") == VERSION_V3
+
+
+def apply_v4(tuning, features):
+    """Load v4 independently: legacy appointments/traffic/market are never enabled."""
+    try:
+        return _apply_v4(tuning, features)
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError) as exc:
+        raise BadInput("Malformed v4 features") from exc
+
+
+def _apply_v4(tuning, features):
+    from .sim.depth_v4 import validate_config
+    result = _apply_vision_checked(tuning, features, VERSION_V4)
+    if "vision" not in result:
+        raise BadInput("v4 requires vision")
+    layout = json.loads(Path(__file__).with_name("restaurant-layout.json").read_text(encoding="utf-8"))
+    validate_config(features, result, layout)
+    result["ruleset_version"] = VERSION_V4
+    result["depth_v4"] = copy.deepcopy(features["depth_v4"])
+    result["restaurant_layout"] = layout
+    result["shop"]["upgrades"] = copy.deepcopy(features["depth_v4"]["upgrades"]["catalog"])
+    for key in ("fish_behavior", "strike"):
+        result["gather"][key] = copy.deepcopy(features[key])
+    result["gather"].update(features["gather_overrides"])
+    return result

@@ -64,7 +64,11 @@ def load_scenario(path, mode: str, tuning: dict, version=None) -> dict:
         return {"day": {}, "gather": {}, "quan": {}} if mode == "day" else {}
     try:
         with open(path, encoding="utf-8") as f:
-            data = json.load(f)
+            if tuning.get("ruleset_version") == "cho-noi-v4":
+                from .sim.depth_v4 import strict_json
+                data = strict_json(f.read())
+            else:
+                data = json.load(f)
     except (OSError, ValueError) as e:
         raise BadInput(f"không đọc được scenario {path}: {e}")
     if mode == "day":
@@ -80,6 +84,8 @@ def _validate_block(mode, block, tuning, version=None):
     if not isinstance(block, dict):
         raise BadInput(f"khối {mode} phải là object")
     allowed = GATHER_KEYS if mode == "gather" else QUAN_KEYS
+    if tuning.get("ruleset_version") == "cho-noi-v4" and mode == "quan":
+        allowed = {"player", "stock", "reputation"}
     extra = set(block) - allowed
     if extra:
         raise BadInput(f"trường lạ/chưa hỗ trợ trong {mode}: {sorted(extra)}")
@@ -94,6 +100,8 @@ def _validate_block(mode, block, tuning, version=None):
         _validate_gather(block, tuning)
     else:
         _validate_quan(block, tuning)
+    if tuning.get("ruleset_version") == "cho-noi-v4" and "reputation" in block:
+        _v4_reputation(block["reputation"])
     return block
 
 
@@ -131,6 +139,10 @@ def _validate_day(b, tuning):
     if not isinstance(b, dict):
         raise BadInput("khối day phải là object")
     extra = set(b) - DAY_KEYS
+    if tuning.get("ruleset_version") == "cho-noi-v4":
+        extra |= set(b) & {"day_plan", "commitments"}
+        if "reputation" in b:
+            _v4_reputation(b["reputation"])
     if extra:
         raise BadInput(f"trường lạ/chưa hỗ trợ trong day: {sorted(extra)}")
     for k in ("money", "earned"):
@@ -184,6 +196,12 @@ def _validate_day(b, tuning):
 
 def _num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _v4_reputation(value):
+    from decimal import Decimal
+    if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 5 or Decimal(str(value)) * 100 != (Decimal(str(value)) * 100).to_integral_value():
+        raise BadInput("v4 reputation must be in 0..5 at precision 0.01")
 
 
 def _validate_day_commitments(c, tuning):

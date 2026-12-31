@@ -20,6 +20,7 @@ v1.1 (TV6, T248): `--mode day [--days N]`; `meta` = tuning của PHA hiện tạ
 """
 
 import argparse
+import copy
 import json
 import os
 import sys
@@ -36,8 +37,8 @@ from .inventory import menu_kinds, read_inventory
 from .runner import Session
 from .scenario import load_scenario
 from .sim.day import missing_day_keys
-from .checkpoint import CheckpointStore, fingerprint
-from .rulesets import VERSION, VERSION_V3, apply_ruleset, load_features
+from .checkpoint import CheckpointError, CheckpointStore, fingerprint
+from .rulesets import VERSION, VERSION_V3, VERSION_V4, apply_ruleset, load_features
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 FEATURES_PATH = os.path.join(os.path.dirname(WEB_DIR), "live-features.json")
@@ -54,6 +55,8 @@ def default_save_path(features) -> str:
     như cũ; v3 dùng `campaign-v3.json`, nên người chơi hai ruleset không đè nhau.
     """
     name = "campaign-v3.json" if (features or {}).get("ruleset_version") == VERSION_V3 else "campaign.json"
+    if (features or {}).get("ruleset_version") == VERSION_V4:
+        name = "campaign-v4.json"
     base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local" / "share")))
     return str(base / "ChoNoi" / name)
 
@@ -65,13 +68,15 @@ class LiveGame:
         version = (contract or {}).get("contract_version", "1.0")
         if (features or {}).get("vision"):
             tuning = apply_ruleset(tuning, features)
+        if tuning.get("ruleset_version") == VERSION_V4:
+            version = "1.2"
         fish_per_catch = (features or {}).get("fish_per_catch")
         if mode in ("gather", "day") and fish_per_catch is not None:
             gather = tuning["gather"]
             fish_yield = dict.fromkeys(gather["fish_yield"], fish_per_catch)
             tuning = {**tuning, "gather": {**gather, "fish_yield": fish_yield}}
         seat = (features or {}).get("seat_upgrade")
-        if mode == "day" and seat and tuning["shop"]["upgrades"].get("oxygen"):
+        if mode == "day" and seat and tuning.get("ruleset_version") != VERSION_V4 and tuning["shop"]["upgrades"].get("oxygen"):
             upgrades = dict(tuning["shop"]["upgrades"])
             upgrades["seat"] = [{"level": 1, "price": upgrades["oxygen"][0]["price"],
                                 "desc": f'{seat["table_id"]} +{seat["patience_bonus_s"]} giây kiên nhẫn'}]
@@ -83,7 +88,7 @@ class LiveGame:
         self.restaurant_layout = json.loads(Path(__file__).with_name("restaurant-layout.json").read_text(encoding="utf-8"))
         self.table_footprint = self.restaurant_layout["table_footprint"]
         self.high_tide = None
-        if mode == "day" and self.features.get("vision"):
+        if mode == "day" and self.features.get("vision") and tuning.get("ruleset_version") != VERSION_V4:
             self.high_tide = json.loads(Path(__file__).with_name("high-tide.json").read_text(encoding="utf-8"))
         self.tuning = tuning
         self.story = None
@@ -98,18 +103,31 @@ class LiveGame:
         self.waiting_for_start = True
         self.run_id = 0
         self.selected_route = "shore" if mode == "day" and "shore" in tuning.get("gather", {}).get("route_choices", {}) else None
-        self.save_store = CheckpointStore(save_path, fingerprint([tuning, features, days, version]),
+        hash_material = [tuning, features, days, version]
+        if tuning.get("ruleset_version") == VERSION_V4:
+            hash_material += [self.story, self.restaurant_layout]
+        self.save_store = CheckpointStore(save_path, fingerprint(hash_material),
                                           self.features.get("ruleset_version", "contract")) if save_path and mode == "day" else None
         self.save_error = None
         self.saved_campaign = None
+        self._profile_blocked = False
+        self._save_context = None
+        self._save_recovered = False
         self.owner = None
         self.owner_seen = 0
         if self.save_store:
             try:
                 self.saved_campaign = self.save_store.read()
-            except ValueError as exc:
+                self._save_recovered = bool(self.saved_campaign and self.saved_campaign[2])
+                if self._save_recovered:
+                    self._save_context = "load"
+            except (CheckpointError, OSError) as exc:
                 self.save_error = str(exc)
+                self._profile_blocked = True
+                self._save_context = "load"
         self._reset()
+        if self.tuning.get("ruleset_version") == VERSION_V4 and not self.saved_campaign and not self.save_error:
+            self._save_checkpoint(context="initial")
 
     def _reset(self):
         self.run_id += 1
@@ -169,6 +187,9 @@ class LiveGame:
         s = self.session
         if s.done:
             return
+        if getattr(s.sim, "gate", None):
+            self.waiting_for_start = True
+            return
         old_phase = s.sim.phase
         if s.sim.phase == "quan":
             self._restaurant().require_table_cleanup = True
@@ -212,6 +233,19 @@ class LiveGame:
             snap["save_error"] = self.save_error
             snap["saved_campaign"] = self.saved_campaign[1] if self.saved_campaign else None
             snap["ruleset_version"] = self.features.get("ruleset_version", "contract")
+            if self.tuning.get("ruleset_version") == VERSION_V4:
+                snap["save_status"] = self._save_status()
+                snap["meta"].pop("day_plan", None)
+                snap["meta"]["depth_v4"] = self.tuning["depth_v4"]
+                snap["meta"]["routes"] = self.tuning["gather"]["route_choices"]
+                snap["meta"]["layout"] = self.restaurant_layout
+                snap["meta"]["tick_hz"] = self.tuning["tick_hz"]
+                snap["checkpoint_notice"] = self.story["checkpoint"]
+                if hasattr(self.session.sim,"summary"):
+                    snap["v4_story"] = [{"buyer":self.story["buyers"].get(item["buyer"],item["buyer"]),"words":self.story["appointment"].get(item["status"],""),"dish":item["dish"]} for item in self.session.sim.summary()["appointments"] if item["status"] != "pending"]
+                    snap["ending"] = next(ending["title"] for ending in self.story["endings"] if self.session.sim.rep_u >= ending["min_rep_u"])
+                snap["seed"] = self.session.sim.streams._seed if hasattr(self.session.sim, "streams") else self.session.sim.rng._seed
+                return json.dumps(snap, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             snap["seed"] = (self.session.sim.streams if self.mode == "day" else self.session.sim.rng)._seed
             if self.story and self.mode == "day":
                 day = self.session.sim.day
@@ -265,30 +299,111 @@ class LiveGame:
 
     def _restaurant(self):
         sim = self.session.sim
+        if self.tuning.get("ruleset_version") == VERSION_V4 and self.mode == "quan":
+            return sim.child
         return sim.child if self.mode == "day" else sim
 
-    def _save_checkpoint(self):
+    def preview_v4(self, body):
+        from .sim.depth_v4 import exact, integer, require
+        exact(body,("day","expected_revision","data"),"preview")
+        with self._lock:
+            sim = self.session.sim
+            require(hasattr(sim,"preview"),"preview unsupported mode")
+            require(integer(body["day"],1) and body["day"] == sim.day and integer(body["expected_revision"]) and body["expected_revision"] == sim.revision,"stale preview revision/day")
+            result = sim.preview(body["data"])
+            result["fee_applied"] = min(sim.money,result["fee_requested"])
+            result["bank_after_commit"] = sim.money-result["fee_applied"]+result["market_credit"]
+            return {key:value for key,value in result.items() if key not in ("streams","ids")}
+
+    def command_v4(self, body):
+        with self._lock:
+            checkpoint = None
+            def save(stage):
+                nonlocal checkpoint
+                if not self.save_store:
+                    return
+                if self._profile_blocked:
+                    raise CheckpointError(self.save_error)
+                payload = {key:getattr(self,key) for key in ("special_order","day_results","selected_route","events","telemetry","actions")}
+                payload["session"] = stage
+                label = {"day":stage.sim.day,"phase":stage.sim.phase,"money":stage.sim.money,"finished":stage.done}
+                # Freeze the cached checkpoint too; runtime steps mutate stage.
+                checkpoint = self._write_checkpoint(payload, label, "gate")
+            result = self.session.command_v4(body,run_id=self.run_id,save=save)
+            if checkpoint is not None:
+                self.saved_campaign = checkpoint
+                self._save_succeeded()
+            self.events.extend(self.session.initial_events())
+            del self.events[:-RECENT_EVENTS]
+            self.waiting_for_start = bool(getattr(self.session.sim,"gate",None))
+            return result
+
+    def _save_status(self):
+        kind = ("profile_blocked" if self._profile_blocked else "write_failed" if self.save_error
+                else "recovered" if self._save_recovered else "ok")
+        message = None
+        if kind == "profile_blocked":
+            message = "Hồ sơ chưa xác thực được. Game không tự ghi đè. Hãy khôi phục hồ sơ hoặc chủ động chơi lại từ ngày 1."
+        elif kind == "write_failed":
+            if self._save_context == "autosave":
+                message = "Tiến độ hiện tại chưa được lưu. Đóng game sẽ trở về checkpoint gần nhất."
+            elif self._save_context == "restart":
+                message = "Chưa lưu được. Chiến dịch mới chưa được bắt đầu; hãy thử lại."
+            elif self._save_context == "initial":
+                message = "Chưa lưu được checkpoint đầu tiên. Hãy thử lại lựa chọn khi có thể lưu."
+            else:
+                message = "Chưa lưu được. Lựa chọn chưa được xác nhận; hãy thử lại."
+        elif kind == "recovered":
+            message = "Đã khôi phục bản dự phòng."
+        return {"kind": kind, "context": self._save_context, "message": message,
+                "checkpoint": self.saved_campaign[1] if self.saved_campaign else None,
+                "can_resume": bool(self.saved_campaign)}
+
+    def _save_succeeded(self):
+        self.save_error = None
+        self._profile_blocked = False
+        self._save_context = None
+        self._save_recovered = False
+
+    def _write_checkpoint(self, payload, label, context):
+        try:
+            return self.save_store.write(payload, label)
+        except (OSError, CheckpointError) as exc:
+            self.save_error = str(exc)
+            self._save_context = context
+            raise
+
+    def _save_checkpoint(self, context="autosave"):
         if not self.save_store:
+            return
+        if self._profile_blocked:
             return
         payload = {key: getattr(self, key) for key in (
             "session", "special_order", "day_results", "selected_route", "events", "telemetry", "actions")}
         label = {"day": self.session.sim.day, "phase": self.session.sim.phase,
                  "money": self.session.sim.money, "finished": self.session.done}
         try:
-            self.save_store.write(payload, label)
-            self.saved_campaign = self.save_store.read()
-            self.save_error = None
-        except (OSError, ValueError) as exc:
-            self.save_error = str(exc)
+            self.saved_campaign = self._write_checkpoint(payload, label, context)
+            self._save_succeeded()
+        except (OSError, CheckpointError):
+            # Tick already advanced RAM. Keep its phase and the last committed cache.
+            pass
 
     def resume_campaign(self):
         with self._lock:
             if not (self.waiting_for_start or self.session.paused) or not self.save_store:
                 raise ValueError("Chỉ tiếp tục hồ sơ khi đang ở màn chờ.")
-            saved = self.save_store.read()
+            try:
+                saved = self.save_store.read()
+            except (CheckpointError, OSError) as exc:
+                self._profile_blocked = True
+                self.save_error = str(exc)
+                self._save_context = "load"
+                raise
             if saved is None:
                 raise ValueError("Chưa có hồ sơ để tiếp tục.")
             payload, _, recovered = saved
+            payload = copy.deepcopy(payload)
             for key in ("session", "special_order", "day_results", "selected_route", "events"):
                 setattr(self, key, payload[key])
             self.telemetry = payload.get("telemetry", self.telemetry)
@@ -299,7 +414,10 @@ class LiveGame:
             self.run_id += 1
             self.error = None
             self._saved = self.session.done
-            self.save_error = "Đã khôi phục bản dự phòng." if recovered else None
+            self.saved_campaign = saved
+            self._save_succeeded()
+            self._save_recovered = recovered
+            self._save_context = "load" if recovered else None
 
     def claim_control(self, client):
         if not client:
@@ -318,6 +436,8 @@ class LiveGame:
             self.owner = None
 
     def _prepare_features(self):
+        if self.tuning.get("ruleset_version") == VERSION_V4:
+            return
         sim = self.session.sim
         if (self.high_tide and sim.day == self.high_tide["day"]
                 and sim.phase in ("gather", "quan") and not hasattr(sim.child, "tide")):
@@ -514,7 +634,21 @@ class LiveGame:
 
     def restart(self):
         with self._lock:
-            self._reset()
+            if self.tuning.get("ruleset_version") != VERSION_V4 or not self.save_store:
+                self._reset()
+                return
+            # The confirmed new campaign replaces even an incompatible profile.
+            # Prepare separately so a failed write leaves the current run intact.
+            stage = copy.copy(self)
+            stage._reset()
+            payload = copy.deepcopy({key: getattr(stage, key) for key in (
+                "session", "special_order", "day_results", "selected_route",
+                "events", "telemetry", "actions")})
+            label = {"day": stage.session.sim.day, "phase": stage.session.sim.phase,
+                     "money": stage.session.sim.money, "finished": stage.session.done}
+            stage.saved_campaign = self._write_checkpoint(payload, label, "restart")
+            stage._save_succeeded()
+            self.__dict__.update(stage.__dict__)
 
     def select_route(self, route):
         choices = self.tuning.get("gather", {}).get("route_choices", {})
@@ -603,7 +737,8 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(report, ensure_ascii=False).encode("utf-8"))
         elif path in ("/", "/index.html"):
             try:
-                with open(os.path.join(WEB_DIR, "index.html"), "rb") as f:
+                page = "v4.html" if self.game.tuning.get("ruleset_version") == VERSION_V4 else "index.html"
+                with open(os.path.join(WEB_DIR, page), "rb") as f:
                     self._send(200, f.read(), "text/html; charset=utf-8")
             except OSError:
                 self._send(404, b'{"error":"thieu index.html"}')
@@ -613,7 +748,9 @@ class _Handler(BaseHTTPRequestHandler):
             file_path = os.path.abspath(os.path.join(WEB_DIR, rel))
             if file_path.startswith(os.path.abspath(WEB_DIR) + os.sep) and os.path.isfile(file_path):
                 ctype = {".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-                         ".json": "application/json; charset=utf-8", ".png": "image/png", ".mjs": "application/javascript; charset=utf-8", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".ttf": "font/ttf", ".txt": "text/plain; charset=utf-8"}.get(os.path.splitext(file_path)[1].lower(), "application/octet-stream")
+                         ".json": "application/json; charset=utf-8", ".png": "image/png",
+                         ".svg": "image/svg+xml", ".ico": "image/x-icon",
+                         ".mjs": "application/javascript; charset=utf-8", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".ttf": "font/ttf", ".txt": "text/plain; charset=utf-8"}.get(os.path.splitext(file_path)[1].lower(), "application/octet-stream")
                 try:
                     with open(file_path, "rb") as f:
                         self._send(200, f.read(), ctype)
@@ -626,6 +763,53 @@ class _Handler(BaseHTTPRequestHandler):
         with self.game._request_lock:
             self._post()
 
+    def _post_v4(self, path, raw):
+        from .sim.depth_v4 import strict_json, require
+        legacy = {"/start","/continue","/commitment","/menu","/cook","/route","/service-style","/special-order","/counter","/discard"}
+        if path in legacy:
+            self._send(409,b'{"error":"Use /v4/command"}')
+            return True
+        if path not in {"/v4/preview","/v4/command","/input","/focus","/heartbeat","/resume","/restart"}:
+            self._send(404,b'{"error":"unknown endpoint"}')
+            return True
+        try:
+            body = strict_json(raw.decode("utf-8") or "{}")
+            require(isinstance(body,dict),"body object")
+            client = self.headers.get("X-Chonoi-Client")
+            require(type(client) is str and bool(client),"owner required")
+            if path != "/focus":
+                self.game.claim_control(client)
+            result = {"ok":True}
+            if path == "/v4/preview":
+                result = self.game.preview_v4(body)
+            elif path == "/v4/command":
+                result = self.game.command_v4(body)
+            elif path == "/input":
+                require(self.headers.get("X-Chonoi-Run") == str(self.game.run_id),"stale run epoch")
+                if not getattr(self.game.session.sim,"gate",None):
+                    self.game.set_input(body)
+                    if self.game.mode == "gather":
+                        self.game.waiting_for_start = False
+            elif path == "/focus":
+                if client == self.game.owner:
+                    self.game.lose_focus()
+            elif path == "/restart":
+                self.game.restart()
+            elif path == "/resume":
+                self.game.resume_campaign()
+                self.game.waiting_for_start = bool(getattr(self.game.session.sim,"gate",None))
+            self._send(200,json.dumps(result,ensure_ascii=False).encode("utf-8"))
+        except CheckpointError:
+            self._send(409,b'{"error":"save_error"}')
+        except (BadInput,ValueError,UnicodeDecodeError) as exc:
+            message = str(exc)
+            syntax = any(word in message for word in ("invalid JSON","duplicate JSON","nonfinite","body object"))
+            self._send(400 if syntax else getattr(exc,"status",409),json.dumps({"error":message}).encode())
+        except OSError as exc:
+            self.game.save_error = str(exc)
+            self._send(409,b'{"error":"save_error"}')
+        return True
+
     def _post(self):
         path = self.path.split("?", 1)[0]
         try:
@@ -636,6 +820,9 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, b'{"error":"body sai"}')
             return
         raw = self.rfile.read(n) if n else b""
+        if self.game.tuning.get("ruleset_version") == VERSION_V4:
+            if self._post_v4(path,raw):
+                return
         request_id = self.headers.get("X-Chonoi-Action")
         request_key = (self.headers.get("X-Chonoi-Client", ""), request_id)
         digest = fingerprint([path, raw.decode("utf-8", errors="replace")])
@@ -759,7 +946,7 @@ def main(argv=None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--scenario")
     p.add_argument("--save", help="đường dẫn hồ sơ chiến dịch")
-    p.add_argument("--ruleset", choices=("v2", "v3", VERSION, VERSION_V3), default="v2",
+    p.add_argument("--ruleset", choices=("v2", "v3", "v4", VERSION, VERSION_V3, VERSION_V4), default="v2",
                    help="v2 (mặc định) hoặc v3; nhận cả tên đầy đủ cho-noi-v2/cho-noi-v3")
     p.add_argument("--practice", action="store_true", help="luyện gather hoặc quan")
     p.add_argument("--inventory", help="chỉ với quan: nạp kho từ file")
@@ -781,12 +968,13 @@ def main(argv=None) -> int:
         tuning = contract["tuning"]
         if a.mode == "day" and missing_day_keys(tuning):
             raise BadInput(f"--mode day: contract chưa có khóa {', '.join(missing_day_keys(tuning))} (chờ TV1)")
-        scenario = load_scenario(a.scenario, a.mode, tuning)
-        inventory = read_inventory(a.inventory, version=contract["contract_version"]) if a.inventory else None
+        ruleset = {"v2": VERSION, "v3": VERSION_V3, "v4": VERSION_V4}.get(a.ruleset, a.ruleset)
+        features = load_features(ruleset)
+        validation_tuning = apply_ruleset(tuning,features) if ruleset == VERSION_V4 else tuning
+        scenario = load_scenario(a.scenario, a.mode, validation_tuning)
+        inventory = read_inventory(a.inventory, version="1.2" if ruleset == VERSION_V4 else contract["contract_version"]) if a.inventory else None
         if inventory is not None and "stock" in scenario:
             raise BadInput("vừa có quan.stock vừa có --inventory")
-        ruleset = {"v2": VERSION, "v3": VERSION_V3}.get(a.ruleset, a.ruleset)
-        features = load_features(ruleset)
         if a.practice:
             if a.mode == "day" or a.scenario or a.inventory:
                 raise BadInput("--practice dùng gather hoặc quan với dữ liệu mẫu")

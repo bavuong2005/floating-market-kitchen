@@ -1,16 +1,20 @@
 """Desktop entry point for the self-contained Windows release."""
 
+import argparse
 import time
 import webbrowser
 
 from .contract import load_contract
 from .live import LiveGame, LiveServer, default_save_path
-from .rulesets import load_features
+from .rulesets import VERSION, VERSION_V4, load_features
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--ruleset', choices=('v2', 'v4'), default='v2')
+    args = parser.parse_args(argv)
     contract = load_contract()
-    features = load_features()
+    features = load_features(VERSION_V4 if args.ruleset == 'v4' else VERSION)
     game = LiveGame("day", contract["tuning"], {}, 1, days=5, contract=contract,
                     features=features, save_path=default_save_path(features))
     server = LiveServer(game, port=0)

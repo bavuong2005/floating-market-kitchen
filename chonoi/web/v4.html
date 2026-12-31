@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quán Ăn Chợ Nổi · Quán theo mẻ</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" sizes="any">
+  <link rel="preload" href="fonts/Nunito.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="v4.css">
+</head>
+<body>
+  <main id="game" aria-label="Quán Ăn Chợ Nổi">
+    <canvas id="world" aria-label="Không gian sông nước và quán ăn"></canvas>
+    <div id="world-labels" role="group" aria-label="Các bàn trong quán"></div>
+    <header class="hud-top">
+      <div class="paper day-badge">
+        <span id="phase-icon" data-mark="day"></span>
+        <div><strong id="day">Chợ nổi</strong><small id="phase">Đang mở bếp…</small></div>
+        <strong id="timer" aria-label="Thời gian còn lại"></strong>
+      </div>
+      <section id="save-status" aria-label="Trạng thái lưu" hidden>
+        <p class="sr-only" id="save-reading"></p>
+        <button type="button" aria-describedby="save-reading" aria-haspopup="dialog" data-mark="caution"><span><strong></strong><small></small></span></button>
+      </section>
+      <div class="paper wallet">
+        <span data-mark="coin"><strong id="money">0</strong><span class="unit"> tiền</span></span>
+        <span data-mark="star" title="Uy tín"><span class="sr-only">Uy tín </span><strong id="reputation"></strong></span>
+      </div>
+      <button id="pause" class="round-button" data-mark="pause" aria-label="Tạm dừng và tùy chọn" aria-keyshortcuts="Escape P" title="Tạm dừng và tùy chọn"><kbd>ESC</kbd></button>
+    </header>
+    <div class="river-left">
+      <section id="river-status" class="paper river-status" aria-label="Tình trạng lặn"></section>
+      <section id="goal" class="paper goal" aria-label="Lời hẹn hôm nay"></section>
+    </div>
+    <section id="market" class="paper market" aria-label="Chợ trên sông"></section>
+    <section id="ticket-panel" class="paper ticket-panel" aria-label="Đơn cần phục vụ">
+      <button id="ticket-toggle" class="panel-heading" data-mark="ticket" aria-expanded="true" aria-controls="tickets" aria-keyshortcuts="L"><span>Đơn món</span><strong id="ticket-count"></strong><kbd>L</kbd></button>
+      <div id="tickets" tabindex="0" aria-label="Danh sách đơn, cuộn để xem thêm"></div>
+    </section>
+    <section id="walkup" class="paper walkup" aria-label="Khách ghé thêm" hidden></section>
+    <aside id="stove-dock" class="paper" aria-label="Bếp và quầy">
+      <button id="stove-toggle" class="panel-heading" data-mark="pot" aria-controls="stove-panel" aria-expanded="true" aria-keyshortcuts="B"><span>Bếp và quầy</span><kbd>B</kbd></button>
+      <section id="stove-panel" class="stove-panel" tabindex="0" aria-label="Bếp và món trên tay"></section>
+    </aside>
+    <section id="basket" class="paper basket" aria-label="Giỏ nguyên liệu">
+      <button id="inventory-open" data-mark="basket" aria-keyshortcuts="I" aria-haspopup="dialog">
+        <span id="basket-title">Giỏ</span><strong id="basket-count"></strong><span id="basket-items" aria-hidden="true"></span><kbd>I</kbd>
+      </button>
+    </section>
+    <div class="action-area">
+      <button id="context" class="primary context" aria-keyshortcuts="E" hidden></button>
+      <p id="hint" class="hint"></p>
+    </div>
+    <nav id="touch-controls" aria-label="Điều khiển cảm ứng">
+      <div class="dpad">
+        <button data-move="0,-1" aria-label="Lên">↑</button><button data-move="-1,0" aria-label="Trái">←</button>
+        <button data-move="0,1" aria-label="Xuống">↓</button><button data-move="1,0" aria-label="Phải">→</button>
+      </div>
+      <button id="touch-interact">Tương tác</button><button id="touch-catch">Bắt cá</button>
+    </nav>
+    <div id="toast" class="paper toast" role="status" hidden></div>
+  </main>
+  <p id="announcement" class="sr-only" role="status"></p>
+  <p id="connection" role="alert" hidden></p>
+  <div id="error" class="paper error" role="alert" hidden></div>
+  <div id="loading" class="loading" role="status">
+    <img src="ui-launch.svg" alt="" width="320" height="204">
+    <p id="loading-note">Đang đưa ghe về bến…</p>
+    <progress max="1" value="0" aria-labelledby="loading-note"></progress>
+  </div>
+  <div id="gate-layer" class="gate-layer" hidden><section id="gate" class="sheet" aria-label="Quyết định trong ngày"></section></div>
+  <dialog id="modal" class="sheet modal" aria-labelledby="modal-title"><header class="sheet-header"><div><small id="modal-kicker" class="eyebrow">Chợ nổi</small><h1 id="modal-title"></h1></div><button id="modal-close" class="round-button" aria-label="Đóng" aria-keyshortcuts="Escape"><span>Đóng</span><kbd>ESC</kbd></button></header><p id="modal-error" class="notice warning modal-error" role="alert" hidden></p><section id="modal-walkup" class="dialog-offer" aria-label="Khách ghé thêm" hidden></section><div id="modal-content" class="sheet-body" tabindex="0" aria-labelledby="modal-title"></div></dialog>
+  <noscript>Game cần JavaScript. Hãy bật JavaScript rồi tải lại trang.</noscript>
+  <script type="module" src="v4.js"></script>
+</body></html>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 204" aria-hidden="true">
+      <defs>
+        <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#fffad6"/><stop offset="1" stop-color="#ffc77f"/></linearGradient>
+      </defs>
+      <circle cx="168" cy="93" r="85" fill="#ffeeba" opacity=".19"/>
+      <circle cx="168" cy="93" r="72" fill="url(#dawn)"/>
+      <path d="M10 103h85m-27-11h49m95 14h70m-40-9h65M43 162h41m126 23h63m-35-19h54m-218 23h35m24 8h43" stroke="#fff7cb" stroke-width="5" stroke-linecap="round" opacity=".68"/>
+      <ellipse cx="158" cy="174" rx="97" ry="7" fill="#086062" opacity=".38"/>
+      <g class="boat" stroke="#743e30" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+        <path d="M68 151v-49m100 55V97m-74 45V98m57 60V97m66 22V40h25" fill="none"/>
+        <path d="M230 51v-9"/><path d="M230 49c28-6 12 37 0 29-10-6-15-25 0-29Z" fill="#fb9f36"/>
+        <path d="M229 50q0-15 23-8-12 12-23 8" fill="#3ca57f"/>
+        <path d="M48 102q4-48 44-48h60q31 0 34 48Z" fill="#fff0b8"/>
+        <path d="M62 100q4-35 25-44h16q-22 14-23 44h21q2-35 19-44h16q-15 13-15 44h22q0-33 6-44h6q9 11 9 44Z" stroke="none" fill="#f3834f"/>
+        <path d="M52 103h131"/>
+        <path d="M202 121q-27-1-29-24 25-1 29 24t9-34q6 18-9 34" fill="#5db371"/>
+        <g stroke-width="2.5">
+          <circle cx="199" cy="126" r="15" fill="#f8b335"/><circle cx="175" cy="137" r="13" fill="#a9c748"/>
+          <circle cx="226" cy="127" r="14" fill="#fc835a"/><circle cx="207" cy="142" r="14" fill="#f4615e"/>
+        </g>
+        <path d="M24 125Q138 163 293 121q-28 47-114 49H117Q51 164 24 125Z" fill="#c06840"/>
+        <path d="M44 138q109 33 225-1" fill="none" stroke="#ffe098" stroke-width="5"/>
+      </g>
+    </svg>

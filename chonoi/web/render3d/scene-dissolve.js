@@ -22,6 +22,10 @@ export class SceneDissolve extends Pass {
   }
 
   prepare(renderer, shot, dt, reduced) {
+    // RAF's frame timestamp may slightly precede a performance.now() sampled
+    // while scheduling its first callback. It must not start a fade before
+    // an outgoing frame has ever been captured.
+    const delta = Number.isFinite(dt) ? Math.max(0, dt) : 0;
     if (reduced) this.reset();
     if (this.last && this.shot !== shot) {
       const { width, height } = this.last.image;
@@ -29,27 +33,33 @@ export class SceneDissolve extends Pass {
       this.still ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
       this.still.setSize(Math.max(1, Math.round(width*scale)), Math.max(1, Math.round(height*scale)));
       const prior = renderer.getRenderTarget();
-      renderer.setRenderTarget(this.still);
-      this.quad.material.map = this.last;
-      this.quad.material.opacity = 1;
-      this.quad.render(renderer);
-      renderer.setRenderTarget(prior);
+      try {
+        renderer.setRenderTarget(this.still);
+        this.quad.material.map = this.last;
+        this.quad.material.opacity = 1;
+        this.quad.render(renderer);
+      } finally {
+        renderer.setRenderTarget(prior);
+      }
       this.elapsed = 0;
     }
-    this.elapsed = Math.min(this.duration,this.elapsed+dt);
+    this.elapsed = Math.min(this.duration, this.elapsed + delta);
     this.shot = shot;
   }
 
   render(renderer, writeBuffer, readBuffer) {
     this.last = readBuffer.texture;
-    if (this.elapsed >= this.duration) return;
+    if (!this.still || !Number.isFinite(this.elapsed) || this.elapsed < 0 || this.elapsed >= this.duration) return;
     const clear = renderer.autoClear;
-    renderer.autoClear = false;
-    renderer.setRenderTarget(readBuffer);
-    this.quad.material.map = this.still.texture;
-    this.quad.material.opacity = 1-THREE.MathUtils.smoothstep(this.elapsed, 0, this.duration);
-    this.quad.render(renderer);
-    renderer.autoClear = clear;
+    try {
+      renderer.autoClear = false;
+      renderer.setRenderTarget(readBuffer);
+      this.quad.material.map = this.still.texture;
+      this.quad.material.opacity = 1-THREE.MathUtils.smoothstep(this.elapsed, 0, this.duration);
+      this.quad.render(renderer);
+    } finally {
+      renderer.autoClear = clear;
+    }
   }
 
   dispose() {

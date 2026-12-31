@@ -24,7 +24,7 @@ import math
 
 from ..ids import id_key, sort_by_id
 from ..inventory import hold_to_items
-from ..rulesets import VERSION_V3
+from ..rulesets import VERSION_V3, VERSION_V4
 from .freshness import (
     build_hold_items,
     decay_hold,
@@ -56,7 +56,7 @@ class GatherSim:
         self.t = t
         self.ruleset_version = tuning.get("ruleset_version")
         self.day = max(1, int(day))
-        if self.ruleset_version == VERSION_V3 and self.day == 1:
+        if self.ruleset_version in (VERSION_V3, VERSION_V4) and self.day == 1:
             # US3.8: Ngày 1 dạy vòng lặp bằng `warning_ticks`/`calm_ticks` dài hơn. Chỉ Ngày 1, chỉ
             # trên bản sao `self.t` — dữ liệu gốc trong `tuning` không đổi (`day1_behaviors` trả dict mới).
             mult = float(t.get("strike", {}).get("day1_patience_mult", 1.0))
@@ -236,7 +236,7 @@ class GatherSim:
             self._finish("time", events)
             return events
         if self._fish_live:
-            if self.ruleset_version == VERSION_V3:
+            if self.ruleset_version in (VERSION_V3, VERSION_V4):
                 # `moving` từ `inp.move`, không từ `self.vel` (ramp còn dư vận tốc khi nhả phím).
                 moving = any(abs(float(c)) > 0 for c in inp.move)
                 alert_fish_v3(self.fish, self.pos, moving, self.t["fish_behavior"], self.t["fish_speed"])
@@ -309,7 +309,7 @@ class GatherSim:
     def _finish(self, reason, events):
         self.done = True
         self.reason = reason
-        if reason == "docked":
+        if reason == "docked" and self.ruleset_version != VERSION_V4:
             # US4.2: cập bến khi thuyền chợ đang ghé -> bán thặng dư TỰ ĐỘNG (không thêm nút).
             self._sell_market(events)
         events.append(("gather_end", {"reason": reason, "inventory": {"items": self.inventory_items()}}))
@@ -411,7 +411,7 @@ class GatherSim:
         """Bắt đàn cá gần nhất khi dưới nước và hết hồi chiêu (PRD-0 v1.0, TICKET-02 §1.1)."""
         if self.catch_cd_ticks > 0 or self._at_surface():
             return
-        if self.ruleset_version == VERSION_V3:
+        if self.ruleset_version in (VERSION_V3, VERSION_V4):
             self._try_catch_v3(events)
             return
         fish = self._nearest_in_radius(self.fish, self.t["catch_radius"])
