@@ -4,7 +4,7 @@ import {createOrderLayout,createNoticeLayout} from './ui-table-labels.js';
 import {createWorld3D} from './render3d/index.js';
 import {createPanels,el,name} from './v4-panels.js';
 import {PHASE,BUYER,clock,seconds,ticketName,ticketState,sortedTickets,appointmentNeeds,cookedLabel,friendlyError,hasShortage} from './v4-model.js';
-import {createStatePoller,createPauseController,createCommandSender,createPostQueue} from './v4-session.js';
+import {createStatePoller,createPauseController,createCommandSender,createPostQueue,statePollDelay} from './v4-session.js';
 import {createVisualEventFeed} from './v4-events.js';
 import {updateLiveSave,updateSheetSave} from './ui-save.js';
 import './acoustic-audio.js';
@@ -821,11 +821,20 @@ async function boot(){try{
     setText($('loading-note'),done===total?'Đang thắp đèn bên bến…':'Đang dọn quán…');
   }});if(!world.supported)throw new Error('WebGL không hoạt động. Hãy thử trình duyệt hỗ trợ tăng tốc đồ họa.');
   panels=createPanels({getSnap:()=>snap?.depth_v4?snap:{...snap,depth_v4:depth()},world:()=>world,act,command,request,openModal,closeModal,help,settings,resume,restart,confirm,clearErrors});await poll();document.body.classList.add('ready');
-  setInterval(()=>{if(!busy)poll().catch(error=>{if(!connectionLost)setConnection(true);});},200);
-  setInterval(()=>{if(!inputFlight&&snap&&!depth()?.gate){inputFlight=true;sendInput().catch(()=>{}).finally(()=>inputFlight=false);}},50);
+  // Schedule after each read so a slow device never builds up state requests.
+  async function refreshState(){
+    try{if(!busy&&!document.hidden)await poll();}
+    catch{if(!connectionLost)setConnection(true);}
+    finally{setTimeout(refreshState,statePollDelay(snap,document.hidden));}
+  }
+  setTimeout(refreshState,statePollDelay(snap));
+  setInterval(()=>{if(!inputFlight&&snap&&!snap.paused&&!document.hidden&&!depth()?.gate){inputFlight=true;sendInput().catch(()=>{}).finally(()=>inputFlight=false);}},50);
   setInterval(()=>{if(snap)request('/heartbeat').catch(()=>{});},1000);
   let last=performance.now(),viewWidth=0,viewHeight=0;
   function frame(now){
+    const idle=snap&&(snap.paused||depth()?.gate||snap.finished||$('modal').open);
+    const resized=viewWidth!==innerWidth||viewHeight!==innerHeight;
+    if(document.hidden||idle&&!resized&&now-last<1000/15){requestAnimationFrame(frame);return;}
     const dt=Math.max(0,Math.min((now-last)/1000,.1));last=now;
     if(snap){
       if(viewWidth!==innerWidth||viewHeight!==innerHeight){viewWidth=innerWidth;viewHeight=innerHeight;world.resize(viewWidth,viewHeight);

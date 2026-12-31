@@ -174,8 +174,11 @@ export function createPanels(api){
     const previewBox=el('section',null,right,'preview-result');previewBox.tabIndex=-1;
     const invalidate=()=>{
       draft.invalidate();api.clearErrors();
-      if(commit){commit.disabled=true;commit.textContent=empty?.value==='close'?'Nghỉ bán':'Mở quán';}
+      if(commit)commit.disabled=true;
       if(previewButton)previewButton.disabled=false;
+      const total=plannedTotals(Object.fromEntries(Object.entries(counts).map(([k,v])=>[k,v.value])));
+      if(empty&&total.portions>0)empty.value='';
+      if(commit)commit.textContent=empty?.value==='close'?'Nghỉ bán':'Mở quán';
       previewStatus.textContent='';previewStatus.classList.remove('bad');
       previewBox.replaceChildren();
       title(previewBox,'Trong giỏ');
@@ -207,13 +210,30 @@ export function createPanels(api){
         }
       }
       el('p','Xem trước để kiểm tra giờ khách đến và số tiền còn lại.',previewBox,'section-note');
-      const total=plannedTotals(Object.fromEntries(Object.entries(counts).map(([k,v])=>[k,v.value])));
-      if(empty&&total.portions>0)empty.value='';
-      tally.textContent=total.portions+' / '+d.demand.budget+' phần · '+total.dishes+' / '+d.demand.max_dishes+' món'+(d.appointments.length?' · gồm cả phần đặt trước':'');
+      if(empty?.value==='porridge')el('p','Dự định bán 1 phần cháo trắng. Không cần nguyên liệu trong giỏ.',previewBox,'section-note');
+      if(empty?.value==='close')el('p','Hôm nay nghỉ bán. Hãy xem trước để kiểm tra phí hủy hẹn và tiền còn lại.',previewBox,'section-note');
+      const portions=empty?.value==='porridge'?1:total.portions,dishes=empty?.value==='porridge'?1:total.dishes;
+      tally.textContent=empty?.value==='close'?'Nghỉ bán hôm nay':portions+' / '+d.demand.budget+' phần · '+dishes+' / '+d.demand.max_dishes+' món'+(d.appointments.length&&!empty?.value?' · gồm cả phần đặt trước':'');
       tally.classList.toggle('danger',total.portions>d.demand.budget||total.dishes>d.demand.max_dishes);
     };
     for(const [dish,cap] of Object.entries(d.demand.caps))if(cap){const {row}=menuRow(left,dish);counts[dish]=stepper(row,'Số phần '+name(dish),cap,d.appointments.filter(a=>a.dish===dish).length,invalidate);}
-    const emptyLabel=el('label','Nếu không nấu các món trên',left,'section-note');empty=el('select',null,emptyLabel,'route-select');for(const [v,label] of [['','Dùng thực đơn trên'],['porridge','Bán một phần cháo trắng'],['close','Nghỉ bán hôm nay']]){const o=el('option',label,empty);o.value=v;}empty.onchange=()=>{if(empty.value)for(const i of Object.values(counts)){i.value=0;i.refreshStepper();}invalidate();};
+    // Three mutually exclusive plans stay visible and share native radio state.
+    // The selected marker, keyboard focus and submitted value use the same input.
+    empty=el('fieldset',null,left,'shift-choices');
+    el('legend','Cách mở quán hôm nay',empty);
+    const shiftInputs=[];
+    for(const [value,label,hint] of [['','Dùng thực đơn trên','Nấu các món và số phần đã chọn.'],['porridge','Bán một phần cháo trắng','Bỏ số phần trên. Vẫn cần hủy những hẹn không thể giao.'],['close','Nghỉ bán hôm nay','Bỏ số phần trên. Chi phí duy trì vẫn được tính.']]){
+      const row=el('label',null,empty,'shift-choice'),input=el('input',null,row);
+      input.type='radio';input.name='landing-shift';input.value=value;input.checked=value==='';
+      input.setAttribute('aria-label',label);
+      const copy=el('span',null,row);el('strong',label,copy);el('small',hint,copy);
+      shiftInputs.push(input);
+    }
+    Object.defineProperty(empty,'value',{
+      get:()=>shiftInputs.find(input=>input.checked)?.value||'',
+      set:value=>{for(const input of shiftInputs)input.checked=input.value===value;},
+    });
+    empty.onchange=()=>{if(empty.value)for(const i of Object.values(counts)){i.value=0;i.refreshStepper();}invalidate();};
     for(const a of d.appointments){const label=el('label',null,left,'choice-label'),check=el('input',null,label);check.type='checkbox';el('span','Hủy hẹn với '+BUYER[a.buyer]+' · '+name(a.dish)+' (có phí)',label);check.onchange=invalidate;abandon[a.role]=check;}
     if(isV41(s)&&r.reason!=='docked')note(body,r.reason==='fainted'?'Bạn đã ngất trên sông. Hàng mang về và cơ hội bán đã bị ảnh hưởng.':'Ca sông đã hết giờ. Ghe chỉ mua khi bạn chủ động cập bến trong giờ mở.',true);
     if(r.can_sell){

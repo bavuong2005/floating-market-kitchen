@@ -119,7 +119,7 @@ A35 và A36 chưa có dữ liệu người thật. Không tuyên bố đạt 80%
 
 ## 12. Regression testing
 
-461 unittest chạy thành công, bốn bài được bỏ qua theo điều kiện môi trường. 47 kiểm thử Node thành công. Kết quả cuối được lưu tại proof/v41/pre-push-check.txt, final-node.log, v41-browser-results.json và replays.json. Script pre-push kiểm tra unittest, cùng seed cùng byte ở gather/quan/day và mã thoát 2 cho input sai. Node kiểm tra model, trình tự poll/lệnh, preview, save status, dissolve, phản hồi v4.1 và giới hạn âm thanh. Browser kiểm tra giao diện thật bằng Chromium với SwiftShader.
+461 unittest chạy thành công, bốn bài được bỏ qua theo điều kiện môi trường. 47 kiểm thử Node thành công. Kết quả cuối được lưu tại proof/v41/pre-push-check.txt, final-node.log, v41-browser-results.json và replays.json. Script pre-push kiểm tra unittest, cùng seed cùng byte ở gather/quan/day và mã thoát 2 cho input sai. Node kiểm tra model, trình tự poll/lệnh, preview, save status, dissolve, phản hồi v4.1 và giới hạn âm thanh. Browser kiểm tra giao diện thật bằng Chromium headless có WebGL. Phép đo bổ sung v4.1.1 xác nhận renderer ANGLE D3D11 trên NVIDIA RTX 3060 Laptop, xem báo cáo cập nhật để biết phạm vi và số liệu.
 
 Gói Windows được dựng bằng runtime CPython 3.11 đã có trong thư viện local. Đã chạy server bằng Python trong thư mục gói, nạp trang và xuống sông trong Chromium. Gói có script Choi Cho Noi.cmd, mã game, asset, contract, license runtime và hướng dẫn.
 
@@ -132,3 +132,5 @@ Gói Windows được dựng bằng runtime CPython 3.11 đã có trong thư vi�
 - Đây là bản thử nghiệm gameplay đã kiểm thử tự động và trực quan trên Windows. Kiểm tra trên nhiều cấu hình phần cứng vẫn cần thiết trước phát hành rộng.
 
 Chủ dự án tự mở và merge pull request. Bản bàn giao không tự tạo hoặc merge PR.
+
+Bản sửa giao diện và độ trễ tiếp theo được bàn giao ở [v4.1.1](v411-ui-performance-fix.md).

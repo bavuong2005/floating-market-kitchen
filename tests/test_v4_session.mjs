@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStatePoller,createPauseController,createCommandSender,createPreviewDraft,createPostQueue} from '../chonoi/web/v4-session.js';
+import {createStatePoller,createPauseController,createCommandSender,createPreviewDraft,createPostQueue,statePollDelay} from '../chonoi/web/v4-session.js';
 
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};}
 
@@ -115,4 +115,10 @@ test('pause does not toggle at gates and detects a rejected toggle',async()=>{
   await pause(true);assert.equal(toggles,0);
   state={paused:false};await assert.rejects(pause(true),/pause state/);
   assert.equal(toggles,1);
+});
+
+test('state polling stays responsive in play and backs off while idle or hidden',()=>{
+  assert.equal(statePollDelay({paused:false}),50);
+  for(const state of [null,{paused:true},{finished:true},{depth_v4:{gate:'landing'}}])assert.equal(statePollDelay(state),250);
+  assert.equal(statePollDelay({paused:false},true),1000);
 });

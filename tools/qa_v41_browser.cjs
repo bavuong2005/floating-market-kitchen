@@ -31,6 +31,34 @@ const assert=require('node:assert/strict');
           await page.locator('#world').click({position:{x:650,y:350}});await page.keyboard.press('Space');await page.waitForTimeout(350);
           b=await page.evaluate(()=>fetch('/state').then(r=>r.json()));assert(b.events.some(e=>e.name==='v4_strike_miss'&&e.data.reason==='surface'));
         }
+        if(scene==='landing'){
+          const inputs=page.getByRole('spinbutton',{name:/Số phần/});
+          const close=page.getByRole('radio',{name:'Nghỉ bán hôm nay',exact:true});
+          const porridge=page.getByRole('radio',{name:'Bán một phần cháo trắng',exact:true});
+          const menu=page.getByRole('radio',{name:'Dùng thực đơn trên',exact:true});
+          const commit=page.locator('.sheet-footer button.primary');
+          await close.check();assert.equal(await close.isChecked(),true);
+          for(const input of await inputs.all())assert.equal(await input.inputValue(),'0');
+          assert.equal(await commit.textContent(),'Nghỉ bán');assert.equal(await commit.isDisabled(),true);
+          for(const check of await page.getByRole('checkbox',{name:/Hủy hẹn/}).all())await check.check();
+          let response=page.waitForResponse(r=>r.url().endsWith('/v4/preview'));
+          await page.getByRole('button',{name:'Xem trước',exact:true}).click();
+          let preview=await (await response).json();assert.equal(preview.empty_shift,'close');assert.equal(preview.ok,true);
+          assert.equal(await commit.isEnabled(),true);
+          await porridge.check();assert.equal(await commit.isDisabled(),true);assert.equal(await commit.textContent(),'Mở quán');
+          response=page.waitForResponse(r=>r.url().endsWith('/v4/preview'));
+          await page.getByRole('button',{name:'Xem trước',exact:true}).click();
+          preview=await(await response).json();assert.equal(preview.empty_shift,'porridge');assert.equal(preview.ok,true);
+          assert.equal(preview.tickets.length,1);assert.equal(await commit.isEnabled(),true);
+          await close.check();await inputs.first().fill('1');
+          assert.equal(await menu.isChecked(),true);assert.equal(await commit.textContent(),'Mở quán');assert.equal(await commit.isDisabled(),true);
+          await menu.focus();await page.keyboard.press('ArrowDown');assert.equal(await porridge.isChecked(),true);
+          await page.keyboard.press('ArrowDown');assert.equal(await close.isChecked(),true);
+          await page.keyboard.press('ArrowUp');assert.equal(await porridge.isChecked(),true);
+          await page.waitForTimeout(700);assert.equal(await porridge.isChecked(),true);
+          await page.screenshot({path:'dist/qa/v41-landing-choices.jpg',quality:90,fullPage:true});
+          results.push({scene,plan_choices:'radio, keyboard, count, preview and commit state passed'});
+        }
         if(scene==='at-stove'){
           await page.keyboard.press('e');await page.waitForFunction(()=>document.querySelector('#modal').open);
           await page.waitForTimeout(300);const before=await page.evaluate(()=>fetch('/state').then(r=>r.json()));
@@ -48,6 +76,19 @@ const assert=require('node:assert/strict');
           await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);
           await page.screenshot({path:'dist/qa/v41-'+scene+'-mobile.jpg',quality:88});
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+        }
+        if(scene==='landing'){
+          const response=page.waitForResponse(r=>r.url().endsWith('/v4/preview'));
+          await page.getByRole('button',{name:'Xem trước',exact:true}).click();
+          assert.equal((await(await response).json()).ok,true);
+          const sent=page.waitForRequest(r=>r.url().endsWith('/v4/command')&&r.postDataJSON()?.command==='landing.commit');
+          await page.locator('.sheet-footer button.primary').click();
+          const data=(await sent).postDataJSON().data;
+          assert.equal(data.empty_shift,'porridge');assert.deepEqual(data.servings,[]);
+          await page.waitForSelector('#gate-layer',{state:'hidden'});
+          const state=await page.evaluate(()=>fetch('/state').then(r=>r.json()));
+          assert.equal(state.depth_v4.gate,null);assert.equal(state.depth_v4.tickets.length,1);
+          results.push({scene,committed_plan:'porridge with no stale menu portions'});
         }
         if(scene==='finished'){
           const report=await page.evaluate(()=>fetch('/report').then(r=>r.json()));assert.equal(report.human_results,null);assert.equal(report.campaign.length,5);

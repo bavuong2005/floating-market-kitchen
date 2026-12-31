@@ -1,4 +1,10 @@
 // UI request coordination only. All gameplay validation stays on the server.
+export function statePollDelay(state, hidden = false) {
+  if(hidden)return 1000;
+  if(!state||state.paused||state.finished||state.depth_v4?.gate)return 250;
+  return 50;
+}
+
 export function createPostQueue(post, canSend = () => true) {
   let queue = Promise.resolve();
   return function request(path, data, run) {

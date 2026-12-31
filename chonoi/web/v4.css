@@ -769,3 +769,25 @@ body:has(#modal[open]) #walkup {visibility:hidden}
 @media(max-height:490px){
   .hint:has(.fishing-prompt) {max-width:49vw;font-size:.79rem}
 }
+
+/* The landing plan has only three choices. Native radios keep keyboard,
+   screen reader state and the highlighted card in agreement on every platform. */
+.shift-choices {border:0;padding:0;margin:18px 0 12px;min-width:0}
+.shift-choices legend {font-family:var(--heading);font-weight:800;font-size:1.13rem;margin-bottom:7px}
+.shift-choice {display:flex;align-items:flex-start;gap:10px;padding:10px 12px;margin:6px 0;border:1.5px solid var(--line);border-radius:6px;background:var(--light);cursor:pointer}
+.shift-choice:has(:checked) {border-color:var(--green);background:var(--good)}
+.shift-choice:focus-within {outline:3px solid #07557c;outline-offset:2px}
+.shift-choice input {accent-color:var(--green);width:19px;height:19px;margin:2px 0 0;flex:none}
+.shift-choice strong {display:block}
+.shift-choice small {margin-top:2px}
+
+@media(min-width:801px) and (min-height:600px){
+  #gate[data-gate=landing] .grid-two>.column+.column {position:sticky;top:0;align-self:start;max-height:calc(100dvh - 260px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--green) transparent;padding:4px 6px 10px}
+}
+
+@media(max-width:600px){
+  #gate[data-gate=landing] .menu-row {display:grid;grid-template-columns:50px minmax(0,1fr);align-items:start;gap:8px 10px}
+  #gate[data-gate=landing] .menu-row .description {min-width:0}
+  #gate[data-gate=landing] .menu-row .stepper {grid-column:2;justify-self:end;margin-left:0}
+  #gate[data-gate=landing] .stepper button,#gate[data-gate=landing] .stepper input {width:44px;min-height:44px}
+}
