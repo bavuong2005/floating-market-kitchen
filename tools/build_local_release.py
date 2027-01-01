@@ -71,10 +71,21 @@ def _package(release, ruleset, release_notes=None):
     (release / "Choi Cho Noi.cmd").write_text(
         '@echo off\r\ncd /d "%~dp0"\r\nset PYTHONUTF8=1\r\nruntime\\python.exe -m chonoi.launcher --ruleset ' + ruleset + '\r\nif errorlevel 1 pause\r\n',
         encoding="ascii", newline="")
+    for version in ('v2', 'v3', 'v4'):
+        (release / ('Choi Cho Noi ' + version + '.cmd')).write_text(
+            '@echo off\r\ncd /d "%~dp0"\r\nset PYTHONUTF8=1\r\nruntime\\python.exe -m chonoi.launcher --ruleset ' + version + '\r\nif errorlevel 1 pause\r\n',
+            encoding='ascii', newline='')
+    album = ROOT / 'docs' / 'evolution'
+    if album.is_dir():
+        shutil.copytree(album, release / 'docs' / 'evolution', dirs_exist_ok=True)
+        (release / 'Xem hanh trinh do hoa.cmd').write_text(
+            '@echo off\r\nstart "" "%~dp0docs\\evolution\\index.html"\r\n',
+            encoding='ascii', newline='')
     (release / "HUONG-DAN.txt").write_text(
         "QUAN AN CHO NOI — " + release.name + " — " + ruleset + "\n\nGiai nen toan bo ZIP, mo Choi Cho Noi.cmd de choi 5 ngay. Khong can cai Python.\n"
         "Giu cua so launcher khi choi, Ctrl+C de dong. Mo lai va chon Tiep de khoi phuc checkpoint.\n"
         "WASD di chuyen, E tuong tac, Space bat ca. Xem nut va huong dan tren man hinh.\n"
+        "Cac tep Choi Cho Noi v2/v3/v4.cmd mo luat choi cu voi ho so rieng. Xem hanh trinh do hoa.cmd mo album ngoai tuyen.\n"
         "Ban Windows cho chien dich 5 ngay. Moi may co ho so rieng; khong choi nhieu nguoi chung mot server.\n"
         "Gui nguyen file ZIP cho nguoi thu Windows. Dia chi 127.0.0.1 chi mo tren may dang chay game.\n"
         "Ho so luu trong %LOCALAPPDATA%\\ChoNoi. Dong giua ca se choi lai tu dau ca da luu.\n",

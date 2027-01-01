@@ -1,0 +1,7 @@
+{
+  "result": "PASS",
+  "from_version": "v4.1.3",
+  "to_version": "v4.1.4",
+  "snapshot_equal": true,
+  "save_bytes_unchanged": true
+}

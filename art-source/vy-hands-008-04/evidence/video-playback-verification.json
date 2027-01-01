@@ -1,0 +1,33 @@
+{
+  "result": "PASS decode/readback",
+  "videoSha256": "d2660f409d53dd3136f4feea0aa15f9f7eeb65daeeefe6811941a4bef6c07cf0",
+  "frames": 1180,
+  "fps": 30.0,
+  "sampledDecodeFrames": [
+    1,
+    46,
+    106,
+    166,
+    226,
+    286,
+    346,
+    406,
+    466,
+    526,
+    586,
+    646,
+    716,
+    786,
+    856,
+    926,
+    996,
+    1066,
+    1136,
+    1180
+  ],
+  "dimensions": [
+    1200,
+    800
+  ],
+  "method": "Reopen encoded MP4 as movie strip using bundled FFmpeg and decode 20 checkpoints incl all 10 controls, 8 poses, first/last. Full human playback acceptance remains pending."
+}

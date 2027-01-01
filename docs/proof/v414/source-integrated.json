@@ -1,0 +1,43 @@
+[
+  {
+    "version": "v2",
+    "quality": "high",
+    "result": "PASS",
+    "packaged": false
+  },
+  {
+    "version": "v2",
+    "quality": "low",
+    "result": "PASS",
+    "packaged": false
+  },
+  {
+    "version": "v3",
+    "quality": "high",
+    "result": "PASS",
+    "packaged": false
+  },
+  {
+    "version": "v3",
+    "quality": "low",
+    "result": "PASS",
+    "packaged": false
+  },
+  {
+    "version": "v4",
+    "quality": "high",
+    "result": "PASS",
+    "packaged": false
+  },
+  {
+    "version": "v4",
+    "quality": "low",
+    "result": "PASS",
+    "packaged": false
+  },
+  {
+    "album": "offline",
+    "images": 144,
+    "result": "PASS"
+  }
+]

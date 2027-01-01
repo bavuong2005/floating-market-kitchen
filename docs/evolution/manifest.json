@@ -1,7 +1,7 @@
 {
   "title": "Quán Ăn Chợ Nổi — Hành trình lớn lên",
-  "archived_at": "2026-12-29T07:02:28+00:00",
-  "timezone": "Asia/Bangkok",
+  "archived_at": "2026-12-31T13:43:04+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
   "stages": [
     {
       "id": "01-pixel",
@@ -25,10 +25,19 @@
       "id": "03-hien-tai",
       "title": "Quán dần có hồn",
       "date": "29 tháng 12 · 2026",
-      "short": "3D hiện tại",
+      "short": "3D nhân vật",
       "tag": "03",
       "color": "#19776e",
       "note": "Bảy nhân vật, gương mặt mới, chuyển động khung xương, đèn lồng và giao diện giấy kem."
+    },
+    {
+      "id": "06-v4-hien-tai",
+      "tag": "04",
+      "short": "Chợ nổi 3D",
+      "title": "Quán nổi Út Vy",
+      "date": "31 tháng 12 · 2026",
+      "color": "#287297",
+      "note": "Trời xanh trên bến, bóng mây in trên sông và bếp tối lên đèn. Bảng món để lộ chỗ ngồi của khách, còn giỏ hàng nằm gọn bên mép nước."
     }
   ],
   "scenes": [
@@ -665,12 +674,619 @@
         1080
       ],
       "sha256": "393edf2d24a4342e91be2d45b8bbe2299a022a4c2d4710cf7a10240aa8484540"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "menu",
+      "title": "Sảnh Quán nổi Út Vy",
+      "file": "06-v4-hien-tai/01-menu.jpg",
+      "thumb": "06-v4-hien-tai/thumb/01-menu.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/sanh.jpg",
+      "kind": "Bản mặc định · v2",
+      "note": "Bảng hiệu mới trên bến. Chữ được vẽ bằng chính các nét và màu của bảng hiệu cũ.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "d582498f3b0be22acab635a5368603d66d75bf1fae5bb17f4c39ae2ab2d3fc55",
+      "thumb_sha256": "bbc561e91c4d20745b58af32dabbedeede8ee457eff5de9b3f1edb622c7199e4",
+      "captured_at": "2026-12-31T11:38:32+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "ben",
+      "title": "Hai bà cháu ở bến",
+      "file": "06-v4-hien-tai/02-ben.jpg",
+      "thumb": "06-v4-hien-tai/thumb/02-ben.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/hai-ba-chau.jpg",
+      "kind": "Bản mặc định · v2",
+      "note": "Bà Tư và Vy kể chuyện trước buổi hái rau.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "afd73dc0a8358e2f98f1b6439a25751c465496ee2a2760145237b9bba47a84dc",
+      "thumb_sha256": "900fe1637f5650f643ae54c9121f359f5fceccea36b903ede700a86ee6a3b8ec",
+      "captured_at": "2026-12-31T11:38:54+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "vy",
+      "title": "Đến lượt Út Vy",
+      "file": "06-v4-hien-tai/03-vy.jpg",
+      "thumb": "06-v4-hien-tai/thumb/03-vy.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/chan-dung-ut-vy.jpg",
+      "kind": "Album trong game · v2",
+      "note": "Vy trong sân khấu nhân vật. Đây là bản nhân vật đang dùng trong game.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "da31af5e7188e49c56404db91e533aa3f8110bfbb9b6d6545b847bd253e61c1e",
+      "thumb_sha256": "d0fdabf8a18515e2f4c29fe21930e2733a250bdb408f3e1e12592c36efaef0e7",
+      "captured_at": "2026-12-31T11:38:34+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "morning",
+      "title": "Nhận hẹn buổi sáng",
+      "file": "06-v4-hien-tai/04-morning.jpg",
+      "thumb": "06-v4-hien-tai/thumb/04-morning.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/hen-khach.jpg",
+      "kind": "Trong game · v4",
+      "note": "Nhận làm gỏi bông súng cho Dì Sáu trước khi chọn lối xuống sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "d4a87e97add089c83bde7a3a698ee1390710cd719084b267e89819a1f1f8b282",
+      "thumb_sha256": "0af4571f202bc0f459eed2375885a64d60e9b6292259bd617dce4b711426872a",
+      "captured_at": "2026-12-31T11:38:57+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "song",
+      "title": "Một buổi ngoài sông",
+      "file": "06-v4-hien-tai/05-song.jpg",
+      "thumb": "06-v4-hien-tai/thumb/05-song.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/tren-song.jpg",
+      "kind": "Trong game · v4",
+      "note": "Bơi xa bến trên tuyến ven bờ. Đồng hồ của ghe chợ chạy cùng giờ hái bắt.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "a9c50d0f310f1afe347766b3bd90cb1729abb5d6a7bcd877c9bc6f12bd75cda4",
+      "thumb_sha256": "41199556c171a726f275c08ff78e469f914bc1ad1b12ce060c2763ee41f47445",
+      "captured_at": "2026-12-31T11:39:03+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "hai-rau",
+      "title": "Hái bông súng",
+      "file": "06-v4-hien-tai/06-hai-rau.jpg",
+      "thumb": "06-v4-hien-tai/thumb/06-hai-rau.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-basket.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Hai bông súng cho một đĩa gỏi. Giỏ nằm ở góc màn hình.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "85bab9daf5c2d86c0da69026260e70d168c9be832e85e9b8149b78eda55be52d",
+      "thumb_sha256": "769193f6777f4aea63694f9636059da36bfeebbb404bae452da5ab16f0c8b8a7",
+      "captured_at": "2026-12-31T13:31:09+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "lan",
+      "title": "Lặn xuống dòng nước",
+      "file": "06-v4-hien-tai/07-lan.jpg",
+      "thumb": "06-v4-hien-tai/thumb/07-lan.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/lan-bat-ca.jpg",
+      "kind": "Trong game · v4",
+      "note": "Tia nắng, rễ cây và những đàn cá dưới mặt sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "830d1e06cb05158220a7826ed0dafadcc3f9d669382317412bd62bea2bd4404d",
+      "thumb_sha256": "516b3670648c97e59f1247a30a42d6b184c2ee771e8d42a927f7977f2836aaca",
+      "captured_at": "2026-12-31T11:39:05+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "gio",
+      "title": "Giỏ nguyên liệu",
+      "file": "06-v4-hien-tai/08-gio.jpg",
+      "thumb": "06-v4-hien-tai/thumb/08-gio.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v4-basket-inventory.jpg",
+      "kind": "Cảnh thử · v4",
+      "note": "Xem độ tươi và từng nguyên liệu trước khi quyết định giữ lại.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "846e7e2b4062df9feb91bcd2acf9fa4cd4e1f23cd194a217a72dd0638c8e8ef5",
+      "thumb_sha256": "07e4eaae7b16aac905cf61d5c40925276157ffdc68ce707181045e75c559fb78",
+      "captured_at": "2026-12-31T13:40:10+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "cho",
+      "title": "Ghe chợ ghé bến",
+      "file": "06-v4-hien-tai/09-cho.jpg",
+      "thumb": "06-v4-hien-tai/thumb/09-cho.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v4-marketopen.jpg",
+      "kind": "Cảnh thử · v4",
+      "note": "Cảnh dựng ở lúc ghe đang mua hàng. Đồng hồ nhỏ cho biết khi nào ghe rời bến.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "87bc88f234172ae9ff835fbe9ffa0c3427b44f34fcf3c840b4bcaf429ca1a06d",
+      "thumb_sha256": "1b53444ccbdb27ffdf01a235d0486157d80036bb5177badf49d221bd0bdf48db",
+      "captured_at": "2026-12-31T13:43:04+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "landing",
+      "title": "Chuẩn bị mở quán",
+      "file": "06-v4-hien-tai/10-landing.jpg",
+      "thumb": "06-v4-hien-tai/thumb/10-landing.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v4-landing-wide.jpg",
+      "kind": "Cảnh thử · v4",
+      "note": "Đối chiếu số phần đặt và số nguyên liệu đã đem về.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "089cafbf31bf1959b9690850ccdca00cd47cc19bdbc3b21c89bdb1e287aa76b2",
+      "thumb_sha256": "c905378acd118a929cff197ffa0076f21b30bdce08334feab88aab6ac066a4f7",
+      "captured_at": "2026-12-31T13:39:58+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "thuc-don",
+      "title": "Thực đơn tối nay",
+      "file": "06-v4-hien-tai/11-thuc-don.jpg",
+      "thumb": "06-v4-hien-tai/thumb/11-thuc-don.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-preview.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Kiểm tra số phần và giờ khách đến trước khi mở quán.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "c9698557c08d9601f14571a600ffa1991d693226f7db8104eb60f2bd8cf78141",
+      "thumb_sha256": "68cfef87e75ca2285e1928e03360db0d4eeb18b3701f78dd87c3ee9562186535",
+      "captured_at": "2026-12-31T13:31:22+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "quan",
+      "title": "Khi quán lên đèn",
+      "file": "06-v4-hien-tai/12-quan.jpg",
+      "thumb": "06-v4-hien-tai/thumb/12-quan.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v4-dense-wide.jpg",
+      "kind": "Cảnh thử · v4",
+      "note": "Dồn lượt khách đến để kiểm tra bốn bàn, hai bếp và lời mời của khách ghé.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "6721008f9c9e0ee4c64b88be9d379b6287b78f993c16b48815ee04d09daa0f0e",
+      "thumb_sha256": "7b3fb37ce5bee33266ed8fb365f7861f52e7bab522070ed87daf296f43214c84",
+      "captured_at": "2026-12-31T13:39:18+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "don-mon",
+      "title": "Khách gọi gì?",
+      "file": "06-v4-hien-tai/13-don-mon.jpg",
+      "thumb": "06-v4-hien-tai/thumb/13-don-mon.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v4-four-open.jpg",
+      "kind": "Cảnh thử · v4",
+      "note": "Chạm số bàn để mở các tên món. Bảng giờ vẫn nằm bên mép quán.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "7406ccfc89c633af0cd64fa888b811c50f7390a0e1dc8c5ba4936fccd5503ff7",
+      "thumb_sha256": "5ee971d9739d8ba80e14b0e3091f12a43e0fe0662e1f08c8fb866c44c60e20d3",
+      "captured_at": "2026-12-31T13:39:45+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "bep",
+      "title": "Chọn món ở bếp",
+      "file": "06-v4-hien-tai/14-bep.jpg",
+      "thumb": "06-v4-hien-tai/thumb/14-bep.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-cook.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Gỏi bông súng cho khách đầu tiên trong ngày.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "25ce7069ad9ca39218f27269a717b63892d6e36c5a2eb77072d22b4da6bd0c50",
+      "thumb_sha256": "783ad1a09102968cb84432ffe035334c0f9fb2ef171e99a4173ec03cc216b573",
+      "captured_at": "2026-12-31T13:31:26+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "nhan-mon",
+      "title": "Món đã chín",
+      "file": "06-v4-hien-tai/15-nhan-mon.jpg",
+      "thumb": "06-v4-hien-tai/thumb/15-nhan-mon.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-ready.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Lấy món ở bếp và xem bàn của khách.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "f7d8115ee58d71f0a3a09e3a087ae86c2f7b2d5b35f8ef01443adb79bff24c38",
+      "thumb_sha256": "822c239ac8ad8a395aab5970bb063b4a73d67aa14175f90cfe972c7061309dd0",
+      "captured_at": "2026-12-31T13:31:31+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "quay",
+      "title": "Hai món trên quầy",
+      "file": "06-v4-hien-tai/16-quay.jpg",
+      "thumb": "06-v4-hien-tai/thumb/16-quay.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v4-counter-dialog.jpg",
+      "kind": "Cảnh thử · v4",
+      "note": "Hai đĩa đã được nấu và đặt lên quầy. Chọn đúng phần trước khi giao.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "79c59b82bdd779fca025c947781f8af8a1a9ced0df2c544dba698db59f8a35a4",
+      "thumb_sha256": "04bc392e38dd81e751ee3fbcab79715550529114d6318e41567c8e0c9f7fc12b",
+      "captured_at": "2026-12-31T13:39:53+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "giao-mon",
+      "title": "Giao món cho khách",
+      "file": "06-v4-hien-tai/17-giao-mon.jpg",
+      "thumb": "06-v4-hien-tai/thumb/17-giao-mon.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-deliver.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Vy tới bàn khách khi còn cầm đĩa gỏi.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "e560df710a82a1a7e6560dc9c26c2d81956fe12533e6d41b9de3909718b92af6",
+      "thumb_sha256": "31f0d16435330ec5f0061ab6cbda926fa21350f2865b1f4e9c277f75c6a73d37",
+      "captured_at": "2026-12-31T13:31:34+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "don-ban",
+      "title": "Dọn bàn cuối buổi",
+      "file": "06-v4-hien-tai/18-don-ban.jpg",
+      "thumb": "06-v4-hien-tai/thumb/18-don-ban.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-clean.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Khách ăn xong rồi. Dọn bàn trước khi đóng quán.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "38cc95ce780ba55570371fd1024404b4aded70a9f34590ff22f88e014ceacec0",
+      "thumb_sha256": "0dacb29a0518288159eaa7aa7feee1a589f9ac83c5ea0954a060107e9f42bdf8",
+      "captured_at": "2026-12-31T13:31:43+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "tong-ket",
+      "title": "Sổ thu chi",
+      "file": "06-v4-hien-tai/19-tong-ket.jpg",
+      "thumb": "06-v4-hien-tai/thumb/19-tong-ket.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-shop.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Kết quả của lượt chơi một ngày. Tiền bán gỏi được ghi vào sổ.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "ab27fa0e1d044bb172d7b77f7de732c723e6aeef977ee44ccc1edc5d61ea88dd",
+      "thumb_sha256": "565e75b3b37b696e1289bdfe9dc412cfef1393d51136e96e42371c9a91e40364",
+      "captured_at": "2026-12-31T13:31:46+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "shop",
+      "title": "Sắm đồ cho ngày mai",
+      "file": "06-v4-hien-tai/20-shop.jpg",
+      "thumb": "06-v4-hien-tai/thumb/20-shop.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v4-shop-wide.jpg",
+      "kind": "Cảnh thử · v4",
+      "note": "Tình huống có sẵn tiền để xem các lựa chọn nâng cấp.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "9148c66755c714a29a0c36fa82eaad4aa8fe03ab71cc530341e697a02da4518e",
+      "thumb_sha256": "9901fe82584fed162dc713039b9a11d487a1bf37a8f88fb7371d3b42f597cd39",
+      "captured_at": "2026-12-31T13:40:22+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "ket",
+      "title": "Khép lại một ngày",
+      "file": "06-v4-hien-tai/21-ket.jpg",
+      "thumb": "06-v4-hien-tai/thumb/21-ket.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/loop-ending.jpg",
+      "kind": "Lượt chơi · v4",
+      "note": "Kết thúc chiến dịch thử một ngày từ sông tới quán.",
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "aca21d5204731b659f5bec006fbd8a9451985697f7159ff8d7a996814dfc6bc0",
+      "thumb_sha256": "c8d2225ebdf85df9ca0ac87f46695d87f0aa72655baf768bbea110f5d4ab8037",
+      "captured_at": "2026-12-31T13:31:48+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "dieu-khien",
+      "title": "Bơi bằng ngón tay",
+      "file": "06-v4-hien-tai/22-dieu-khien.jpg",
+      "thumb": "06-v4-hien-tai/thumb/22-dieu-khien.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v2-phone-landscape.jpg",
+      "kind": "Cảm ứng mô phỏng",
+      "note": "Bản mặc định ở 568 × 320. Ngón cái trái điều khiển hướng, giỏ nằm bên phải.",
+      "size": [
+        568,
+        320
+      ],
+      "sha256": "a82909fc168580f74832e3165f97db6fc987b66650955d800895e1c14139b26b",
+      "thumb_sha256": "e377a5359f2964f35bd392ad20cb0ac5314a4da093ebfdd556877ce75ce60887",
+      "captured_at": "2026-12-31T11:23:59+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "dien-thoai",
+      "title": "Mốc lưu trên điện thoại",
+      "file": "06-v4-hien-tai/23-dien-thoai.jpg",
+      "thumb": "06-v4-hien-tai/thumb/23-dien-thoai.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/phone-shore-390x844.jpg",
+      "kind": "Cảm ứng mô phỏng",
+      "note": "Khung dọc 390 × 844, tương phản cao, chữ lớn. Lỗi ghi được tạo trên hồ sơ dùng thử.",
+      "size": [
+        390,
+        844
+      ],
+      "sha256": "3b598ca2dccda3e91795119f0688d3df12b88e63daec07217187208589af145f",
+      "thumb_sha256": "7898211236a2d4a9c7c3672c02e45965001b96d2373e6004a24cde019f1d9df5",
+      "captured_at": "2026-12-31T11:33:43+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "may-tinh-bang",
+      "title": "Quán trên máy tính bảng",
+      "file": "06-v4-hien-tai/24-may-tinh-bang.jpg",
+      "thumb": "06-v4-hien-tai/thumb/24-may-tinh-bang.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/phone-dense-1024x768.jpg",
+      "kind": "Cảm ứng mô phỏng",
+      "note": "Khung ngang 1024 × 768, chữ lớn, tương phản cao, có khách ghé và cảnh báo chưa lưu.",
+      "size": [
+        1024,
+        768
+      ],
+      "sha256": "ff6633f5d2af6734b62d590677b533d17949278b6b1c73f11faafcc51db3cd7c",
+      "thumb_sha256": "a90a1c1627a7cc7589393bab48edf613667a2195eb48a9e1c21044e9f49cf12c",
+      "captured_at": "2026-12-31T11:34:04+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "hen-v3",
+      "title": "Sổ đơn hẹn",
+      "file": "06-v4-hien-tai/25-hen-v3.jpg",
+      "thumb": "06-v4-hien-tai/thumb/25-hen-v3.webp",
+      "source": "specs/008-parallel-sessions/results/visual/after/v3-board.jpg",
+      "kind": "Trong game · v3",
+      "note": "Cùng phong cách mỹ thuật, bảng hẹn riêng của luật chơi v3.",
+      "size": [
+        1024,
+        576
+      ],
+      "sha256": "1773d0f981340e171062839133ad8bfc121771a7d2529fcdb15900ae6366e501",
+      "thumb_sha256": "4288b8f0204a4f2fd79f6e3e52662e6d9cfe683e3aeac62348dba983f2f23694",
+      "captured_at": "2026-12-31T13:33:02+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "quan-ca-nha",
+      "title": "Mọi người quây quần",
+      "file": "06-v4-hien-tai/26-quan-ca-nha.jpg",
+      "thumb": "06-v4-hien-tai/thumb/26-quan-ca-nha.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/quay-quan.jpg",
+      "kind": "Xem thử · v2",
+      "note": "Cảnh xem thử các nhân vật trong quán tối.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "22aec32366b4db95e87f20ddfd03df81c0f91f2014bc8ca18b196dde7a555b64",
+      "thumb_sha256": "219437a277f948bc02d79d5f613f57f120e63491aeac54fa2f94373f49e32eb3",
+      "captured_at": "2026-12-31T11:38:45+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "nhan-vat-ba-tu",
+      "title": "Bà Tư",
+      "file": "06-v4-hien-tai/27-nhan-vat-ba-tu.jpg",
+      "thumb": "06-v4-hien-tai/thumb/27-nhan-vat-ba-tu.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/chan-dung-ba-tu.jpg",
+      "kind": "Album trong game · v2",
+      "note": "Chân dung trong album nhân vật, chụp cùng sân khấu bến sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "57cea1656ef68ab3d5077310a18f2f863f4237272d1d3a9636554379b76fe82b",
+      "thumb_sha256": "d7605f7407d1852db567f6aa6e47e160d65110ebc0ffc6c95dcce13f9d8dd7ff",
+      "captured_at": "2026-12-31T11:38:36+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "nhan-vat-lan",
+      "title": "Lan",
+      "file": "06-v4-hien-tai/28-nhan-vat-lan.jpg",
+      "thumb": "06-v4-hien-tai/thumb/28-nhan-vat-lan.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/chan-dung-lan.jpg",
+      "kind": "Album trong game · v2",
+      "note": "Chân dung trong album nhân vật, chụp cùng sân khấu bến sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "2fc5272cde5d1d56c01aa8200147e76740ae39eaa4338081fdce3a235235c691",
+      "thumb_sha256": "2c69576aa358356b24eaebb899f087190bc8d0a147a757e6f8a98e5b7c18bedc",
+      "captured_at": "2026-12-31T11:38:37+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "nhan-vat-be-mai",
+      "title": "Bé Mai",
+      "file": "06-v4-hien-tai/29-nhan-vat-be-mai.jpg",
+      "thumb": "06-v4-hien-tai/thumb/29-nhan-vat-be-mai.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/chan-dung-be-mai.jpg",
+      "kind": "Album trong game · v2",
+      "note": "Chân dung trong album nhân vật, chụp cùng sân khấu bến sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "b139a22cd0a66e1f32d80a7e1f0f9cd5e882cec79c2b7f9f6d69400264b36807",
+      "thumb_sha256": "00dc22d4ca90d49ce145eba6e689fb1d22cbbae09965fff53b25a4fc2b151ce2",
+      "captured_at": "2026-12-31T11:38:38+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "nhan-vat-di-sau",
+      "title": "Dì Sáu",
+      "file": "06-v4-hien-tai/30-nhan-vat-di-sau.jpg",
+      "thumb": "06-v4-hien-tai/thumb/30-nhan-vat-di-sau.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/chan-dung-di-sau.jpg",
+      "kind": "Album trong game · v2",
+      "note": "Chân dung trong album nhân vật, chụp cùng sân khấu bến sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "548d73a4bb76307083d6c75bfe40ebc81ac681f2662d3f4f9072e47223bd7981",
+      "thumb_sha256": "5648157b9bc5150fdf9826c459163a2683825e5033aa24da1c26222d4174260d",
+      "captured_at": "2026-12-31T11:38:40+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "nhan-vat-chu-bay",
+      "title": "Chú Bảy",
+      "file": "06-v4-hien-tai/31-nhan-vat-chu-bay.jpg",
+      "thumb": "06-v4-hien-tai/thumb/31-nhan-vat-chu-bay.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/chan-dung-chu-bay.jpg",
+      "kind": "Album trong game · v2",
+      "note": "Chân dung trong album nhân vật, chụp cùng sân khấu bến sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "ebcd75f138724267c2902518af3e575c1508e851edba9e3ae6f7864c261b485a",
+      "thumb_sha256": "a455a7c5ee1db70abd19e1abc8f1245de14e83b2325f1b7b8c370197079aea27",
+      "captured_at": "2026-12-31T11:38:41+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
+    },
+    {
+      "stage": "06-v4-hien-tai",
+      "scene": "nhan-vat-ba-khach",
+      "title": "Bà khách",
+      "file": "06-v4-hien-tai/32-nhan-vat-ba-khach.jpg",
+      "thumb": "06-v4-hien-tai/thumb/32-nhan-vat-ba-khach.webp",
+      "source": "specs/008-parallel-sessions/results/visual/gallery/chan-dung-ba-khach.jpg",
+      "kind": "Album trong game · v2",
+      "note": "Chân dung trong album nhân vật, chụp cùng sân khấu bến sông.",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "faac37516c147e96993ac39a0e20abf4743e2efbb3cb4397819f6c6cf2fad7b0",
+      "thumb_sha256": "d125dfa8792a6916db495c4052a09b804625861cd8b8abb76a74d9e2fce3640e",
+      "captured_at": "2026-12-31T11:38:43+07:00",
+      "branch": "feat/ui-art-008",
+      "base_commit": "9ec8ec3cef52c4da35297a4d703298b178a28cf0"
     }
   ],
   "notes": [
-    "Ngày mốc cũ lấy từ gói phát hành và tệp ảnh còn lưu. Lịch sử Git bắt đầu ở f15bf94 ngày 28/12/2026.",
-    "Ảnh chụp lại dùng mã và tài nguyên của đúng bản lưu. Trạng thái demo đưa về cùng cảnh, không đại diện một lượt chơi đầy đủ.",
-    "Ảnh hiện tại từ nhánh đồ họa đang phát triển. Gameplay v3 do nhánh khác đảm nhiệm.",
-    "Tệp gốc sao chép nguyên vẹn. WebP chỉ dùng để tải album nhanh."
+    "V1 đến V4 là bốn mốc mỹ thuật. Ký hiệu v2, v3 và v4 dưới từng ảnh cho biết bộ luật chơi khi chụp.",
+    "Ảnh V4 chụp trong game ở nhánh feat/ui-art-008. Cảnh thử dùng máy chủ cục bộ với giỏ, khách hoặc mốc lưu được chuẩn bị riêng. Ảnh cảm ứng dùng Chromium giả lập.",
+    "Ảnh các mốc cũ giữ nguyên từ kho lưu. Bản WebP chỉ dùng để xem nhanh. Mở từng ảnh để xem bản gốc và nguồn."
   ]
 }

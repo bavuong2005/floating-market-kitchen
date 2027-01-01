@@ -1,35 +1,130 @@
-const data=JSON.parse(document.getElementById('album-data').textContent);
-const stageNames=Object.fromEntries([...data.stages.map(s=>[s.id,s.short]),['04-dau-tich','Dấu tích ban đầu'],['05-moc-git','Mốc Git đầu tiên']]);
-let selected='all',current=0,lastFocus;
-const $=id=>document.getElementById(id), safe=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const photoButton=p=>'<button data-index="'+data.photos.indexOf(p)+'" aria-label="Xem ảnh '+safe(p.title)+' · '+safe(stageNames[p.stage])+'"><img src="'+p.thumb+'" alt="'+safe(p.title)+' · '+safe(stageNames[p.stage])+'" loading="lazy" width="960" height="540"></button>';
-function grid(){
- const items=data.photos.filter(p=>selected==='all'||p.stage===selected);
- $('count').textContent=items.length+' ảnh';
- $('grid').innerHTML=items.map(p=>'<figure class="photo">'+photoButton(p)+'<figcaption><h3>'+safe(p.title)+'</h3><p>'+safe(stageNames[p.stage])+' · '+p.kind+'</p></figcaption></figure>').join('');
- document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===selected));
-}
-function compare(){
- const scene=$('scene').value;
- $('compare').innerHTML=data.stages.map(s=>{
-  const p=data.photos.find(p=>p.stage===s.id&&p.scene===scene);
-  return '<figure>'+(p?photoButton(p):'<div class="empty">Chưa tìm được ảnh gốc của cảnh này.</div>')+'<figcaption><b>'+safe(s.short)+'</b><span>'+safe(s.date)+'</span></figcaption></figure>';
- }).join('');
-}
-function show(index){
- current=(index+data.photos.length)%data.photos.length;
- const p=data.photos[current];$('lightimg').src=p.file;$('lightimg').alt=p.title+' · '+stageNames[p.stage];$('lighttitle').textContent=p.title;$('lightnote').textContent=p.note;$('lightkind').textContent=stageNames[p.stage]+' · '+p.kind+' · '+p.size.join(' × ');$('lightcount').textContent=(current+1)+' / '+data.photos.length;$('download').href=p.file;$('source').textContent=p.source;$('hash').textContent=p.sha256;
- if(!$('lightbox').open){lastFocus=document.activeElement;$('lightbox').showModal()}
-}
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-index]');if(b){show(+b.dataset.index);return}
- const tab=e.target.closest('[data-filter]');if(tab){selected=tab.dataset.filter;grid()}
-});
-$('scene').addEventListener('change',compare);
-$('close').addEventListener('click',()=>$('lightbox').close());
-$('prev').addEventListener('click',()=>show(current-1));$('next').addEventListener('click',()=>show(current+1));
-$('lightbox').addEventListener('close',()=>{lastFocus?.focus()});
-$('lightbox').addEventListener('click',e=>{if(e.target===$('lightbox')){const r=$('lightbox').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('lightbox').close()}});
-document.addEventListener('keydown',e=>{if(!$('lightbox').open)return;if(e.key==='ArrowRight'){e.preventDefault();show(current+1)}if(e.key==='ArrowLeft'){e.preventDefault();show(current-1)}});
-grid();compare();
+'use strict';
+// One embedded copy keeps the album usable over file:// and from a web server.
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('album-data').textContent);
+const current = data.stages.at(-1).id;
+const names = new Map(data.stages.map(s => [s.id, 'V' + Number(s.tag) + ' · ' + s.short]));
+names.set('04-dau-tich', 'Dấu tích ban đầu');
+names.set('05-moc-git', 'Mốc Git đầu tiên');
+let selected = current;
+let viewed = [], position = 0, sourceButton = null;
+const dialog = $('lightbox');
 
+function add(parent, tag, text) {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function photo(parent, item, all) {
+  const figure = add(parent, 'figure');
+  const button = add(figure, 'button');
+  button.type = 'button';
+  button.setAttribute('aria-haspopup', 'dialog');
+  const img = add(button, 'img');
+  img.loading = 'lazy';
+  img.alt = item.title + ', ' + names.get(item.stage);
+  img.width = item.size[0];
+  img.height = item.size[1];
+  img.src = item.thumb;
+  button.addEventListener('click', () => {
+    sourceButton = button;
+    viewed = all;
+    show(all.indexOf(item));
+  });
+  return add(figure, 'figcaption');
+}
+
+function grid() {
+  const list = data.photos.filter(p => selected === 'all' || selected === p.stage);
+  const grid = $('grid');
+  grid.replaceChildren();
+  for (const item of list) {
+    const caption = photo(grid, item, list);
+    add(caption, 'b', item.title);
+    add(caption, 'small', selected === 'all' ? names.get(item.stage) : item.kind);
+  }
+  $('count').textContent = list.length + ' ảnh';
+  for (const button of document.querySelectorAll('[data-filter]')) {
+    button.setAttribute('aria-pressed', button.dataset.filter === selected);
+  }
+}
+
+function compare() {
+  const scene = $('scene').value;
+  const row = $('compare');
+  const pairs = data.stages.map(s => data.photos.find(p => p.stage === s.id && p.scene === scene));
+  const available = pairs.filter(Boolean);
+  row.replaceChildren();
+  pairs.forEach((item, i) => {
+    const stage = data.stages[i];
+    let caption;
+    if (item) caption = photo(row, item, available);
+    else {
+      const figure = add(row, 'figure');
+      add(figure, 'div', 'Không có ảnh lưu của cảnh này.').className = 'empty';
+      caption = add(figure, 'figcaption');
+    }
+    add(caption, 'b', names.get(stage.id));
+    add(caption, 'small', stage.date);
+  });
+}
+
+function show(index) {
+  position = (index + viewed.length) % viewed.length;
+  const item = viewed[position];
+  const img = $('lightimg');
+  img.alt = item.title + ', ' + names.get(item.stage);
+  [img.width, img.height] = item.size;
+  img.src = item.file;
+  $('lighttitle').textContent = item.title;
+  $('lightnote').textContent = item.note;
+  $('lightkind').textContent = names.get(item.stage) + ' · ' + item.kind + ' · ' + item.size.join(' × ');
+  $('lightcount').textContent = (position + 1) + ' / ' + viewed.length;
+  $('download').href = item.file;
+  $('source').textContent = item.source;
+  $('hash').textContent = item.sha256;
+  $('metadata').open = false;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
+for (const button of document.querySelectorAll('[data-filter]')) {
+  button.addEventListener('click', () => {selected = button.dataset.filter; grid();});
+}
+$('latest').addEventListener('click', () => {selected = current; grid();});
+$('scene').addEventListener('change', compare);
+$('close').addEventListener('click', () => dialog.close());
+$('prev').addEventListener('click', () => show(position - 1));
+$('next').addEventListener('click', () => show(position + 1));
+dialog.addEventListener('close', () => sourceButton?.focus({preventScroll:true}));
+dialog.addEventListener('click', e => {
+  if (e.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) dialog.close();
+});
+dialog.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  show(position + (e.key === 'ArrowLeft' ? -1 : 1));
+});
+let finger;
+$('lightimg').addEventListener('pointerdown', e => {finger = e.isPrimary ? [e.pointerId, e.clientX, e.clientY] : null;});
+$('lightimg').addEventListener('pointercancel', () => {finger = null;});
+// Reserve horizontal swipes for the album. Let native scrolling and pinch zoom
+// handle other gestures so the browser never treats a swipe as a page fling.
+$('lightimg').addEventListener('touchmove', e => {
+  if (!finger || e.touches.length !== 1 || !e.cancelable) return;
+  const touch = e.touches[0];
+  const dx = Math.abs(touch.clientX - finger[1]);
+  if (dx > Math.abs(touch.clientY - finger[2]) * 1.5) e.preventDefault();
+}, {passive:false});
+$('lightimg').addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch' || finger?.[0] !== e.pointerId) return;
+  const dx = e.clientX - finger[1], dy = e.clientY - finger[2];
+  if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) show(position + (dx < 0 ? 1 : -1));
+  finger = null;
+});
+grid();
+compare();

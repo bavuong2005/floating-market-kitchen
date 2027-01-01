@@ -21,6 +21,9 @@ class ReleasePackageTests(unittest.TestCase):
                 (root / name).write_text(name, encoding='utf-8')
             notes = root / 'release.txt'
             notes.write_text('Bản bàn giao năm ngày', encoding='utf-8')
+            album = root / 'docs' / 'evolution'
+            album.mkdir(parents=True)
+            (album / 'index.html').write_text('<h1>Evolution</h1>', encoding='utf-8')
             release = root / 'dist' / 'ChoNoi-v4.1.3'
             release.mkdir(parents=True)
             (release / 'runtime').mkdir()
@@ -35,10 +38,14 @@ class ReleasePackageTests(unittest.TestCase):
                 self.assertEqual(json.loads(archive.read('BUILD-INFO.json')), {'name': release.name, 'ruleset': 'v4.1'})
                 self.assertEqual(archive.read('chonoi/__init__.py'), b'# game\n')
                 self.assertIn('--ruleset v4.1', archive.read('Choi Cho Noi.cmd').decode('ascii'))
+                for version in ('v2', 'v3', 'v4'):
+                    self.assertIn('--ruleset ' + version, archive.read('Choi Cho Noi ' + version + '.cmd').decode('ascii'))
+                self.assertEqual(archive.read('docs/evolution/index.html'), b'<h1>Evolution</h1>')
+                self.assertIn('evolution', archive.read('Xem hanh trinh do hoa.cmd').decode('ascii'))
                 self.assertIn(release.name, archive.read('HUONG-DAN.txt').decode('utf-8'))
                 self.assertFalse(any('__pycache__' in name or name.endswith('.pyc') for name in archive.namelist()))
             with patch.object(verify_release_files, 'ROOT', root):
-                self.assertEqual(verify_release_files.verify(path)['source_files'], 3)
+                self.assertEqual(verify_release_files.verify(path)['source_files'], 4)
                 (root / 'chonoi' / '__init__.py').write_bytes(b'# changed after packaging')
                 with self.assertRaisesRegex(AssertionError, 'source mismatch'):
                     verify_release_files.verify(path)

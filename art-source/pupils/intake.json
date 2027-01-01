@@ -1,0 +1,233 @@
+{
+  "readySHA256": "a3f4eaff22f1772ead626739b5fbba51813007446552b1ad59892d88670c4612",
+  "verified": {
+    "version": "mesh-v1",
+    "axes": {
+      "up": "+Y",
+      "front": "+Z",
+      "origin": "center of soles",
+      "restHeight": 1.0
+    },
+    "capabilities": {
+      "rig": false,
+      "skin": false,
+      "clips": [],
+      "face": "painted eyes and smile",
+      "blink": false,
+      "morphTargets": false
+    },
+    "inputs": [
+      {
+        "path": "docs/concepts3d/hoc_sinh_nam.glb",
+        "bytes": 46637996,
+        "sha256": "ae5a8cbcc5239d39ea21fc7c477cc3ee756b5dbdc625bb8086efbd932f79be75"
+      },
+      {
+        "path": "docs/concepts3d/hoc_sinh_nu.glb",
+        "bytes": 45658260,
+        "sha256": "72166f73626202b1ba37cae92ff142ca72c081b7df14c77458a4e8ff77ff88ac"
+      }
+    ],
+    "files": [
+      {
+        "path": "hoc_sinh_nam.glb",
+        "role": "mesh",
+        "axes": {
+          "up": "+Y",
+          "front": "+Z",
+          "origin": "center of soles",
+          "restHeight": 1.0
+        },
+        "capabilities": {
+          "rig": false,
+          "skin": false,
+          "clips": [],
+          "face": "painted eyes and smile",
+          "blink": false,
+          "morphTargets": false
+        },
+        "kind": "hoc_sinh_nam",
+        "sha256": "4488497c04de996e5ce665602c2e1eb4362a6a6423f9efa145bfe510105d9635",
+        "bytes": 890264,
+        "triangles": 15600,
+        "vertices": 11445,
+        "welded": 7766,
+        "atlas": [
+          1536,
+          1536
+        ],
+        "atlasBytes": 429168,
+        "bounds": {
+          "min": [
+            -0.32544127106666565,
+            0.0,
+            -0.3053753972053528
+          ],
+          "max": [
+            0.30971524119377136,
+            1.0,
+            0.22141800820827484
+          ],
+          "height": 1
+        },
+        "signedVolume": 0.11268546432256699,
+        "inconsistentEdges": 0,
+        "opposingInterpolatedNormalAreaFraction": 0.00018862681463360786,
+        "jointSectionEdges": {
+          "ankle": [
+            95,
+            91
+          ],
+          "lowerLeg": [
+            98,
+            102
+          ],
+          "knee": [
+            110,
+            117
+          ],
+          "upperLegOrSkirt": [
+            79,
+            81
+          ],
+          "wrist": [
+            64,
+            61
+          ],
+          "elbow": [
+            83,
+            88
+          ],
+          "shoulder": [
+            91,
+            75
+          ]
+        },
+        "vsMai": {
+          "triangles": 108,
+          "bytes": -88804
+        },
+        "sourceSHA256": "ae5a8cbcc5239d39ea21fc7c477cc3ee756b5dbdc625bb8086efbd932f79be75"
+      },
+      {
+        "path": "hoc_sinh_nu.glb",
+        "role": "mesh",
+        "axes": {
+          "up": "+Y",
+          "front": "+Z",
+          "origin": "center of soles",
+          "restHeight": 1.0
+        },
+        "capabilities": {
+          "rig": false,
+          "skin": false,
+          "clips": [],
+          "face": "painted eyes and smile",
+          "blink": false,
+          "morphTargets": false
+        },
+        "kind": "hoc_sinh_nu",
+        "sha256": "e3495391f0f30ed0167a04d02f6f9026d038094112da2de9fa9f52cb5e87acf4",
+        "bytes": 994284,
+        "triangles": 15600,
+        "vertices": 12217,
+        "welded": 7490,
+        "atlas": [
+          1536,
+          1536
+        ],
+        "atlasBytes": 508485,
+        "bounds": {
+          "min": [
+            -0.33169227838516235,
+            0.0,
+            -0.33396148681640625
+          ],
+          "max": [
+            0.3313367962837219,
+            1.0,
+            0.22556433081626892
+          ],
+          "height": 1
+        },
+        "signedVolume": 0.14189328253269196,
+        "inconsistentEdges": 0,
+        "opposingInterpolatedNormalAreaFraction": 0.0009114498388953507,
+        "jointSectionEdges": {
+          "ankle": [
+            52,
+            53
+          ],
+          "lowerLeg": [
+            63,
+            67
+          ],
+          "knee": [
+            55,
+            58
+          ],
+          "upperLegOrSkirt": [
+            193,
+            197
+          ],
+          "wrist": [
+            62,
+            64
+          ],
+          "elbow": [
+            80,
+            85
+          ],
+          "shoulder": [
+            107,
+            105
+          ]
+        },
+        "vsMai": {
+          "triangles": 108,
+          "bytes": 15216
+        },
+        "sourceSHA256": "72166f73626202b1ba37cae92ff142ca72c081b7df14c77458a4e8ff77ff88ac"
+      },
+      {
+        "path": "recipe.md",
+        "role": "recipe",
+        "bytes": 2646,
+        "sha256": "7b9a54fa825f53c093bd5f08b75e0928e9bf61532b14f56e60e387190f2665b7"
+      },
+      {
+        "path": "metrics.json",
+        "role": "geometry checks",
+        "bytes": 2523,
+        "sha256": "12e6685ce5b2feae8328d79546a533db69ed9bb62f0953b68b8ea64537b8f2c2"
+      },
+      {
+        "path": "compare.txt",
+        "role": "silhouette checks",
+        "bytes": 762,
+        "sha256": "5f76661259aee0cd1966ad121381bf08c3ed10aaf9b9c6e49c619b2b72203b30"
+      },
+      {
+        "path": "hoc_sinh_nam-compare.png",
+        "role": "comparison",
+        "bytes": 2012560,
+        "sha256": "5bb47a0d6d7a881cc28d5498d499832de3800974de9e7251292e2b7b197c32f7"
+      },
+      {
+        "path": "hoc_sinh_nu-compare.png",
+        "role": "comparison",
+        "bytes": 2401044,
+        "sha256": "7d1979c8002c18f2f3bbeb1e0a67cc967edfea692e175ce78ea037d7dcfac9aa"
+      }
+    ],
+    "tests": [
+      "tests/student_mesh.py",
+      "tools/student_compare.cjs"
+    ],
+    "limitations": [
+      "A-pose only, no bones, weights, blink, clips or facial controls",
+      "Triangular mesh with split UV seams. Check hair, skirt, sleeves and seam weights under articulation.",
+      "Small differences on folds and face outlines at high magnification."
+    ]
+  }
+}

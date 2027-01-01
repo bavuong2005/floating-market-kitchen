@@ -1,29 +1,24 @@
 # Quán Ăn Chợ Nổi — Hành trình lớn lên
 
-Mở **index.html** bằng trình duyệt để xem album ngoại tuyến. Tệp **00-hanh-trinh.jpg** ghép ba giai đoạn để lưu hoặc in. Bấm một ảnh trong album để xem bản gốc, tải ảnh và xem nguồn. Phím trái, phải chuyển ảnh, Esc đóng ảnh.
+Mở [album ngoại tuyến](index.html) trong trình duyệt. Trang mặc định hiển thị ảnh V4. Chọn ảnh để phóng lớn, tải bản gốc hoặc xem nguồn. Dùng phím trái, phải hay vuốt để chuyển ảnh trong nhóm đang xem. Esc đóng ảnh. [Bản ghép bốn đời](00-hanh-trinh-v1-v4.jpg) dùng để lưu hoặc in. [Bản ghép ba đời đầu](00-hanh-trinh.jpg) được giữ nguyên.
 
-## Những mốc được giữ
+## Bốn mốc mỹ thuật và hai nhóm tư liệu
 
-| Thư mục | Nội dung | Nguồn và thời gian |
-| --- | --- | --- |
-| 01-pixel | 8 ảnh 2D pixel | Chụp lại từ gói dist/ChoNoi-ConNuocLon.zip còn lưu ngày 29/11/2026 |
-| 02-khoi-3d | 8 ảnh 3D ban đầu | Sao chép nguyên vẹn từ dist/old*.jpg và dist/baseline, có thời gian sửa tệp ngày 27/12/2026 |
-| 03-hien-tai | 17 ảnh 3D hiện tại | Chụp ngày 29/12/2026 từ nhánh feat/market-characters, gồm bảy nhân vật |
-| 04-dau-tich | 4 ảnh pixel gốc sớm hơn | Sao chép từ docs/proof, thời gian tệp ngày 21/11 và 28/11/2026 |
-| 05-moc-git | 3 ảnh mốc Git đầu tiên | Chụp lại commit f15bf94, thời điểm commit 28/12/2026 11:22:45 GMT+7 |
+V1–V4 mô tả hình ảnh của game qua từng đời. Các luật chơi v2, v3 và v4 đều có thể dùng mỹ thuật V4. Sảnh, sân khấu nhân vật và đối thoại trong bộ ảnh mới là của tuyến mặc định. Sổ hẹn thuộc tuyến v3. Hành trình từ chọn khách đến thu chi và kết thúc dùng tuyến v4.
 
-Ngày tháng từ tệp và gói phát hành phản ánh những bản còn tìm được trên máy. Lịch sử Git hiện tại bắt đầu ngày 28/12/2026. Không có commit riêng cho toàn bộ từng thay đổi trong tháng 11 và ngày 27/12.
+| Mốc | Thư mục | Ảnh | Nguồn |
+|---|---|---:|---|
+| V1 | 01-pixel | 8 | Bản 2D pixel chụp lại từ gói ChoNoi-ConNuocLon lưu ngày 29/11/2026 |
+| V2 | 02-khoi-3d | 8 | Ảnh 3D ban đầu từ dist/old*.jpg và dist/baseline ngày 27/12/2026 |
+| V3 | 03-hien-tai | 17 | Nhánh feat/market-characters ngày 29/12/2026, gồm bảy nhân vật |
+| V4 | [06-v4-hien-tai](06-v4-hien-tai/) | 32 | Quán nổi Út Vy, bản đang làm trên feat/ui-art-008, nền 9ec8ec3cef52, chụp 31/12/2026 |
+| Tư liệu | 04-dau-tich | 4 | Ảnh pixel từ docs/proof ngày 21 và 28/11/2026 |
+| Tư liệu | 05-moc-git | 3 | Chụp lại mốc Git đầu tiên f15bf94 ngày 28/12/2026 |
 
-Các ảnh chụp lại chạy đúng mã và tài nguyên của bản lưu, dùng chế độ demo để chọn cảnh. Góc máy, độ phân giải và trạng thái có thể khác giữa các giai đoạn. Gameplay v3 đang được phát triển ở nhánh riêng.
+72 ảnh gốc. Tên thư mục lịch sử 03-hien-tai được giữ để các liên kết cũ vẫn mở được. Mốc V4 tiếp nối bộ trời xanh ngày 30/12/2026. Thư mục V4 chỉ chứa ảnh đang dùng và thư mục con thumb dành cho ảnh WebP. Các ảnh V4 cũ ngày 30/12 được tách khỏi album đang xem, có bản dự phòng riêng trong hồ sơ bàn giao.
 
-Tệp PNG và JPG trong các thư mục mốc là bản gốc được sao chép, không chỉnh sửa. Tệp WebP là ảnh xem trước. manifest.json ghi đường dẫn nguồn ban đầu, kích thước, mã SHA-256 và cách tạo từng ảnh. album-data trong index.html nhúng cùng dữ liệu để album hoạt động khi mở trực tiếp từ ổ đĩa.
+Ảnh JPG và PNG gốc không chỉnh sửa. Các dòng “Lượt chơi” lấy từ một ngày liên tục với seed 1. “Cảnh thử” dùng game qua máy chủ thật cùng tình huống QA dựng riêng. Ảnh di động dùng Chromium mô phỏng cảm ứng. Mốc chụp cũ lấy theo gói và tệp còn lưu, góc máy và tình huống các đời có thể khác nhau.
 
-## Thêm kỷ niệm sau này
+## Cập nhật
 
-1. Tạo một thư mục mới theo số thứ tự và tên mốc. Giữ nguyên các ảnh đã có.
-2. Chụp các cảnh quen thuộc ở menu, bến, dưới sông và quán tối. Thêm ảnh riêng khi có nhân vật hoặc hoạt cảnh mới.
-3. Ghi ngày chụp, nhánh và commit, kích thước ảnh, đường dẫn nguồn vào manifest.json. Ghi rõ nếu dựng lại bản cũ hoặc ảnh đã chỉnh sửa.
-4. Khi cập nhật giao diện album, đồng bộ dữ liệu nhúng trong index.html với manifest.json. Ảnh gốc vẫn xem được ngay trong từng thư mục.
-
-Font Nunito dùng giấy phép SIL Open Font License, bản giấy phép nằm ở OFL.txt. Album không cần mạng, Python hay máy chủ game.
-
+Giữ đúng các mốc lịch sử. Ghi tên, đường dẫn gốc, chú thích, kích thước và SHA-256 của từng ảnh trong [manifest](manifest.json). Đồng bộ dữ liệu nhúng album-data để xem được khi mở từ ổ đĩa. Font Nunito dùng [SIL Open Font License](OFL.txt). Trang không cần mạng, Python hoặc máy chủ game.

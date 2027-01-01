@@ -1,0 +1,436 @@
+{
+  "revision": "007-r2",
+  "assetSha256": "acdc0d6b0a1617ac091a2dff26bca7337b657e1480b14ccc654b09c1f965bc74",
+  "triangles": 25984,
+  "vertices": 16852,
+  "bytes": 1889996,
+  "deformJoints": 47,
+  "usedJoints": 47,
+  "maxInfluences": 4,
+  "maxWeightSumError": 1.1920928955078125e-07,
+  "bodyRest": {
+    "pass": true,
+    "errors": [],
+    "records": [
+      {
+        "name": "Hips",
+        "translationError": 4.291534405620467e-09,
+        "rotationErrorRad": 4.2146848510894035e-08,
+        "scaleError": 0.0,
+        "parentBefore": null,
+        "parentAfter": null,
+        "pass": true
+      },
+      {
+        "name": "Body",
+        "translationError": 1.3322676295501878e-15,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "Head",
+        "translationError": 5.769729610749508e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Body",
+        "parentAfter": "Body",
+        "pass": true
+      },
+      {
+        "name": "ApronFront",
+        "translationError": 1.6212463371800823e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ApronBack",
+        "translationError": 1.6212463371800823e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ArmL",
+        "translationError": 8.583068866752086e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Body",
+        "parentAfter": "Body",
+        "pass": true
+      },
+      {
+        "name": "ForearmL",
+        "translationError": 1.7404556296174434e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ArmL",
+        "parentAfter": "ArmL",
+        "pass": true
+      },
+      {
+        "name": "LegL",
+        "translationError": 2.3959982886623266e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ShinL",
+        "translationError": 7.152557157663608e-10,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "LegL",
+        "parentAfter": "LegL",
+        "pass": true
+      },
+      {
+        "name": "HandL",
+        "translationError": 1.0490417479136482e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ForearmL",
+        "parentAfter": "ForearmL",
+        "pass": true
+      },
+      {
+        "name": "FootL",
+        "translationError": 3.099441528431335e-08,
+        "rotationErrorRad": 4.2146848510894035e-08,
+        "scaleError": 0.0,
+        "parentBefore": "ShinL",
+        "parentAfter": "ShinL",
+        "pass": true
+      },
+      {
+        "name": "ArmR",
+        "translationError": 8.583068866752086e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Body",
+        "parentAfter": "Body",
+        "pass": true
+      },
+      {
+        "name": "ForearmR",
+        "translationError": 1.7404556296174434e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ArmR",
+        "parentAfter": "ArmR",
+        "pass": true
+      },
+      {
+        "name": "LegR",
+        "translationError": 2.3959982886623266e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ShinR",
+        "translationError": 7.152557157663608e-10,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "LegR",
+        "parentAfter": "LegR",
+        "pass": true
+      },
+      {
+        "name": "HandR",
+        "translationError": 1.0490417479136482e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ForearmR",
+        "parentAfter": "ForearmR",
+        "pass": true
+      },
+      {
+        "name": "FootR",
+        "translationError": 3.099441528431335e-08,
+        "rotationErrorRad": 4.2146848510894035e-08,
+        "scaleError": 0.0,
+        "parentBefore": "ShinR",
+        "parentAfter": "ShinR",
+        "pass": true
+      }
+    ]
+  },
+  "maxFullMatrixBindError": 3.31035486689224e-07,
+  "mask": {
+    "min": 0.0,
+    "max": 1.0,
+    "oneVertices": 700,
+    "zeroVertices": 16152
+  },
+  "pinch": [
+    {
+      "side": "L",
+      "controls": {
+        "thumb": [
+          {
+            "curl": 1.0,
+            "spread": 0.404181,
+            "opposition": 1.0
+          },
+          {
+            "curl": 0.046343
+          },
+          {
+            "curl": 0.0
+          }
+        ],
+        "index": [
+          {
+            "curl": 0.753249,
+            "spread": -0.86
+          },
+          {
+            "curl": 0.376988
+          },
+          {
+            "curl": 0.693307
+          }
+        ],
+        "middle": [
+          {
+            "curl": 0.66,
+            "spread": -0.29
+          },
+          {
+            "curl": 0.81
+          },
+          {
+            "curl": 0.6
+          }
+        ],
+        "ring": [
+          {
+            "curl": 0.66,
+            "spread": -0.32
+          },
+          {
+            "curl": 0.81
+          },
+          {
+            "curl": 0.6
+          }
+        ],
+        "little": [
+          {
+            "curl": 0.66,
+            "spread": -0.33
+          },
+          {
+            "curl": 0.81
+          },
+          {
+            "curl": 0.6
+          }
+        ]
+      },
+      "padGap": 0.0003372303164428891,
+      "padNormalDot": -0.7122622675875234,
+      "thumbOpposition": 1.0,
+      "wristRotated": false
+    },
+    {
+      "side": "R",
+      "controls": {
+        "thumb": [
+          {
+            "curl": 1.0,
+            "spread": -0.404181,
+            "opposition": 1.0
+          },
+          {
+            "curl": 0.046343
+          },
+          {
+            "curl": 0.0
+          }
+        ],
+        "index": [
+          {
+            "curl": 0.753249,
+            "spread": 0.86
+          },
+          {
+            "curl": 0.376988
+          },
+          {
+            "curl": 0.693307
+          }
+        ],
+        "middle": [
+          {
+            "curl": 0.66,
+            "spread": 0.29
+          },
+          {
+            "curl": 0.81
+          },
+          {
+            "curl": 0.6
+          }
+        ],
+        "ring": [
+          {
+            "curl": 0.66,
+            "spread": 0.32
+          },
+          {
+            "curl": 0.81
+          },
+          {
+            "curl": 0.6
+          }
+        ],
+        "little": [
+          {
+            "curl": 0.66,
+            "spread": 0.33
+          },
+          {
+            "curl": 0.81
+          },
+          {
+            "curl": 0.6
+          }
+        ]
+      },
+      "padGap": 0.0003372594863365328,
+      "padNormalDot": -0.7122622031679862,
+      "thumbOpposition": 1.0,
+      "wristRotated": false
+    }
+  ],
+  "independence": [
+    {
+      "side": "L",
+      "finger": "thumb",
+      "selectedPadDisplacement": 0.04082660326835348,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "L",
+      "finger": "index",
+      "selectedPadDisplacement": 0.050949520631859355,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "L",
+      "finger": "middle",
+      "selectedPadDisplacement": 0.05707737840220247,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "L",
+      "finger": "ring",
+      "selectedPadDisplacement": 0.05328861175325255,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "L",
+      "finger": "little",
+      "selectedPadDisplacement": 0.045558430017294024,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "R",
+      "finger": "thumb",
+      "selectedPadDisplacement": 0.040826625467168906,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "R",
+      "finger": "index",
+      "selectedPadDisplacement": 0.050949534231656705,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "R",
+      "finger": "middle",
+      "selectedPadDisplacement": 0.05707738510579878,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "R",
+      "finger": "ring",
+      "selectedPadDisplacement": 0.05328861070245726,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    },
+    {
+      "side": "R",
+      "finger": "little",
+      "selectedPadDisplacement": 0.0455585016878106,
+      "maxUnselectedPadDisplacement": 0.0,
+      "pass": true
+    }
+  ],
+  "seams": [
+    {
+      "pose": "relaxed",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    },
+    {
+      "pose": "open_wave",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    },
+    {
+      "pose": "fist",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    },
+    {
+      "pose": "pinch",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    },
+    {
+      "pose": "point",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    },
+    {
+      "pose": "tray_support",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    },
+    {
+      "pose": "spoon_grip",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    },
+    {
+      "pose": "swim_open",
+      "maxCoincidentRestVertexSeparation": 0.0,
+      "pass": true
+    }
+  ],
+  "visualContactCollisionVolume": "NOT AUTOMATICALLY CERTIFIED; inspect full DCC deformation video and shaded views",
+  "runtimeIntegration": "NOT RUN",
+  "performance": "NOT RUN"
+}

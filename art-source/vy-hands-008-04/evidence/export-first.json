@@ -1,0 +1,369 @@
+{
+  "file": "ut_vy_hands_v2.glb",
+  "sha256": "acdc0d6b0a1617ac091a2dff26bca7337b657e1480b14ccc654b09c1f965bc74",
+  "bytes": 1889996,
+  "bodyRest": {
+    "pass": true,
+    "errors": [],
+    "records": [
+      {
+        "name": "Hips",
+        "translationError": 4.291534405620467e-09,
+        "rotationErrorRad": 4.2146848510894035e-08,
+        "scaleError": 0.0,
+        "parentBefore": null,
+        "parentAfter": null,
+        "pass": true
+      },
+      {
+        "name": "Body",
+        "translationError": 1.3322676295501878e-15,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "Head",
+        "translationError": 5.769729610749508e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Body",
+        "parentAfter": "Body",
+        "pass": true
+      },
+      {
+        "name": "ApronFront",
+        "translationError": 1.6212463371800823e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ApronBack",
+        "translationError": 1.6212463371800823e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ArmL",
+        "translationError": 8.583068866752086e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Body",
+        "parentAfter": "Body",
+        "pass": true
+      },
+      {
+        "name": "ForearmL",
+        "translationError": 1.7404556296174434e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ArmL",
+        "parentAfter": "ArmL",
+        "pass": true
+      },
+      {
+        "name": "LegL",
+        "translationError": 2.3959982886623266e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ShinL",
+        "translationError": 7.152557157663608e-10,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "LegL",
+        "parentAfter": "LegL",
+        "pass": true
+      },
+      {
+        "name": "HandL",
+        "translationError": 1.0490417479136482e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ForearmL",
+        "parentAfter": "ForearmL",
+        "pass": true
+      },
+      {
+        "name": "FootL",
+        "translationError": 3.099441528431335e-08,
+        "rotationErrorRad": 4.2146848510894035e-08,
+        "scaleError": 0.0,
+        "parentBefore": "ShinL",
+        "parentAfter": "ShinL",
+        "pass": true
+      },
+      {
+        "name": "ArmR",
+        "translationError": 8.583068866752086e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Body",
+        "parentAfter": "Body",
+        "pass": true
+      },
+      {
+        "name": "ForearmR",
+        "translationError": 1.7404556296174434e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ArmR",
+        "parentAfter": "ArmR",
+        "pass": true
+      },
+      {
+        "name": "LegR",
+        "translationError": 2.3959982886623266e-09,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "Hips",
+        "parentAfter": "Hips",
+        "pass": true
+      },
+      {
+        "name": "ShinR",
+        "translationError": 7.152557157663608e-10,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "LegR",
+        "parentAfter": "LegR",
+        "pass": true
+      },
+      {
+        "name": "HandR",
+        "translationError": 1.0490417479136482e-08,
+        "rotationErrorRad": 0.0,
+        "scaleError": 0.0,
+        "parentBefore": "ForearmR",
+        "parentAfter": "ForearmR",
+        "pass": true
+      },
+      {
+        "name": "FootR",
+        "translationError": 3.099441528431335e-08,
+        "rotationErrorRad": 4.2146848510894035e-08,
+        "scaleError": 0.0,
+        "parentBefore": "ShinR",
+        "parentAfter": "ShinR",
+        "pass": true
+      }
+    ]
+  },
+  "joints": [
+    {
+      "sourceNodeIndex": 68,
+      "sourceName": "Hips"
+    },
+    {
+      "sourceNodeIndex": 57,
+      "sourceName": "Body"
+    },
+    {
+      "sourceNodeIndex": 3,
+      "sourceName": "Head"
+    },
+    {
+      "sourceNodeIndex": 29,
+      "sourceName": "ArmL"
+    },
+    {
+      "sourceNodeIndex": 28,
+      "sourceName": "ForearmL"
+    },
+    {
+      "sourceNodeIndex": 27,
+      "sourceName": "HandL"
+    },
+    {
+      "sourceNodeIndex": 7,
+      "sourceName": "little_01.R"
+    },
+    {
+      "sourceNodeIndex": 6,
+      "sourceName": "little_02.R"
+    },
+    {
+      "sourceNodeIndex": 5,
+      "sourceName": "little_03.R"
+    },
+    {
+      "sourceNodeIndex": 11,
+      "sourceName": "ring_01.R"
+    },
+    {
+      "sourceNodeIndex": 10,
+      "sourceName": "ring_02.R"
+    },
+    {
+      "sourceNodeIndex": 9,
+      "sourceName": "ring_03.R"
+    },
+    {
+      "sourceNodeIndex": 15,
+      "sourceName": "middle_01.R"
+    },
+    {
+      "sourceNodeIndex": 14,
+      "sourceName": "middle_02.R"
+    },
+    {
+      "sourceNodeIndex": 13,
+      "sourceName": "middle_03.R"
+    },
+    {
+      "sourceNodeIndex": 19,
+      "sourceName": "index_01.R"
+    },
+    {
+      "sourceNodeIndex": 18,
+      "sourceName": "index_02.R"
+    },
+    {
+      "sourceNodeIndex": 17,
+      "sourceName": "index_03.R"
+    },
+    {
+      "sourceNodeIndex": 23,
+      "sourceName": "thumb_01.R"
+    },
+    {
+      "sourceNodeIndex": 22,
+      "sourceName": "thumb_02.R"
+    },
+    {
+      "sourceNodeIndex": 21,
+      "sourceName": "thumb_03.R"
+    },
+    {
+      "sourceNodeIndex": 55,
+      "sourceName": "ArmR"
+    },
+    {
+      "sourceNodeIndex": 54,
+      "sourceName": "ForearmR"
+    },
+    {
+      "sourceNodeIndex": 53,
+      "sourceName": "HandR"
+    },
+    {
+      "sourceNodeIndex": 33,
+      "sourceName": "little_01.L"
+    },
+    {
+      "sourceNodeIndex": 32,
+      "sourceName": "little_02.L"
+    },
+    {
+      "sourceNodeIndex": 31,
+      "sourceName": "little_03.L"
+    },
+    {
+      "sourceNodeIndex": 37,
+      "sourceName": "ring_01.L"
+    },
+    {
+      "sourceNodeIndex": 36,
+      "sourceName": "ring_02.L"
+    },
+    {
+      "sourceNodeIndex": 35,
+      "sourceName": "ring_03.L"
+    },
+    {
+      "sourceNodeIndex": 41,
+      "sourceName": "middle_01.L"
+    },
+    {
+      "sourceNodeIndex": 40,
+      "sourceName": "middle_02.L"
+    },
+    {
+      "sourceNodeIndex": 39,
+      "sourceName": "middle_03.L"
+    },
+    {
+      "sourceNodeIndex": 45,
+      "sourceName": "index_01.L"
+    },
+    {
+      "sourceNodeIndex": 44,
+      "sourceName": "index_02.L"
+    },
+    {
+      "sourceNodeIndex": 43,
+      "sourceName": "index_03.L"
+    },
+    {
+      "sourceNodeIndex": 49,
+      "sourceName": "thumb_01.L"
+    },
+    {
+      "sourceNodeIndex": 48,
+      "sourceName": "thumb_02.L"
+    },
+    {
+      "sourceNodeIndex": 47,
+      "sourceName": "thumb_03.L"
+    },
+    {
+      "sourceNodeIndex": 58,
+      "sourceName": "ApronFront"
+    },
+    {
+      "sourceNodeIndex": 59,
+      "sourceName": "ApronBack"
+    },
+    {
+      "sourceNodeIndex": 63,
+      "sourceName": "LegL"
+    },
+    {
+      "sourceNodeIndex": 62,
+      "sourceName": "ShinL"
+    },
+    {
+      "sourceNodeIndex": 61,
+      "sourceName": "FootL"
+    },
+    {
+      "sourceNodeIndex": 67,
+      "sourceName": "LegR"
+    },
+    {
+      "sourceNodeIndex": 66,
+      "sourceName": "ShinR"
+    },
+    {
+      "sourceNodeIndex": 65,
+      "sourceName": "FootR"
+    }
+  ],
+  "vertices": 16852,
+  "triangles": 25984,
+  "images": [
+    {
+      "bufferView": 8,
+      "mimeType": "image/jpeg",
+      "name": "ut_vy_atlas"
+    }
+  ],
+  "skinMask": {
+    "bufferView": 0,
+    "componentType": 5126,
+    "count": 16852,
+    "type": "SCALAR"
+  }
+}

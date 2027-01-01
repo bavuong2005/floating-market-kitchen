@@ -1,17 +1,14 @@
+import { drawStick, stickBounds } from "./ui-stick.js";
 import { CAST, POSES, albumLayout } from './cast.js';
-import { motif, cameo, equipment, panelRibbon, waveBorder } from './market-art.js';
+import { motif, cameo, equipment, waveBorder } from './market-art.js';
 import { drawTitle } from './title-art.js';
 import { createUiMotion } from './ui-motion.js';
 
-/**
- * Giao diện HUD & Màn hình phong cách "Cozy Pastel Miền Tây" (đồng bộ Petit Planet / Animal Crossing):
- * - Thẻ giấy kem ấm (#fff9ee) + viền gỗ mật ong (#c98b4c) + nút bấm gốm xanh ngọc / vàng mật ong có gờ 3D nổi.
- * - Loại bỏ hoàn toàn thanh đen đặc che kín mép trên/dưới -> khoe trọn bầu trời pastel, mây 3D & mặt sông GLSL!
- * - Bong bóng thoại có mũi nhọn chỉ xuống từng bếp/bàn/khách, thẻ tên nhân vật nổi khi hội thoại.
- * - Vẫn hỗ trợ đầy đủ chế độ Tương Phản Cao (phím C) chuẩn trợ năng.
- */
+import { placeOrders } from './ui-table-labels.js';
 
-export const BODY_FONT = '"Nunito", "Quicksand", "Segoe UI Rounded", "Segoe UI", system-ui, -apple-system, sans-serif';
+// Match the ink, food drawings and headings of the day ledger in v4.
+export const BODY_FONT = 'Nunito, "Segoe UI", system-ui, sans-serif';
+const DISPLAY_FONT = 'Cambria, Nunito, serif';
 
 export const KIND_COLOR = {
   ca_loc: "#6d9646", ca_linh: "#6fb3cf", ca_keo: "#d49454",
@@ -34,30 +31,14 @@ export const DISH_NAME = {
 };
 
 const THEME = {
-  cream: "rgba(255, 249, 236, 0.95)",
-  creamSoft: "rgba(255, 247, 232, 0.88)",
-  creamSlot: "#f4e5c8",
-  creamSlotHover: "#fcf2dd",
-  woodBorder: "#c98b4c",
-  woodDark: "#8f5a2b",
-  woodSoft: "rgba(201, 139, 76, 0.55)",
-  ink: "#3c2416",
-  inkMuted: "#74543d",
-  inkSoft: "#8f6f58",
-  teal: "#2c8a7d",
-  tealHover: "#36a192",
-  tealLip: "#1c6158",
-  honey: "#f2b64d",
-  honeyHover: "#ffc662",
-  honeyLip: "#c78522",
-  oat: "#efe0c4",
-  oatHover: "#f8ecd7",
-  oatLip: "#c9ae84",
-  coral: "#e55d52",
-  coralHover: "#f26f64",
-  coralLip: "#b33a30",
-  plum: "#7c5060",
-  mint: "#3eb086",
+  cream: '#fff8e5', creamSoft: '#fff8e5', creamSlot: '#f2ead2', creamSlotHover: '#fffdf3',
+  woodBorder: '#163c3b', woodDark: '#754021', woodSoft: '#a4906f',
+  ink: '#163c3b', inkMuted: '#455d53', inkSoft: '#526556',
+  teal: '#146259', tealHover: '#207568', tealLip: '#124b4a',
+  honey: '#ffcc62', honeyHover: '#ffdf89', honeyLip: '#94622d',
+  oat: '#fffdf3', oatHover: '#e1efdb', oatLip: '#a69772',
+  coral: '#a13323', coralHover: '#b6402e', coralLip: '#78291e',
+  plum: '#79465a', mint: '#328765',
 };
 
 export const dn = (d) => DISH_NAME[d] || d;
@@ -121,10 +102,16 @@ export function createHudRenderer(ctx, state, world3d) {
     else ctx.rect(x, y, w, h);
   }
 
+  function type(size,bold,display=false){
+    const px=Math.max(13,size||18);
+    const scaled=state.largeType?Math.min(px+2,px*1.13):px;
+    return (display?'bold ':bold?'850 ':'670 ')+scaled+'px '+(display?DISPLAY_FONT:BODY_FONT);
+  }
+
   function text(s, x, y, o = {}) {
     ctx.save();
     const size = Math.max(13, o.size || 18);
-    ctx.font = (o.bold ? "850 " : "680 ") + size + "px " + BODY_FONT;
+    ctx.font = type(size,o.bold,o.display);
     ctx.textAlign = o.align || "left";
     ctx.textBaseline = o.base || "alphabetic";
     ctx.fillStyle = state.highContrast ? (o.hcColor || "#ffe600") : (o.color || THEME.ink);
@@ -138,9 +125,9 @@ export function createHudRenderer(ctx, state, world3d) {
     ctx.restore();
   }
 
-  function measure(s, size, bold = false) {
+  function measure(s, size, bold = false, display = false) {
     ctx.save();
-    ctx.font = (bold ? "850 " : "680 ") + size + "px " + BODY_FONT;
+    ctx.font = type(size,bold,display);
     const width = ctx.measureText(s).width;
     ctx.restore();
     return width;
@@ -161,35 +148,20 @@ export function createHudRenderer(ctx, state, world3d) {
     return rows;
   }
 
-  /** Thẻ giấy kem ấm bo tròn kiểu Petit Planet / Animal Crossing */
   function card(x, y, w, h, opts = {}) {
-    const r = opts.r ?? 18;
-    const bg = opts.bg || THEME.cream;
-    const stroke = opts.stroke || THEME.woodBorder;
+    const r = Math.min(opts.r ?? 12, 12);
     ctx.save();
     if (!state.highContrast && opts.shadow !== false) {
-      ctx.shadowColor = "rgba(56, 36, 18, 0.22)";
-      ctx.shadowBlur = opts.shadowBlur ?? 16;
-      ctx.shadowOffsetY = opts.shadowY ?? 5;
+      ctx.shadowColor = 'rgba(13,36,50,.22)';
+      ctx.shadowBlur = opts.shadowBlur ?? 8;
+      ctx.shadowOffsetY = opts.shadowY ?? 3;
     }
-    ctx.fillStyle = state.highContrast ? "rgba(0,0,0,0.95)" : bg;
-    roundPath(x, y, w, h, r);
-    ctx.fill();
-
-    ctx.shadowColor = "transparent";
-    ctx.strokeStyle = state.highContrast ? "#ffe600" : stroke;
-    ctx.lineWidth = state.highContrast ? 2.6 : (opts.lineWidth ?? 2.2);
-    roundPath(x, y, w, h, r);
-    ctx.stroke();
-
-    // Viền sáng kem tinh tế bên trong tạo cảm giác thẻ thủ công nổi khối
-    if (!state.highContrast && opts.innerRim !== false && w > 40 && h > 30) {
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
-      ctx.lineWidth = 1.2;
-      roundPath(x + 2.5, y + 2.5, w - 5, h - 5, Math.max(4, r - 2.5));
-      ctx.stroke();
-    }
-    ctx.restore();
+    ctx.fillStyle = state.highContrast ? '#061719' : opts.bg || THEME.cream;
+    roundPath(x,y,w,h,r);ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = state.highContrast ? '#ffe600' : opts.stroke || THEME.ink;
+    ctx.lineWidth = state.highContrast ? 2.4 : opts.lineWidth ?? 1.8;
+    ctx.stroke();ctx.restore();
   }
 
   /** Bong bóng lời thoại / nhãn thế giới có mũi nhọn nhỏ chỉ xuống vật thể 3D */
@@ -242,94 +214,64 @@ export function createHudRenderer(ctx, state, world3d) {
     return false;
   }
 
-  /** Nút bấm chunky có gờ 3D (lip) ấm áp theo phong cách Petit Planet / Animal Crossing */
-  function btn(id, label, x, y, w, h, opt = {}) {
-    const rect = window.GameLayout
-      ? window.GameLayout.button(x, y, w, h)
-      : { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.max(36, Math.round(h)) };
-    const bx = rect.x, by = rect.y, bw = rect.w, bh = rect.h;
-    const hovered = state.hoverButtonId === id;
-    const variant = opt.variant || "oat";
-    const styles = {
-      honey: { fill: THEME.honey, hover: THEME.honeyHover, lip: THEME.honeyLip, stroke: "#b3731b", text: THEME.ink },
-      teal: { fill: THEME.teal, hover: THEME.tealHover, lip: THEME.tealLip, stroke: "#18524a", text: "#fffbf0" },
-      oat: { fill: THEME.oat, hover: THEME.oatHover, lip: THEME.oatLip, stroke: THEME.woodBorder, text: THEME.ink },
-      coral: { fill: THEME.coral, hover: THEME.coralHover, lip: THEME.coralLip, stroke: "#992f26", text: "#fffaf6" },
-      wood: { fill: "#7a4c2a", hover: "#915c34", lip: "#4f2e17", stroke: "#d9a259", text: "#fff7e4" },
-    }[variant] || { fill: THEME.oat, hover: THEME.oatHover, lip: THEME.oatLip, stroke: THEME.woodBorder, text: THEME.ink };
-
-    const fill = opt.fill || (hovered ? styles.hover : styles.fill);
-    const lip = opt.lip || styles.lip;
-    const stroke = opt.stroke || styles.stroke;
-    const textColor = opt.color || styles.text;
-    const r = opt.radius ?? Math.min(16, Math.round(bh / 2));
-    const liftY = motion.lift(id);
-
-    ctx.save();
-    if (state.highContrast) {
-      ctx.fillStyle = "#080808";
-      ctx.strokeStyle = "#ffe600";
-      ctx.lineWidth = 2.6;
-      roundPath(bx, by, bw, bh, r);
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      // Đáy gờ 3D tạo cảm giác bấm nẩy
-      ctx.fillStyle = lip;
-      roundPath(bx, by + 3, bw, bh, r);
-      ctx.fill();
-
-      // Mặt nút chính
-      ctx.fillStyle = fill;
-      roundPath(bx, by + liftY, bw, bh, r);
-      ctx.fill();
-
-      const glint = ctx.createLinearGradient(0, by+liftY, 0, by+bh+liftY);
-      glint.addColorStop(0, variant === 'teal' ? 'rgba(227,255,235,.17)' : 'rgba(255,253,210,.62)');
-      glint.addColorStop(.69, 'rgba(255,255,235,0)');
-      glint.addColorStop(1, 'rgba(138,69,17,.08)');
-      ctx.fillStyle = glint;
-      ctx.fill();
-      ctx.lineWidth = 1.1;
-      ctx.strokeStyle = 'rgba(255,255,231,.47)';
-      roundPath(bx+2.5, by+2.5+liftY, bw-5, bh-5, r-2.5);
-      ctx.stroke();
-
-      ctx.strokeStyle = hovered ? "#ffe49e" : stroke;
-      ctx.lineWidth = hovered ? 2.2 : 1.5;
-      roundPath(bx, by + liftY, bw, bh, r);
-      ctx.stroke();
+  function capWidth(key){return key?Math.ceil(Math.max(21,measure(key,13,true)+10)):0;}
+  function keycap(key,x,cy,ink=THEME.ink){
+    const width=capWidth(key),height=state.largeType?23:21;
+    ctx.save();roundPath(x,cy-height/2,width,height,4);
+    ctx.strokeStyle=state.highContrast?'#ffe600':ink;ctx.lineWidth=1.45;ctx.stroke();ctx.restore();
+    text(key,x+width/2,cy+.5,{size:13,align:'center',base:'middle',bold:true,color:ink});
+    return width;
+  }
+  function keyGuide(rows,x,y,available,align='right'){
+    const groups=[];let width=0;
+    for(const [label,key] of rows){
+      const labelW=measure(label,13,true),cw=capWidth(key),w=labelW+(cw?cw+6:0);
+      if(width+w+22>available)break;
+      groups.push({label,key,labelW,w});width+=w+14;
     }
-
-    const iconId = opt.dish || opt.icon;
-    const iconSize = iconId ? Math.min(bh - 6, 30) : 0;
-    if (iconId) {
-      drawThumb(iconId, bx + 12 + iconSize / 2, by + bh / 2 + liftY, iconSize);
+    if(!groups.length)return;
+    width+=8;
+    const left=align==='center'?x-width/2:x-width;
+    card(left,y-17,width,34,{bg:'#124b4a',stroke:THEME.ink,r:8,shadow:false,lineWidth:1.3});
+    let cursor=left+11;
+    for(const g of groups){
+      text(g.label,cursor,y+.5,{size:13,base:'middle',bold:true,color:THEME.cream});
+      if(g.key)keycap(g.key,cursor+g.labelW+6,y,THEME.cream);
+      cursor+=g.w+14;
     }
-    const hotkey = !iconId && bw >= 236 && label.endsWith(' · Enter');
-    const textX = iconId ? bx + 18 + iconSize : bx + bw / 2 - (hotkey ? 24 : 0);
-    const maxW = iconId ? bw - iconSize - 28 : bw - (hotkey ? 88 : 18);
-    if (hotkey) {
-      const cy = by + bh/2 + liftY;
-      const dark = variant === 'teal' || variant === 'coral';
-      card(bx+bw-62,cy-11,50,22,{r:8,stroke:dark ? '#a8d5b7' : '#bc7927',lineWidth:1,
-        bg:dark ? 'rgba(4,46,50,.4)' : '#fff2bf',shadow:false});
-      text('Enter',bx+bw-37,cy+1,{size:13,align:'center',base:'middle',color:textColor,bold:true});
+  }
+  function btn(id,label,x,y,w,h,opt={}) {
+    const rect=window.GameLayout.button(x,y,w,h);
+    const {x:bx,y:by,w:bw,h:bh}=rect,cy=by+bh/2;
+    const blocked=opt.disabled||state.menuSending&&id==='confirmMenu'||state.pauseRequest&&['resume','pause'].includes(id)||
+      state.cookPicker?.sending&&id==='cancelCook'||state.starting&&['play','resumeCampaign'].includes(id);
+    const hovered=!blocked&&(state.hoverButtonId===id||state.focusButtonId===id);
+    const pressed=!blocked&&((state.pressedButtonId===id&&hovered)||state.tap?.id===id&&state.gameTime-state.tap.at<.07);
+    const variant=opt.variant||'oat';
+    const dark=['teal','coral','wood'].includes(variant);
+    const fill=blocked?THEME.creamSlot:pressed?THEME.ink:hovered?(THEME[variant+'Hover']||THEME.oatHover):opt.fill||THEME[variant]||THEME.oat;
+    const color=blocked?THEME.inkMuted:pressed?THEME.cream:opt.color||(dark?'#fffdf3':THEME.ink);
+    const border=blocked?'#b8b398':opt.stroke||THEME.ink;
+    card(bx,by,bw,bh,{r:Math.min(opt.radius||9,10),bg:fill,stroke:border,shadow:false,lineWidth:hovered?2.5:1.6});
+    if(state.highContrast&&hovered){
+      ctx.save();roundPath(bx+4,by+4,bw-8,bh-8,6);ctx.lineWidth=1.7;ctx.strokeStyle='#ffe600';ctx.stroke();ctx.restore();
     }
-    text(hotkey ? label.slice(0,-8) : label, textX, by + bh / 2 + (opt.sub || opt.iconRow ? -7 : 1) + liftY, {
-      size: opt.size || 17,
-      align: iconId ? "left" : "center",
-      base: "middle",
-      bold: opt.bold !== false,
-      color: textColor,
-      hcColor: "#ffe600",
-      maxWidth: maxW,
-    });
-    if (opt.sub) text(opt.sub, textX, by + bh / 2 + 8 + liftY, {
-      size: 13, base: "middle", align: iconId ? "left" : "center", color: textColor, maxWidth: maxW,
-    });
-    ctx.restore();
-    state.buttons.push({ id, label, x: bx, y: by, w: bw, h: bh });
+    const icon=opt.dish||opt.icon,iconSize=icon?Math.min(bh-6,31):0;
+    const key=blocked?'':opt.key||'';
+    const showKey=state.touchUi?'':key;
+    const side=opt.inset??(bw<80?5:10),left=bx+side+(icon?iconSize+7:0);
+    const width=bw-2*side-(icon?iconSize+7:0);
+    const kw=capWidth(showKey),gap=showKey?(bw<134?5:9):0;
+    const maxW=Math.max(4,width-kw-gap);
+    let fs=opt.size||17;
+    if(measure(label,fs,true)>maxW&&fs>14)fs=Math.max(14,Math.min(fs,fs*maxW/measure(label,fs,true)));
+    const labelW=Math.min(maxW,measure(label,fs,opt.bold!==false));
+    const groupW=labelW+kw+gap,position=icon?left:left+(width-groupW)*.5;
+    if(icon)drawThumb(icon,bx+side+iconSize/2,cy,iconSize);
+    text(label,position,cy+(opt.sub||opt.iconRow?-7:1),{size:fs,base:'middle',bold:opt.bold!==false,color,maxWidth:maxW});
+    if(showKey)keycap(key,position+labelW+gap,cy,color);
+    if(opt.sub)text(opt.sub,icon?left:bx+bw/2,cy+8,{size:13,align:icon?'left':'center',base:'middle',color,maxWidth:maxW});
+    state.buttons.push({id,label,key,...rect,disabled:!!blocked,selected:opt.selected,accessible:opt.accessible||[label,opt.sub].filter(Boolean).join(', ')});
   }
 
   function alertBanner(w, y, label) {
@@ -455,10 +397,8 @@ export function createHudRenderer(ctx, state, world3d) {
       bold: true, color: opts.color || THEME.ink, maxWidth: w - 15 });
   }
 
-  function statusStrip(x, y, width, height) {
-    const wash = ctx.createLinearGradient(0, y, 0, y+height);
-    wash.addColorStop(0,"#fffeef"); wash.addColorStop(1,"#ffedce");
-    card(x,y,width,height,{r:Math.min(25,height/2),bg:wash,stroke:"#bd8449",lineWidth:1.8,shadowBlur:10,shadowY:3});
+  function statusStrip(x,y,width,height){
+    card(x,y,width,height,{r:11,bg:THEME.cream,stroke:THEME.ink});
   }
 
   function timerReadout(label, x, y, tiny = false) {
@@ -574,22 +514,29 @@ export function createHudRenderer(ctx, state, world3d) {
     const gap = compact ? 4 : 5, side = compact ? 8 : 11;
     // On short screens leave the lane open by folding away unused slots.
     const available = Math.max(1, Math.floor((w - 2 * left - 2 * side + gap) / (36 + gap)));
-    const shown = short ? Math.min(cap, Math.max(items.length, Math.min(available, 8))) : cap;
-    const columns = Math.min(shown, available);
-    const rows = Math.ceil(shown / columns), labelH = short ? 19 : 25;
+    const touch = !!state.stickArea;
+    const folded = touch && (!items.length || !state.basketExpanded);
+    const shown = folded ? 0 : Math.min(cap, Math.max(items.length, Math.min(available,short ? 4 : 5)));
+    const columns = Math.max(1,Math.min(shown, available));
+    const rows = Math.ceil(shown / columns), labelH = !items.length ? 36 : short ? 19 : 25;
     const cell = Math.min(short ? 36 : 43, Math.floor((w - 2 * left - 2 * side - (columns - 1) * gap) / columns));
-    const trayW = columns * cell + (columns - 1) * gap + 2 * side;
-    const trayH = rows * cell + (rows - 1) * gap + labelH + side;
-    const trayX = Math.round((w - trayW) / 2), trayY = h - trayH - (short ? 5 : 10);
-    const basket = ctx.createLinearGradient(0, trayY, 0, trayY + trayH);
-    basket.addColorStop(0, "#fff8e5"); basket.addColorStop(1, "#ead1a5");
-    card(trayX, trayY, trayW, trayH, { r: 17, bg: basket, stroke: "#bf915d", lineWidth: 1.7 });
-    motif(ctx,"basket",trayX+side+9,trayY+labelH*.5,short ? 17 : 22);
-    if (!short && !state.highContrast && trayW > 345) waveBorder(ctx,trayX+trayW*.5-36,trayY+10,72,"#dfb574");
-    text("Giỏ hái lượm", trayX + side + 25, trayY + labelH / 2, { size: 13, base: "middle", bold: true, color: "#674226" });
-    text(items.length >= cap ? "Giỏ đầy · " + cap + "/" + cap : items.length + "/" + cap, trayX + trayW - side - 3, trayY + labelH / 2,
-      { size: 13, align: "right", base: "middle", bold: true, color: items.length >= cap ? "#a1382f" : "#73543a" });
-    for (let i = 0; i < shown; i++) {
+    const trayW = folded ? Math.min(w-24,168) : columns * cell + (columns - 1) * gap + 2 * side;
+    const trayH = folded ? 44 : items.length ? rows * cell + (rows - 1) * gap + labelH + side : labelH;
+    const trayX = folded ? w - trayW - 12 : Math.round((w - trayW) / 2);
+    const trayY = h - trayH - (short && !touch ? 5 : 12);
+    if (folded) {
+      const label=(items.length>=cap?"Giỏ đầy ":"Giỏ ")+items.length+"/"+cap;
+      btn('basket',label,trayX,trayY,trayW,trayH,{size:16,disabled:!items.length,selected:false,inset:23});
+      motif(ctx,'basket',trayX+20,trayY+22,22);
+    } else {
+      card(trayX,trayY,trayW,trayH,{r:10,bg:THEME.cream,stroke:THEME.ink});
+      motif(ctx,"basket",trayX+side+9,trayY+labelH*.5,short ? 17 : 22);
+      if (!short && !state.highContrast && trayW > 345) waveBorder(ctx,trayX+trayW*.5-36,trayY+10,72,"#dfb574");
+      text(trayW<250?"Giỏ":"Giỏ hái lượm", trayX + side + 25, trayY + labelH / 2, { size: 13, base: "middle", bold: true, color: "#674226" });
+      text(items.length >= cap ? "Giỏ đầy · " + cap + "/" + cap : items.length + "/" + cap, trayX + trayW - side - 3, trayY + labelH / 2,
+        { size: 13, align: "right", base: "middle", bold: true, color: items.length >= cap ? "#a1382f" : "#73543a" });
+    }
+    for (let i = 0; items.length && i < shown; i++) {
       const x0 = trayX + side + (i % columns) * (cell + gap);
       const y0 = trayY + labelH + Math.floor(i / columns) * (cell + gap);
       const item = items[i];
@@ -600,17 +547,23 @@ export function createHudRenderer(ctx, state, world3d) {
     for (const fl of state.floaters) {
       if (!fl.origin || fl.phase !== "gather") continue;
       const i = items.findLastIndex(item => item.kind === fl.reward);
-      if (i >= 0 && i < shown) flyReward(fl,w,h, trayX+side+(i%columns)*(cell+gap)+cell/2,
+      if (folded) flyReward(fl,w,h,trayX+20,trayY+22);
+      else if (i >= 0 && i < shown) flyReward(fl,w,h, trayX+side+(i%columns)*(cell+gap)+cell/2,
         trayY+labelH+Math.floor(i/columns)*(cell+gap)+cell*.56);
     }
     bottomClearance = h - trayY;
-    const action = nearDock ? "E · Cập bến giao hàng" : nearNode && !state.isGatherUnderwater(p, meta) ? "E · Hái rau mặt nước" : "";
-    if (action) {
-      const aw = Math.min(w - 20, 240);
-      chip(action, (w - aw) / 2, h - bottomClearance - 37, aw, 30,
-        { bg: nearDock ? "#ffdc87" : "#286e64", stroke: nearDock ? "#b78439" : "#bce5ce", color: nearDock ? THEME.ink : "#fffdf0" });
-      bottomClearance += 37;
+    const submerged=state.isGatherUnderwater(p,meta);
+    const action = nearDock ? "Cập bến" : nearNode && !submerged ? "Hái rau" : touch && submerged ? "Bắt cá" : "";
+    if (touch && !folded) {
+      btn('basket','Thu giỏ',w-142,trayY-52,130,44,{size:16,selected:true});
+      bottomClearance+=52;
+    } else if(action&&!snap.finished&&!state.DEMO){
+      const aw=touch?Math.min(168,trayW):Math.min(w-20,measure(action,16,true)+88);
+      const fish=touch && submerged && !nearDock;
+      btn(fish?'catchFish':'interact',action,touch?trayX:(w-aw)/2,trayY-52,aw,44,{size:16,variant:'honey',key:fish?'SPACE':'E'});
+      bottomClearance+=52;
     }
+    if(touch)bottomClearance=Math.max(bottomClearance, h-state.stickArea.y);
     if (pin) {
       const recipe = pin.recipe || {};
       const needs = Object.entries(recipe).map(([k, n]) => (KIND_NAME[k] || k) + " " + (counts[k] || 0) + "/" + n).join(" · ");
@@ -625,9 +578,8 @@ export function createHudRenderer(ctx, state, world3d) {
         bottomClearance += 48;
       }
     }
-    if ((!state.captionsOn || !state.captionLines.length) && !state.debugMode && (w - trayW) / 2 > 340) {
-      text("WASD bơi · Space bắt cá · E tương tác · Cuộn zoom · Esc dừng", w - 16, h - 13,
-        { size: 13, align: "right", color: "#fff9ec", shadow: "rgba(24, 38, 42, 0.72)", maxWidth: trayX - 24 });
+    if(!touch&&!state.debugMode&&trayX>140&&!state.DEMO){
+      keyGuide([['Bơi','WASD'],['Bắt cá','SPACE'],['Dừng','ESC'],['Cuộn để thu phóng']],w-13,h-29,trayX-24);
     }
   }
 
@@ -651,32 +603,32 @@ export function createHudRenderer(ctx, state, world3d) {
     drawFloaters("quan", w, h);
 
     const actions = {
-      boat_serve: "Giao cá kèo nướng cho ", cook: "Chọn món nấu tại ", pick: "Lấy món ở ",
-      serve: "Phục vụ ", clean: "Dọn bàn ", turn_fish: "Lật cá ở ", wrong_table: "Mang món đến bàn ",
+      boat_serve: "Giao cá kèo nướng cho ", cook: "Nấu ở ", pick: "Lấy món ở ",
+      serve: "Giao món cho ", clean: "Dọn bàn ", turn_fish: "Lật cá ở ", wrong_table: "Mang món đến bàn ",
       counter_put: "Đặt món ở quầy", counter_pick: "Lấy món ở quầy", counter_full: "Quầy đã đầy",
     };
     const info = snap.service_action;
     const talkToBoat = info?.kind === "boat_serve" && (!snap.hand || snap.hand.order_id || snap.hand.dish_id !== snap.boat?.dish);
     const action = talkToBoat ? "Hỏi chuyện Dì Sáu" : info && actions[info.kind]
       ? actions[info.kind] + (info.target === "QUAY" ? "" : (info.target || "")) : "";
-    const keys = "WASD đi · E tương tác · Chuột phải nhìn quanh · Cuộn zoom · Esc dừng";
-    if (!compact && state.DEMO !== "cast" && (!state.captionsOn || !state.captionLines.length) && !state.debugMode) {
-      text(keys, w - edge, h - 10, { size: 13, align: "right", color: "#fff7e4", shadow: "#121b2b" });
-      bottomClearance = 22;
+    if(!state.touchUi&&!compact&&!state.DEMO&&!state.debugMode){
+      keyGuide([['Đi','WASD'],['Thao tác','E'],['Dừng','ESC'],['Chuột phải nhìn quanh'],['Cuộn để thu phóng']],w-14,h-26,w-28);
+      bottomClearance=51;
     }
+    const buttonRoom = state.stickArea ? w-state.stickArea.w-36 : w-28;
+    const actionX = width=>state.stickArea ? w-width-12 : (w-width)/2;
     if (snap.can_close_early) {
-      const bw = Math.min(226, w - 28);
-      btn("closeShop", "Đóng quán sớm", (w - bw) / 2, h - bottomClearance - 42, bw, 40, { size: 17, variant: "honey" });
+      const bw = Math.min(202, buttonRoom);
+      btn("closeShop", "Đóng quán sớm", actionX(bw), h - bottomClearance - 46, bw, 44, { size: 17, variant: "honey" });
       bottomClearance += 49;
     } else if (action && !snap.finished) {
       const warn = ["wrong_table", "counter_full"].includes(info.kind);
-      const label = (warn ? "" : "Nhấn E · ") + action;
-      const bw = Math.min(w - 24, measure(label, 16, true) + 37);
-      chip(label, (w - bw) / 2, h - bottomClearance - 36, bw, 36, {
-        size: 16, bg: warn ? "#ffe0dc" : THEME.honey, stroke: warn ? THEME.coral : THEME.woodBorder,
-      });
-      bottomClearance += 43;
+      const bw=Math.min(buttonRoom,measure(action,16,true)+66),by=h-bottomClearance-46;
+      if(warn||state.DEMO)chip(action,actionX(bw),by,bw,44,{size:16,bg:warn?'#ffe0dc':THEME.cream,stroke:warn?THEME.coral:THEME.ink});
+      else btn('interact',action,actionX(bw),by,bw,44,{variant:'honey',key:'E',size:16});
+      bottomClearance+=47;
     }
+    if (state.stickArea && snap.boat) bottomClearance=Math.max(bottomClearance, h-state.stickArea.y+4);
     if (snap.boat) {
       const b = snap.boat, arrived = snap.phase_tick >= b.arrival && snap.phase_tick < b.departure;
       const status = b.delivered === b.portions ? "Đã giao · +" + b.reward + "k"
@@ -696,6 +648,8 @@ export function createHudRenderer(ctx, state, world3d) {
 
     const faces = world3d?.projectQuanFaces?.() || {};
     const occupied = Object.values(faces);
+    if (state.stickArea) occupied.push(state.stickArea);
+    if (snap.ruleset_version==='cho-noi-v3') occupied.push({x:w-204,y:50,w:204,h:61});
     const handDish = dishOf(snap.hand), handY = y + statusH + 7, handSize = 33;
     const urgent = angry && w < 568;
     const handW = Math.min(238, w - 2 * edge - (urgent ? 100 : 0));
@@ -718,32 +672,111 @@ export function createHudRenderer(ctx, state, world3d) {
       occupied.push({ x: bx, y: handY, w: bw, h: 30 });
     }
     const bounds = { x: edge, y: sceneY, w: w - 2 * edge, h: Math.max(0, h - sceneY - bottomClearance - 7) };
+    const ringColor = (r) => r < 0.25 ? "#d63f38" : r < 0.5 ? "#e6951e" : "#269f84";
     const place = (item) => {
       if (!item.pt?.visible || item.pt.x < -35 || item.pt.x > w + 35 || item.pt.y < -50 || item.pt.y > h + 40) return;
-      const fs = compact ? 13 : 14, dish = item.dish, showBar = item.ratio !== undefined;
-      const bh = showBar ? 36 : item.quiet ? 24 : 30;
-      const bw = Math.min(compact ? 152 : 228, Math.max(34, measure(item.label, fs, true) + (dish ? 37 : 18)));
-      const rect = window.GameLayout.bubble(item.pt.x, item.pt.y - (item.lift || 0), bw, bounds, occupied, { height: bh });
-      if (!rect) return;
-      const style = { bg: item.bg, stroke: item.stroke || THEME.woodSoft };
-      if (!item.quiet && item.pt.y >= rect.y + rect.h && Math.abs(item.pt.x - rect.x - rect.w / 2) < rect.w / 2 + 18) {
-        speechBubble(rect.x, rect.y, rect.w, rect.h, item.pt.x, { ...style, r: 10 });
-      } else {
-        card(rect.x, rect.y, rect.w, rect.h, { ...style, r: 11, lineWidth: 1.4, shadowBlur: 8, shadowY: 2, innerRim: false });
+
+      // A numbered seat, the same cue as the service ledger in v4.
+      if (item.mode === 'orderRing') {
+        const size=42, r=19, pulse=0;
+        const rect=placeOrders([{id:item.btnId,x:item.pt.x,y:item.pt.y-4,w:size,h:size}],bounds,occupied).get(item.btnId);
+        if(!rect)return;
+        occupied.push(rect);
+        const cx = rect.x + rect.w / 2;
+        const cy = rect.y + rect.h / 2 + pulse;
+        const hovered = state.hoverButtonId === item.btnId;
+        const urgent = item.ratio < 0.25;
+        const arcCol = state.highContrast ? "#ffe600" : ringColor(item.ratio);
+        ctx.save();
+        if (!state.highContrast) {
+          ctx.shadowColor = "rgba(42, 24, 12, 0.28)";
+          ctx.shadowBlur = hovered ? 14 : 9;
+          ctx.shadowOffsetY = 3;
+        }
+        // Mũi nhọn nhỏ chỉ xuống đầu khách
+        ctx.fillStyle = state.highContrast ? "#080808" : (urgent ? "#ffe3da" : "#fff9ea");
+        ctx.beginPath();
+        ctx.moveTo(cx - 5, cy + r - 2);
+        ctx.lineTo(cx, cy + r + 7);
+        ctx.lineTo(cx + 5, cy + r - 2);
+        ctx.closePath();
+        ctx.fill();
+        // Đĩa tròn nền
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + (hovered ? 1.4 : 0), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        // Vòng nền đường ray thời gian
+        ctx.lineWidth = 4.2;
+        ctx.strokeStyle = state.highContrast ? "rgba(255,255,255,0.28)" : "#e2d4ba";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 2.2, 0, Math.PI * 2);
+        ctx.stroke();
+        // Cung thời gian còn lại (vòng tròn quanh chấm than)
+        if (item.ratio > 0) {
+          ctx.strokeStyle = arcCol;
+          ctx.lineWidth = 4.4;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(cx, cy, r - 2.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, Math.min(1, item.ratio)));
+          ctx.stroke();
+        }
+        // Viền mực đậm rõ nét chuẩn comic/anime quanh huy hiệu chấm than
+        ctx.lineWidth = hovered ? 3.2 : 2.6;
+        ctx.strokeStyle = hovered ? "#ffcf5c" : (item.special ? "#c97a0e" : "#261833");
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + (hovered ? 1.4 : 0), 0, Math.PI * 2);
+        ctx.stroke();
+        text(item.tableId,cx,cy+1,{size:13,align:'center',base:'middle',bold:true,
+          color:urgent?THEME.coral:THEME.ink,hcColor:'#ffe600',maxWidth:26});
+        // Chấm sao nhỏ cho đơn hẹn đặc biệt
+        if (item.special) {
+          ctx.fillStyle = "#f2a922";
+          ctx.strokeStyle = "#fff9e8";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cx + r - 3, cy - r + 4, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+        state.buttons.push({ id: item.btnId, label: "Xem món " + item.tableId, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+        return;
       }
-      const mid = rect.y + (showBar ? 14 : rect.h / 2);
+
+      const fs = compact ? 13 : 14, dish = item.dish, showBar = item.ratio !== undefined;
+      const isOrderOpen = item.mode === "orderOpen";
+      const bh = showBar ? 38 : item.quiet ? 24 : 30;
+      const extraRight = isOrderOpen ? 20 : 0;
+      const bw = Math.min(compact ? 168 : 232, Math.max(38, measure(item.label, fs, true) + (dish ? 37 : 18) + extraRight));
+      const rect=isOrderOpen?placeOrders([{id:item.btnId,x:item.pt.x,y:item.pt.y-6,w:bw,h:bh}],bounds,occupied).get(item.btnId):
+        window.GameLayout.bubble(item.pt.x,item.pt.y-(item.lift||0),bw,bounds,occupied,{height:bh});
+      if(isOrderOpen&&rect)occupied.push(rect);
+      if (!rect) return;
+      const hovered = item.btnId && state.hoverButtonId === item.btnId;
+      const style = { bg: item.bg, stroke: hovered ? "#e69c24" : (item.stroke || THEME.woodSoft) };
+      if (!item.quiet && item.pt.y >= rect.y + rect.h && Math.abs(item.pt.x - rect.x - rect.w / 2) < rect.w / 2 + 18) {
+        speechBubble(rect.x, rect.y, rect.w, rect.h, item.pt.x, { ...style, r: 11 });
+      } else {
+        card(rect.x, rect.y, rect.w, rect.h, { ...style, r: 11, lineWidth: hovered ? 2.1 : 1.4, shadowBlur: 8, shadowY: 2, innerRim: false });
+      }
+      const mid = rect.y + (showBar ? 15 : rect.h / 2);
       if (dish) drawThumb(dish, rect.x + 15, mid, 22);
       text(item.label, rect.x + (dish ? 28 : rect.w / 2), mid, {
         size: fs, base: "middle", align: dish ? "left" : "center", bold: true,
-        color: item.color || THEME.ink, maxWidth: rect.w - (dish ? 35 : 12),
+        color: item.color || THEME.ink, maxWidth: rect.w - (dish ? 35 : 12) - extraRight,
       });
+      if (isOrderOpen) {
+        text("×", rect.x + rect.w - 11, mid, { size: 13, align: "center", base: "middle", bold: true, color: THEME.inkMuted });
+        state.buttons.push({ id: item.btnId, label: "Thu gọn " + item.tableId, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+      }
       if (showBar) {
-        const bw = rect.w - 16;
-        roundPath(rect.x + 8, rect.y + bh - 8, bw, 4, 2);
+        const barW = rect.w - 16;
+        roundPath(rect.x + 8, rect.y + bh - 8, barW, 4, 2);
         ctx.fillStyle = "#ded1b9"; ctx.fill();
         if (item.ratio > 0) {
-          roundPath(rect.x + 8, rect.y + bh - 8, bw * item.ratio, 4, 2);
-          ctx.fillStyle = item.ratio < 0.25 ? "#c6423d" : item.ratio < 0.5 ? "#c68420" : "#328f79";
+          roundPath(rect.x + 8, rect.y + bh - 8, barW * item.ratio, 4, 2);
+          ctx.fillStyle = ringColor(item.ratio);
           ctx.fill();
         }
       }
@@ -754,26 +787,38 @@ export function createHudRenderer(ctx, state, world3d) {
       const dish = dishOf(st.dish);
       const turn = st.turn_window_open || st.can_turn || (info?.kind === "turn_fish" && info.target === st.id);
       const pt = pos(st, 1.78);
-      if (turn) labels.push({ pt, dish, priority: 0, label: st.id + " · Lật cá", lift: 17, bg: "#a83732", stroke: "#ffc2a2", color: "#fffaf3" });
-      else if (st.state === "ready") labels.push({ pt, dish, priority: 0, label: st.id + " · Món chín", lift: 17, bg: "#fff1c4", stroke: "#cc8b2a" });
-      else if (st.state === "cooking") labels.push({ pt, dish, priority: 2, label: st.id + " · " + Math.max(0, Math.ceil((st.cook_ticks_left || 0) / 60)) + "s", lift: 17, bg: "#fff5df" });
-      else labels.push({ pt, priority: 4, label: st.id, lift: 4, quiet: true, bg: "rgba(255,244,222,.85)" });
+      if (turn) labels.push({ pt, dish, priority: 0, label: "Lật!", lift: 14, bg: "#b53730", stroke: "#ffc2a2", color: "#fffaf3" });
+      else if (st.state === "ready") labels.push({ pt, dish, priority: 0, label: "✓", lift: 14, bg: "#fff1c4", stroke: "#cc8b2a", color: "#8c520d" });
+      else if (st.state === "cooking") labels.push({ pt, dish, priority: 2, label: Math.max(0, Math.ceil((st.cook_ticks_left || 0) / 60)) + "s", lift: 14, bg: "#fff5df" });
     }
+    const expanded = state.expandedOrders || {};
     for (const table of tables) {
       const c = byTable[table.id], face = faces[table.id];
-      const guest = c?.guest_name || face?.guestName;
-      const tableLabel = guest && !compact ? table.id + " · " + guest : table.id;
       const pt = face ? { x: face.x + face.w / 2, y: face.y - 2, visible: true } : pos(table, c ? 2.38 : 1.12);
       if (!c || c.state === "eating") {
+        if (expanded[table.id]) delete expanded[table.id];
         const dirty = !c && table.dirty;
-        labels.push({ pt, priority: dirty ? 2 : 4, label: tableLabel + (dirty ? " · Dọn" : c ? " · Ăn" : ""),
-          lift: c ? 16 : 4, quiet: !dirty, bg: dirty ? "#ffe2b9" : c ? "#e3f4e5" : "rgba(255,244,222,.85)" });
+        if (dirty) {
+          labels.push({ pt, priority: 2, label: "Dọn", lift: 8, bg: "#ffe2b9", stroke: "#cc842b" });
+        }
       } else {
+        const custKey = String(c.id || "1");
+        if (expanded[table.id] && expanded[table.id] !== custKey) delete expanded[table.id];
         const dish = dishOf(c), ratio = patience(c);
-        const order = " · " + shortDish(dish || "Gọi món");
-        const label = measure(tableLabel + order, 14, true) > 191 ? table.id + order : tableLabel + order;
-        labels.push({ pt, priority: 1, dish, ratio, lift: 22, label,
-          bg: ratio < 0.25 ? "#ffe3da" : "#fff9e8", stroke: ratio < 0.25 ? THEME.coral : c.special_order ? "#dd9c28" : THEME.woodBorder });
+        const btnId = "order:" + table.id + ":" + custKey;
+        if (expanded[table.id] === custKey) {
+          labels.push({
+            pt, mode: "orderOpen", btnId, tableId: table.id, priority: 1, dish, ratio, lift: 20,
+            label: table.id+" · "+shortDish(dish || "Gọi món"),
+            bg: ratio < 0.25 ? "#ffe3da" : "#fff9e8",
+            stroke: ratio < 0.25 ? THEME.coral : c.special_order ? "#dd9c28" : THEME.woodBorder,
+          });
+        } else {
+          labels.push({
+            pt, mode: "orderRing", btnId, tableId: table.id, priority: 1, ratio, lift: 18,
+            special: !!c.special_order,
+          });
+        }
       }
     }
     labels.sort((a, b) => a.priority - b.priority).forEach(place);
@@ -846,18 +891,15 @@ export function createHudRenderer(ctx, state, world3d) {
   // ===========================================================================
   // Shared, drawn controls keep their shape across operating systems.
   function roundTool(id, label, x, y, size, active, glyph) {
-    const hover = state.hoverButtonId === id, hc = state.highContrast;
-    const R = size / 2;
+    const hover = state.hoverButtonId === id || state.focusButtonId === id;
+    const hc = state.highContrast, R = size / 2;
+    const key = {toggleSound:'M',toggleCaptions:'N',contrast:'C',audioSettings:'V',pause:'ESC'}[id];
     ctx.save();
-    const lift = motion.lift(id,2.6,2);
-    ctx.translate(x+R,y+R+lift);
-    ctx.shadowColor = "rgba(18,44,58,0.28)";
-    ctx.shadowOffsetY = 3;
-    ctx.shadowBlur = 5;
-    ctx.fillStyle = hc ? "#081220" : hover ? "#ffda69" : active ? "#13736d" : "rgba(255,249,226,.97)";
-    ctx.strokeStyle = hc ? "#fff300" : active ? "#ffefb4" : "#fffef3";
-    ctx.lineWidth = 2;
-    ctx.beginPath();ctx.arc(0,0,R-1,0,Math.PI*2);ctx.fill();ctx.shadowColor="transparent";ctx.stroke();
+    ctx.translate(x+R,y+R);
+    ctx.fillStyle = hc ? '#061719' : hover ? THEME.honey : active ? THEME.teal : THEME.cream;
+    ctx.strokeStyle = hc ? '#ffe600' : active && !hover ? THEME.cream : THEME.ink;
+    ctx.lineWidth = hover ? 2.5 : 1.7;
+    ctx.beginPath();ctx.arc(0,0,R-1.5,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.scale(size/42,size/42);
     ctx.strokeStyle = ctx.fillStyle = hc ? "#fff300" : active && !hover ? "#fffbe1" : "#144353";
     ctx.lineCap=ctx.lineJoin="round"; ctx.lineWidth=2.5;
@@ -866,7 +908,6 @@ export function createHudRenderer(ctx, state, world3d) {
       ctx.fill(new Path2D('M-11 -4 H-6 L0 -10 V10 L-6 4 H-11Z'));
       stroke(active ? 'M4 -5 Q9 0 4 5 M8 -8 Q16 0 8 8' : 'M4 -4 L11 4 M4 4 L11 -4');
     } else if (glyph === 'gear') {
-      ctx.rotate(-.13*lift);
       for(let j=0;j<8;j++){ctx.rotate(Math.PI/4);ctx.fillRect(-2,-12,4,5);}
       ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
@@ -881,12 +922,10 @@ export function createHudRenderer(ctx, state, world3d) {
       if (active) stroke('M-8 9 H8');
     }
     ctx.restore();
-    state.buttons.push({id,label,x,y,w:size,h:size});
-    if (hover) {
-      const tw = Math.min(198, label.length*8+25), tx = Math.min(state.width || x+size, x+size)-tw;
-      card(Math.max(6,tx),y+size+5,tw,32,{r:16,bg:'#163f4c',stroke:'#ffeab9'});
-      text(label,Math.max(6,tx)+tw/2,y+size+21,{size:14,align:'center',base:'middle',color:'#ffffff',maxWidth:tw-12});
-    }
+    const disabled=id==='pause'&&!!state.pauseRequest;
+    const selected=['toggleSound','toggleCaptions','contrast'].includes(id)?active:undefined;
+    state.buttons.push({id,label,key,x,y,w:size,h:size,disabled,selected});
+    if(hover&&!disabled)keyGuide([[label,key]],Math.max(218,x+size),y+size+24,212);
   }
 
   function utilityTools(w, menu, pause = false) {
@@ -897,43 +936,18 @@ export function createHudRenderer(ctx, state, world3d) {
       roundTool(id,label,x,w < 760 ? 8 : 14,size,active,glyph);
       x -= size + gap;
     };
-    if (menu) tool('audioSettings','Cài đặt · V',false,'gear');
+    if (menu) tool('audioSettings','Cài đặt',false,'gear');
     tool('toggleSound',state.soundOn ? 'Âm thanh đang bật' : 'Âm thanh đang tắt',state.soundOn,'sound');
     tool('toggleCaptions',state.captionsOn ? 'Phụ đề đang bật' : 'Phụ đề đang tắt',state.captionsOn,'cc');
-    if (menu) tool('contrast','Tương phản cao · C',state.highContrast,'contrast');
-    if (pause) tool('pause',state.pauseRequest ? 'Đang dừng…' : 'Tạm dừng · Esc',false,'pause');
+    if (menu) tool('contrast','Tương phản cao',state.highContrast,'contrast');
+    if (pause) tool('pause',state.pauseRequest ? 'Đang dừng…' : 'Tạm dừng',false,'pause');
   }
 
   function playButton(id, label, center, y, width, height) {
-    const x = center-width/2, hc = state.highContrast, hover = state.hoverButtonId === id;
-    const lift = motion.lift(id,3,3.5);
-    ctx.save();ctx.translate(0,lift);
-    const bg = ctx.createLinearGradient(0,y,0,y+height);
-    bg.addColorStop(0,hover ? '#fffbc1' : '#ffef99');
-    bg.addColorStop(0.47,hover ? '#ffdf70' : '#ffd361');
-    bg.addColorStop(1,hover ? '#ffb936' : '#ffae36');
-    card(x,y+5,width,height,{r:height/2,bg:'#a45325',stroke:'#fff0c9',lineWidth:3.5,shadowBlur:15,shadowY:6,innerRim:false});
-    card(x,y,width,height,{r:height/2,bg,stroke:'#fffadc',lineWidth:3.5,shadow:false,innerRim:false});
-    const glimmer = (state.gameTime % 5.9) - .7;
-    if (!hc && !state.reducedMotion && glimmer > 0 && glimmer < 1) {
-      const streak = x-75+glimmer*(width+150);
-      ctx.save();
-      roundPath(x+3,y+3,width-6,height-6,height/2);ctx.clip();
-      const sheen = ctx.createLinearGradient(streak-38,y,streak+38,y+height*.44);
-      sheen.addColorStop(0,'rgba(255,255,220,0)');sheen.addColorStop(.54,'rgba(255,255,224,.43)');
-      sheen.addColorStop(1,'rgba(255,255,220,0)');
-      ctx.fillStyle=sheen;ctx.fillRect(x,y,width,height);ctx.restore();
-    }
-    ctx.strokeStyle = hc ? '#ffef22' : '#e38a2a';ctx.lineWidth=1.5;
-    roundPath(x+5,y+5,width-10,height-10,(height-10)/2);ctx.stroke();
-    ctx.fillStyle = hc ? '#ffef22' : '#763917';
-    ctx.save();ctx.translate(x+height*0.64,y+height*0.5);ctx.scale(height/67,height/67);
-    ctx.fill(new Path2D('M-7 -9 Q-7 -14 -2 -11 L11 -3 Q16 0 11 3 L-2 11 Q-7 14 -7 9Z'));ctx.restore();
-    ctx.save();ctx.translate(x+width-height*0.54,y+height/2);ctx.scale(0.7,0.7);
-    ctx.fill(new Path2D('M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12'));ctx.restore();
-    text(label,center+3,y+height/2+1,{align:'center',base:'middle',bold:true,size:height*0.395,color:'#5a2e17',maxWidth:width-1.8*height});
-    ctx.restore();
-    state.buttons.push({id,label,x,y,w:width,h:height});
+    btn(id,label,center-width/2,y,width,height,{
+      variant:'honey',size:Math.min(25,Math.max(18,height*.38)),key:'ENTER',
+      disabled:!state.DEMO&&(!state.snap||state.offline),
+    });
   }
 
   function drawMenu(w,h) {
@@ -946,7 +960,7 @@ export function createHudRenderer(ctx, state, world3d) {
     const bh = Math.max(42,Math.min(70,h*0.093,logoW*0.18));
     const bw = Math.min(w-30,Math.max(184,Math.min(365,logoW*0.62)));
     let y = wide ? logoTop + logoW*0.592 + Math.max(9,h*0.025) : h*0.73;
-    const err = state.snap?.save_error || state.serviceMessage;
+    const err = state.offline ? 'Mất kết nối với máy chủ. Đang kết nối lại…' : state.snap?.save_error || state.serviceMessage;
     const mw = Math.min(w-26,780), fs = w<720 ? 13 : 15;
     const warning = err ? wrap(err,mw-24,fs) : [];
     const warningH = warning.length*(fs+3)+14;
@@ -973,7 +987,6 @@ export function createHudRenderer(ctx, state, world3d) {
       const tw = Math.min(150, (w-38)/2, wide ? (w-(center+bw/2)-40)/2 : w);
       const start = wide ? w-tw*2-29 : (w-tw*2-11)/2;
       btn('album', 'Nhân vật', start, toolsY, tw, 37, {size:16,variant:'oat',radius:20});
-      if (tw >= 126) motif(ctx, 'lotus', start+19, toolsY+18, 25);
       btn('togglePreview',state.previewOpen ? 'Đóng xem nhanh' : 'Xem nhanh  ▴',start+tw+11,toolsY,tw,37,{size:15,variant:'teal',radius:20});
     }
     utilityTools(w,true);
@@ -994,21 +1007,19 @@ export function createHudRenderer(ctx, state, world3d) {
     shade.addColorStop(0,'rgba(11,48,57,0)'); shade.addColorStop(1,'rgba(10,55,62,.74)');
     ctx.fillStyle=shade;ctx.fillRect(0,base-64,w,h-base+64);
     const navH = tight ? 36 : 42;
-    btn('closeAlbum', '‹  Về bến', pad, pad, 108, navH, {variant:'oat', radius:23, size:16});
+    btn('closeAlbum', 'Về bến', pad, pad, 130, navH, {variant:'oat',key:'ESC',size:16});
     const navW = Math.min(160, w-142-pad*2);
     btn('demoCast','Xem cả quán  ›', w-pad-navW,pad,navW,navH,{variant:'teal',radius:23,size:16});
     const mid = x+cw/2;
-    const wash = ctx.createLinearGradient(x,y,x,y+ch);
-    wash.addColorStop(0,'#fffef0'); wash.addColorStop(1,'#ffe8ba');
-    card(x,y,cw,ch,{r:28,bg:wash,stroke:'#bf7940',lineWidth:2.5,shadowBlur:22});
+    paperFrame(x,y,cw,ch);
     const nameY = y+(tight ? 24 : 34);
     const font = tight ? 25 : 31;
-    const half = measure(member.name,font,true)/2+24;
+    const half = measure(member.name,font,true,true)/2+24;
     if (!hc) {
       motif(ctx,'flower',mid-half,nameY,20);
       motif(ctx,'flower',mid+half,nameY,20);
     }
-    text(member.name,mid,nameY,{size:font,align:'center',base:'middle',bold:true,color:member.color,maxWidth:cw-56});
+    text(member.name,mid,nameY,{display:true,size:font,align:'center',base:'middle',bold:true,color:member.color,maxWidth:cw-56});
     if (layout.quote) {
       const fs = cw < 313 ? 16 : 18;
       const lines = wrap('“'+member.line+'”',cw-38,fs);
@@ -1020,13 +1031,11 @@ export function createHudRenderer(ctx, state, world3d) {
       const selected = i === a.pose;
       const sx = x+13+i*(segW+4);
       btn('pose:'+i,label,sx,sy,segW,36,{size:cw<292 ? 13 : 15,radius:18,variant:selected?'teal':'oat',
-        fill:selected ? member.color : undefined, stroke:selected ? member.color : '#d3ac72', lip:selected?'#62472a':'#d7b57e'});
+        selected,stroke:selected?THEME.ink:THEME.woodSoft});
       if (selected && hc) { ctx.fillStyle='#ff0'; ctx.fillRect(sx+segW*.25,sy+29,segW*.5,2); }
     });
     if (layout.wide && !tight && base-y-ch>54) {
-      const label = 'Kéo để xoay  ·  ←  →  Đổi nhân vật';
-      card(mid-133,y+ch+16,266,31,{bg:'rgba(15,57,59,.83)',stroke:'rgba(255,246,211,.62)',r:16,lineWidth:1.3,innerRim:false});
-      text(label,mid,y+ch+32,{align:'center',base:'middle',size:14,color:'#fff9d9',maxWidth:247,bold:true});
+      keyGuide([['Đổi người','← →'],['Kéo để xoay']],mid,y+ch+33,Math.min(cw,300),'center');
     }
     memberRow(w,layout);
   }
@@ -1035,15 +1044,15 @@ export function createHudRenderer(ctx, state, world3d) {
     const layout = albumLayout(w,h);
     const { pad,base } = layout;
     const member = CAST[state.album.index];
-    btn('allTables','‹  Cả quán',pad,pad,111,38,{variant:'teal',radius:23,size:16});
+    btn('allTables','Cả quán',pad,pad,129,38,{variant:'teal',key:'ESC',size:16});
     if (member.table || member.id === 'ut_vy_quan') {
       const guest = state.snap.customers.find(c => c.table_id === member.table);
       const label = guest ? (guest.state === 'eating' ? 'Chờ món' : 'Mời ăn') : 'Đổi món';
       const end = w - (w<760 ? 99 : 118);
-      btn('castAction',label,pad+119,pad,Math.min(118,end-pad-119),38,{variant:'honey',radius:23,size:15});
+      btn('castAction',label,pad+137,pad,Math.min(118,end-pad-137),38,{variant:'honey',radius:23,size:15});
       if (member.id === 'ut_vy_quan') {
-        const fits = end >= pad+361;
-        btn('previewServe',state.servingPreview ? 'Xem lại' : 'Bưng món',fits ? pad+245 : pad,
+        const fits = end >= pad+375;
+        btn('previewServe',state.servingPreview ? 'Xem lại' : 'Bưng món',fits ? pad+263 : pad,
           fits ? pad : pad+48,111,38,{variant:'teal',radius:23,size:15});
       }
     }
@@ -1070,7 +1079,7 @@ export function createHudRenderer(ctx, state, world3d) {
         base: 'middle', align: 'center', bold: true, size: size*.36, color: '#fff9dd', shadow: true,
       });
       if (selected) motif(ctx,'flower',cx+size*.34,cy+size*.32,size*.38);
-      state.buttons.push({id,label:m.name,x:sx,y:base-Math.max(0,lift),w:size,h:size+Math.max(0,lift)});
+      state.buttons.push({id,label:m.name,selected,x:sx,y:base-Math.max(0,lift),w:size,h:size+Math.max(0,lift)});
     });
   }
 
@@ -1103,8 +1112,8 @@ export function createHudRenderer(ctx, state, world3d) {
     const messageX = narrow ? x+pad : cx+portraitSize/2+(short ? 11 : 22);
     const messageW = x+width-pad-messageX;
     const fontSize = w < 380 ? 16 : short ? 16 : compact ? 18 : 21;
-    const lineH = fontSize*1.33;
-    const key = [width,fontSize,messageW,document.fonts.status,...lines.map(l=>l.words)].join("\u0000");
+    const lineH = (fontSize+(state.largeType?2:0))*1.33;
+    const key = [width,fontSize,messageW,state.largeType,document.fonts.status,...lines.map(l=>l.words)].join("\u0000");
     if (dialogueLayout?.key !== key) {
       const all = lines.map(l=>wrap(l.words,messageW,fontSize));
       dialogueLayout = { key, all, maxRows:Math.max(1,...all.map(rows=>rows.length)) };
@@ -1115,13 +1124,7 @@ export function createHudRenderer(ctx, state, world3d) {
     const height = Math.max(narrow ? 156 : portraitSize+14, topSpace+bottomSpace+dialogueLayout.maxRows*lineH);
     const y = h-height-(short ? 9 : narrow ? 14 : 25);
     const member = CAST[line.elder ? 1 : 0];
-    const wash = ctx.createLinearGradient(0,y,0,y+height);
-    wash.addColorStop(0,"#fffff5");wash.addColorStop(.62,"#fff7df");wash.addColorStop(1,"#f9e6c3");
-    card(x,y,width,height,{r:compact ? 21 : 32,bg:wash,stroke:"#ac693b",lineWidth:2.3,shadowBlur:22,shadowY:7});
-    if (!state.highContrast) {
-      ctx.save();ctx.strokeStyle="#f0cd90";ctx.lineWidth=1.4;
-      roundPath(x+5,y+5,width-10,height-10,compact ? 17 : 27);ctx.stroke();ctx.restore();
-    }
+    paperFrame(x,y,width,height);
     const visibleCount = state.dialogueVisibleCount();
     const speaking = Number.isFinite(visibleCount) && visibleCount < line.words.length;
     state.playDialogueVoice(line,visibleCount);
@@ -1133,7 +1136,7 @@ export function createHudRenderer(ctx, state, world3d) {
     const tagX = narrow ? x+103 : messageX-4, tagY = y-tagH*.46;
     card(tagX,tagY,tagW,tagH,{r:20,bg:member.color,stroke:"#fff8db",lineWidth:2.3,shadowBlur:7,shadowY:3,innerRim:false});
     text(member.name, tagX+tagW*.5, tagY+tagH*.5, {
-      size:compact ? 17 : 21,align:"center",base:"middle",bold:true,color:"#fffdf3",
+      size:compact ? 17 : 21,display:true,align:"center",base:"middle",bold:true,color:"#fffdf3",
     });
     const rowCenter = y + topSpace + (height-topSpace-bottomSpace)/2;
     rows.forEach((row,i)=>text(row.text.slice(0,Math.max(0,visibleCount-row.start)),
@@ -1141,14 +1144,14 @@ export function createHudRenderer(ctx, state, world3d) {
       {size:fontSize,base:"middle",color:THEME.ink,maxWidth:messageW}));
     const btnH = compact ? 36 : 41;
     const controlsY = y + height - btnH - (compact ? 14 : 19);
-    const skipW = compact ? 85 : 137, btnW = compact ? Math.min(135,width*.47) : 185;
+    const skipW = Math.min(132,messageW*.42), btnW = Math.min(190,messageW-skipW-8);
     const nextX = x+width-pad-btnW;
-    btn("dialogueSkip", compact ? "Bỏ qua" : "Bỏ qua  ·  Esc",messageX,controlsY,skipW,btnH,
-      {size:compact ? 14 : 15,variant:"oat",radius:21});
+    btn("dialogueSkip","Bỏ qua",messageX,controlsY,skipW,btnH,
+      {size:compact ? 14 : 15,variant:"oat",key:"ESC"});
     const finalLine = state.dialogueLine === lines.length-1;
-    const label = finalLine ? (ending ? "Tổng kết" : "Xem chỉ tiêu") : "Tiếp";
-    btn("dialogueNext",label+(compact ? "  ›" : "  ·  Enter  ›"),nextX,controlsY,btnW,btnH,
-      {size:compact ? 15 : 17,variant:"teal",radius:23});
+    const label = finalLine ? (ending ? "Tổng kết" : btnW<157 ? "Chỉ tiêu" : "Xem chỉ tiêu") : "Tiếp";
+    btn("dialogueNext",label,nextX,controlsY,btnW,btnH,
+      {size:compact ? 15 : 17,variant:"teal",key:"ENTER"});
     const room = nextX-messageX-skipW;
     const dotsW = 13*lines.length;
     if (lines.length > 1 && room > dotsW+10) {
@@ -1179,28 +1182,17 @@ export function createHudRenderer(ctx, state, world3d) {
   }
 
   function paperFrame(x, y, width, height) {
-    const wash = ctx.createLinearGradient(x, y, x, y + height);
-    wash.addColorStop(0, "#fffdf1"); wash.addColorStop(1, "#f8e7cc");
-    card(x, y, width, height, { bg: wash, stroke: "#c18b51", r: 23, lineWidth: 2.2, shadowY: 8, shadowBlur: 25 });
+    card(x, y, width, height, { bg:THEME.cream,stroke:THEME.ink,r:12,lineWidth:2,shadowY:5,shadowBlur:14 });
   }
 
   function paperTitle(title, left, right, cy, fs) {
-    const small = fs <= 20;
-    const titleW = Math.min(measure(title, fs, true), right - left - 8);
-    const cx = (left + right) / 2;
-    const ornate = !state.highContrast && right-left > titleW + 104;
-    if (ornate) {
-      const span = titleW + 78;
-      panelRibbon(ctx,cx,cy-2,span,small ? 36 : 47);
-      const edge = (right-left-span)/2;
-      if (edge>78) {
-        const waves = Math.min(108,Math.floor((edge-39)/18)*18);
-        for (const dir of [-1,1]) waveBorder(ctx,cx+dir*(span/2+30+waves/2)-waves/2,cy-4,waves,'#d8af68');
-      }
-    } else if (!state.highContrast && right-left>titleW+44) {
-      for (const dir of [-1,1]) motif(ctx,'flower',cx+dir*(titleW/2+14),cy-1,19);
+    const cx=(left+right)/2;
+    const span=Math.min(right-left,measure(title,fs,true,true)+4);
+    text(title,cx,cy,{size:fs,display:true,align:'center',base:'middle',bold:true,maxWidth:span,color:THEME.ink});
+    if(!state.highContrast && right-left>span+86 && !state.audioSettings && !state.cookPicker && !state.paused){
+      const length=Math.min(42,(right-left-span)/2-19);
+      for(const dir of [-1,1])waveBorder(ctx,cx+dir*(span/2+17+length/2)-length/2,cy+1,length,'#86ab91');
     }
-    text(title,cx,cy-1,{size:fs,align:'center',base:'middle',bold:true,maxWidth:titleW,color:ornate?'#fffbde':'#185954'});
   }
 
   // The title bar reserves space for the corner controls on short screens.
@@ -1216,15 +1208,18 @@ export function createHudRenderer(ctx, state, world3d) {
     const inner = width - pad * 2, left = x + pad;
     const last = w - (w < 760 ? (pause ? 138 : 97) : (pause ? 166 : 116));
     const right = y < 52 ? Math.min(left + inner, last) : left + inner;
-    paperTitle(title, left, right, y + head * .54, small ? 20 : 26);
+    const board=state.snap?.ruleset_version==='cho-noi-v3' && ['dayIntro','eveningIntro'].includes(state.uiScreen);
+    const titleLeft=board && y<55 ? Math.max(left,205) : left;
+    paperTitle(title, titleLeft, right, y + head * .54, small ? 20 : 26);
     const by = y + head, base = y + height - pad;
     return { x: left, width: inner, y: by, bottom: base, height: base - by, small };
   }
 
   function panelAction(p, id, label, variant = "honey", maxW = 327) {
-    const width = Math.min(maxW, p.width), height = p.small ? 37 : 44;
+    const height = p.small ? 40 : 46;
+    const width = Math.min(p.width,maxW,Math.max(164,measure(label,p.small ? 16 : 18,true)+(state.touchUi ? 55 : 108)));
     const y = p.bottom - height - 3;
-    btn(id, label, p.x + (p.width - width) / 2, y, width, height, { size: p.small ? 16 : 18, variant, radius: 20 });
+    btn(id, label, p.x + (p.width - width) / 2, y, width, height, { size:p.small ? 16 : 18,variant,key:"ENTER",disabled:id==="confirmMenu"&&!state.chosenMenu.length });
     return y - (p.small ? 9 : 16);
   }
 
@@ -1243,7 +1238,7 @@ export function createHudRenderer(ctx, state, world3d) {
     const split = w >= 620 || (w >= 475 && h < 500);
     const p = panel(w, h, "Ngày " + state.dayNum() + " · Kế hoạch ra sông", 825,
       split ? (hasOrder ? 480 : 400) + (snap?.tide ? 42 : 0) : (hasOrder ? 660 : 560) + (snap?.tide ? 52 : 0));
-    let floor = panelAction(p, "skipIntro", "Xuống sông · Enter");
+    let floor = panelAction(p, "skipIntro", "Xuống sông");
     const gap = p.small ? 10 : 22;
     const col = split ? (p.width - gap) / 2 : p.width;
     const right = split ? p.x + col + gap : p.x;
@@ -1272,10 +1267,8 @@ export function createHudRenderer(ctx, state, world3d) {
       const id = d.id || d.dish || d;
       const center = p.y + dishH * (i + .5), icon = Math.min(72, dishH - 5);
       const roomy = dishH >= 62;
-      if (roomy) {
-        const tileH = Math.min(dishH-9,86);
-        card(p.x,center-tileH/2,col,tileH,{r:18,bg:'#fff7df',stroke:'#e7c793',shadow:false,lineWidth:1.4});
-        card(p.x+col-63,center-16,52,32,{r:16,bg:'#daedcf',stroke:'#c5deb8',shadow:false,lineWidth:1});
+      if (roomy && i && !state.highContrast) {
+        ctx.fillStyle='#dccca6';ctx.fillRect(p.x,center-dishH/2,col,1);
       }
       const tx = roomy ? icon+24 : 52;
       if (icon >= 14) drawThumb(id,p.x+(roomy ? icon/2+12 : 24),center,icon);
@@ -1287,7 +1280,7 @@ export function createHudRenderer(ctx, state, world3d) {
       card(p.x, needsY, col, needsH, { r: 13, bg: "#f7ecd4", stroke: THEME.woodSoft, lineWidth: 1.3, shadow: false });
       paragraph(needs, leftCx, needsY + needsH / 2, col - 19, { size: tiny ? 13 : 15, bold: true, color: "#76512f" });
     }
-    btn("pinDish", pinned ? "Ghim · " + dn(state.pinnedDish) : "Ghim món định bán", p.x, pinY, col, pinH,
+    btn("pinDish", pinned ? "Ghim · " + dn(state.pinnedDish) : "Ghim món", p.x, pinY, col, pinH,
       { size: 15, dish: state.pinnedDish || undefined, variant: "oat", radius: 16 });
     if (pinned) {
       const counts = state.holdCounts(true);
@@ -1304,7 +1297,7 @@ export function createHudRenderer(ctx, state, world3d) {
         const route = routes[id];
         const bx = right + (stacked ? 0 : i * (routeW + 8)), by = rightY + (stacked ? routeH * i / 2 : 0);
         const label = route.label + (route.oxygen_cost_s ? " · −" + route.oxygen_cost_s + "s oxy" : "");
-        btn("route_" + id, label, bx, by, routeW, stacked ? 41 : 36, { size: stacked ? 16 : 14, radius: 16, variant: state.selectedRoute === id ? "teal" : "oat" });
+        btn("route_" + id, label, bx, by, routeW, stacked ? 41 : 36, { selected:state.selectedRoute===id, size: stacked ? 16 : 14, radius: 16, variant: state.selectedRoute === id ? "teal" : "oat" });
         if (stacked || routeH >= 90) paragraph(route.description, bx + routeW / 2, by + (stacked ? 61 : 64), routeW - 5,
           { size: stacked ? 14 : 13, color: THEME.inkMuted });
       }
@@ -1337,7 +1330,7 @@ export function createHudRenderer(ctx, state, world3d) {
   function choicePair(p, y, a, b, selected) {
     const half = (p.width - 10) / 2;
     [a, b].forEach(([id, label], i) => btn(id, label, p.x + i * (half + 10), y, half, 36,
-      { size: p.small ? 14 : 16, variant: id === selected ? "teal" : "oat", radius: 16 }));
+      { size: p.small ? 14 : 16, variant: id === selected ? "teal" : "oat", selected: id===selected }));
   }
 
   function drawMenuSelection(w, h) {
@@ -1347,11 +1340,11 @@ export function createHudRenderer(ctx, state, world3d) {
     const cols = w >= 447 && h < 382 ? 3 : w >= 490 || h < 486 ? 2 : 1;
     const rows = Math.ceil(dishes.length / cols);
     const p = panel(w, h, "Thực đơn tối nay", 860, 191 + rows * 73 + (hasStyles ? 50 : 0) + (special ? 24 : 0));
-    let floor = panelAction(p, "confirmMenu", state.menuSending ? "Đang mở quán…" : "Mở quán đón khách · Enter");
+    let floor = panelAction(p, "confirmMenu", state.menuSending ? "Đang mở quán…" : "Mở quán");
     const forecast = window.planMeals(snap.menu_options, snap.menu_stock || {}, state.chosenMenu);
     const tight = (floor - p.y - (hasStyles ? 44 : 0) - 72) / rows < 62;
     const plan = state.chosenMenu.map(id => dn(id) + " ×" + (forecast.portions[id] || 0)).join(" · ");
-    const summary = "Dự trù " + forecast.total + " suất" + (snap.menu_prepared?.length ? " · Sẵn " + snap.menu_prepared.length : "")
+    const summary = (state.chosenMenu.length ? "Dự kiến " + forecast.total + " suất" : "Chọn món để mở quán") + (snap.menu_prepared?.length ? " · Sẵn " + snap.menu_prepared.length : "")
       + (plan && !tight ? " · " + plan : "");
     const warning = state.serviceMessage;
     const note = warning || summary;
@@ -1365,7 +1358,7 @@ export function createHudRenderer(ctx, state, world3d) {
     else paragraph(note, w / 2, floor + noteH / 2, p.width, { size: 15, bold: true, color: warning ? THEME.coral : THEME.teal });
     if (hasStyles) {
       floor -= 45;
-      choicePair(p, floor, ["style_quick", "Ưu tiên món nhanh"], ["style_profit", "Ưu tiên lời cao"], "style_" + state.selectedServiceStyle);
+      choicePair(p, floor, ["style_quick", "Ưu tiên món nhanh"], ["style_profit", "Ưu tiên món lời cao"], "style_" + state.selectedServiceStyle);
     }
     const sub = "Chọn tối đa " + snap.menu_slots + " món" + (special ? " · Hẹn " + dn(snap.special_order.dish) : " · Dùng chung nguyên liệu");
     text(sub, w / 2, p.y + 8, { size: 15, align: "center", base: "middle", color: special ? "#97531c" : THEME.inkMuted, maxWidth: p.width });
@@ -1379,7 +1372,8 @@ export function createHudRenderer(ctx, state, world3d) {
       const stacked = inline && cellW < 255;
       btn("menu:" + id, (selected ? "✓ " : "") + dn(id) + (inline && !stacked ? " · " + meta : ""), bx, by, cellW - 10, cellH < 66 ? 36 : 41, {
         size: stacked ? 13 : p.small ? 15 : 17, dish: stacked ? undefined : id, sub: stacked ? meta : undefined, variant: selected ? "teal" : "oat", radius: 14,
-        color: info.portions || selected ? undefined : "#8b755d",
+        selected,disabled:state.menuSending||!info.portions&&!selected||!selected&&state.chosenMenu.length>=snap.menu_slots,
+        accessible:dn(id)+", "+meta,
       });
       if (!inline) text(meta, bx + (cellW - 10) / 2, by + Math.min(57, cellH - 10),
         { size: 14, align: "center", base: "middle", color: info.portions ? THEME.inkMuted : "#91664c", maxWidth: cellW - 18 });
@@ -1398,10 +1392,10 @@ export function createHudRenderer(ctx, state, world3d) {
     let floor;
     if (snap?.can_skip_empty_shift && snap.has_fallback_meal) {
       floor = p.bottom - 42;
-      choicePair(p, floor, ["emptyPorridge", "Mở quán bán cháo"], ["emptyClose", "Đóng ca tối"], "emptyPorridge");
+      choicePair(p, floor, ["emptyPorridge", "Bán cháo"], ["emptyClose", "Đóng ca tối"], "emptyPorridge");
     } else if (snap?.can_skip_empty_shift) floor = panelAction(p, "emptyClose", "Đóng ca tối", "oat");
     else {
-      floor = panelAction(p, "skipIntro", "Bắt đầu ca tối · Enter");
+      floor = panelAction(p, "skipIntro", "Bắt đầu ca tối");
       const styles = snap?.meta?.service_styles;
       if (!state.DEMO && styles) {
         floor -= 71;
@@ -1422,8 +1416,11 @@ export function createHudRenderer(ctx, state, world3d) {
     const incr = (floor - p.y) / rows.length, size = p.small ? 14 : 17;
     rows.forEach(([label, value], i) => {
       const cy = p.y + (i + .5) * incr;
-      if (i % 2 === 0) card(p.x, cy - incr * .48, p.width, incr * .96,
-        { r: 11, bg: "#f5e8cc", stroke: "transparent", shadow: false, innerRim: false });
+      if(i){
+        ctx.save();ctx.setLineDash([3,5]);ctx.lineWidth=1;
+        ctx.strokeStyle=state.highContrast?"#e2d975":"#c6baa2";
+        ctx.beginPath();ctx.moveTo(p.x+10,cy-incr*.5);ctx.lineTo(p.x+p.width-10,cy-incr*.5);ctx.stroke();ctx.restore();
+      }
       text(label, p.x + 10, cy, { size, base: "middle", color: THEME.inkMuted, maxWidth: p.width * .61 - 12 });
       text(value, p.x + p.width - 10, cy, { size, align: "right", base: "middle", bold: true, maxWidth: p.width * .39 - 10 });
     });
@@ -1432,7 +1429,7 @@ export function createHudRenderer(ctx, state, world3d) {
   function drawDayResult(w, h) {
     const r = state.snap?.day_result || state.snap?.result || (state.DEMO ? state.DEMO_DATA.day_result : {});
     const p = panel(w, h, "Tổng kết ngày " + state.dayNum(), 624, 532);
-    const floor = panelAction(p, "skipIntro", "Vào cửa hàng · Enter", "teal");
+    const floor = panelAction(p, "skipIntro", "Vào cửa hàng", "teal");
     const counts = {};
     for (const it of asItemList(r.stock_in)) counts[it.kind] = (counts[it.kind] || 0) + 1;
     const ing = Object.entries(counts).map(([k, n]) => (KIND_NAME[k] || k) + " ×" + n);
@@ -1461,7 +1458,7 @@ export function createHudRenderer(ctx, state, world3d) {
     const stat = p.width > 520 ? "   ·   Oxy cấp " + (active.oxygen || 0) + "   ·   Áo phao cấp " + (active.hp || 0) : "";
     text("Ví " + dash(money) + "k" + timer + "   ·   Dùng từ ngày sau" + stat, w / 2, p.y + 8,
       { size: p.small ? 14 : 16, align: "center", base: "middle", bold: true, maxWidth: p.width, color: THEME.teal });
-    let floor = panelAction(p, "shopDone", "Hoàn tất nâng cấp · Enter", "teal");
+    let floor = panelAction(p, "shopDone", "Xong", "teal");
     const top = p.y + (p.small ? 26 : 39);
     if (state.shopFlash) {
       text(state.shopFlash, w / 2, floor - 11, { align: "center", base: "middle", size: 14, bold: true, color: THEME.coral, maxWidth: p.width });
@@ -1482,7 +1479,10 @@ export function createHudRenderer(ctx, state, world3d) {
       const icon = cellW >= 265 && bh >= 45 ? Math.min(55,bh-7,cellW*.134) : 0;
       const left = x+11+(icon ? icon+8 : 0);
       const labelW = cellW - (u.next ? priceW + 21 : 9) - (left-x);
-      card(x, y, cellW, bh, { r: 14, bg: "#f6ead1", stroke: THEME.woodSoft, shadow: false, lineWidth: 1.35 });
+      if(i>=cols){
+        ctx.save();ctx.strokeStyle=state.highContrast?"#ffe600":"#c6baa2";
+        ctx.beginPath();ctx.moveTo(x+8,y-gap/2);ctx.lineTo(x+cellW-9,y-gap/2);ctx.stroke();ctx.restore();
+      }
       if (icon) equipment(ctx,id,x+10+icon/2,cy,icon);
       const title = state.upgradeTitle(id) + level;
       let desc = u.next ? state.upgradeNextDesc(u.next) : "Đã nâng tối đa";
@@ -1494,7 +1494,7 @@ export function createHudRenderer(ctx, state, world3d) {
       text(title,left,cy-(two ? 17 : 10),{size:bh<60 ? 15 : 17,base:'middle',bold:true,maxWidth:labelW});
       if (two) paragraph(desc,left+labelW/2,cy+12,labelW,{size:14,color:THEME.inkMuted});
       else text(desc,left,cy+10,{size:bh<60 ? 13 : 15,base:'middle',color:u.next ? THEME.inkMuted : THEME.teal,maxWidth:labelW});
-      if (u.next) btn("buy_" + id, u.next.price + "k", x + cellW - priceW - 9, cy - 19, priceW, 36, { size: 16, variant: "honey", radius: 15 });
+      if (u.next) btn("buy_" + id, u.next.price + "k", x + cellW - priceW - 9, cy - 19, priceW, 36, { size:16,variant:"honey",disabled:money<u.next.price,accessible:title+", "+u.next.price+"k, "+desc });
     });
   }
 
@@ -1511,7 +1511,7 @@ export function createHudRenderer(ctx, state, world3d) {
       try { rows.push(["Kỷ lục cá nhân", (Number(localStorage.getItem("chonoi_best_score")) || 0) + " điểm"]); }
       catch (_) { /* Saving preferences may be unavailable. */ }
     }
-    reportRows(p, rows, panelAction(p, "summaryOk", "Về menu chính · Enter"));
+    reportRows(p, rows, panelAction(p, "summaryOk", "Về sảnh"));
   }
 
   function drawCookPicker(w, h) {
@@ -1520,8 +1520,8 @@ export function createHudRenderer(ctx, state, world3d) {
     const snap = state.snap;
     const nearby = snap.nearby_idle_stove === picker.stove;
     const recipes = Object.entries((nearby ? snap.cooking_menu : picker.menu) || {});
-    const width = Math.min(760, w - 28);
-    const cols = width < 455 && h >= 442 ? 1 : 2;
+    const width = Math.min(recipes.length===1?424:760, w - 28);
+    const cols = recipes.length===1 || width < 455 && h >= 442 ? 1 : 2;
     const rows = Math.ceil(recipes.length / cols);
     const compact = h < 420 || h - rows * 65 < 143;
     const frame = compact ? 110 : 136;
@@ -1531,11 +1531,11 @@ export function createHudRenderer(ctx, state, world3d) {
 
     modalBackdrop(w, h);
     paperFrame(x, y, width, height);
-    paperTitle("Chọn món nấu · Bếp " + picker.stove, x + 15, x + width - 15, y + (compact ? 24 : 32), compact ? 19 : 23);
+    paperTitle("Bếp " + picker.stove, x + 15, x + width - 15, y + (compact ? 24 : 32), compact ? 19 : 23);
 
     const cellW = (width - 36) / cols;
     recipes.forEach(([id, recipe], i) => {
-      const bx = x + 18 + (i % cols) * cellW;
+      const bx = x + 23 + (i % cols) * cellW;
       const by = y + (compact ? 46 : 61) + Math.floor(i / cols) * cellH;
       const enabled = nearby && recipe.can_cook && !picker.sending;
       const stacked = cellH < 60;
@@ -1572,8 +1572,8 @@ export function createHudRenderer(ctx, state, world3d) {
     const footer = y + (compact ? 46 : 61) + rows * cellH;
     const msg = picker.error || (!nearby ? "Hãy đứng sát bếp trống." : "");
     if (msg) text(msg, w / 2, footer + (compact ? 7 : 10), { size: 14, align: "center", bold: true, color: THEME.coral, maxWidth: width - 28 });
-    btn("cancelCook", picker.sending ? "Đang gửi…" : "Đóng · Esc", w / 2 - 84, footer + (compact ? 14 : 22), 168, 38,
-      { size: 17, variant: "oat", radius: 16 });
+    btn("cancelCook", picker.sending ? "Đang gửi…" : "Đóng", w / 2 - 84, footer + (compact ? 14 : 22), 168, 38,
+      { size:17,variant:"oat",key:"ESC" });
   }
 
   function drawCounterPicker(w, h) {
@@ -1585,29 +1585,30 @@ export function createHudRenderer(ctx, state, world3d) {
     paperTitle("Lấy món ở quầy", x + 16, x + width - 16, y + 32, 23);
     (state.snap?.counter?.slots || []).forEach((dish, slot) => {
       if (dish) {
-        btn("counter:" + slot, (slot + 1) + " · " + dn(dishOf(dish)),
-          x + 24, y + 65 + slot * 48, width - 48, 40, { size: 17, dish: dishOf(dish), variant: "teal", radius: 14 });
+        btn("counter:" + slot, dn(dishOf(dish)),
+          x + 24, y + 65 + slot * 48, width - 48, 40, { size:17,dish:dishOf(dish),variant:"teal",key:String(slot+1) });
       }
     });
     if (state.serviceMessage) text(state.serviceMessage, w / 2, y + 174, { size: 16, align: "center", color: THEME.coral, maxWidth: width - 32 });
-    btn("counterClose", "Đóng · Esc", w / 2 - 78, y + 194, 156, 38, { size: 17, variant: "oat", radius: 16 });
+    btn("counterClose", "Đóng", w / 2 - 78, y + 194, 156, 38, { size:17,variant:"oat",key:"ESC" });
   }
 
   function drawAudioSettings(w, h) {
     state.buttons = [];
     modalBackdrop(w, h);
-    const split = h < 450 && w >= 470;
-    const width = Math.min(w - 22, split ? 686 : 448), height = Math.min(h - 18, split ? 281 : 438);
-    const x = (w - width) / 2, y = (h - height) / 2;
-    const pad = width < 350 || split ? 15 : 24, gap = 17;
-    const col = split ? (width - pad * 2 - gap) / 2 : width - 2 * pad;
-    const step = (height - 125) / (split ? 3 : 6);
+    const split = w>=676 || (w>=470 && h<525), short = h<380;
+    const width = Math.min(w-22, split?764:456), height = Math.min(h-18,split?389:553);
+    const x = (w-width)/2, y = (h-height)/2;
+    const pad = width<600 ? 13 : 23, gap = width<600?10:24;
+    const col = split ? (width-pad*2-gap)/2 : width-2*pad;
+    const start = y+(short?42:60),foot=short?51:68;
+    const step = (y+height-foot-start)/(split?5:8);
     paperFrame(x, y, width, height);
-    paperTitle("Âm thanh và hình ảnh", x + pad, x + width - pad, y + 32, split ? 20 : 22);
+    paperTitle("Âm thanh và hình ảnh", x + pad, x + width - pad, y + (short?21:30), short?19:25);
     Object.entries({ music: "Nhạc nền", ambience: "Môi trường", effects: "Hiệu ứng" }).forEach(([key, label], i) => {
-      const row = y + 58 + i * step;
+      const row = start + (split ? (i+.25)*step*1.44 : i*step);
       const value = state.volumeMix[key];
-      const left = x + pad + 6, span = col - 113, cy = row+30;
+      const left = x+pad+6, span=col-(col<240?99:113),cy=row+30;
       const hue = state.highContrast ? '#ffe600' : THEME.teal;
       text(label, left-3, row+10, {size: 15, bold: true, base: 'middle', maxWidth: span-39});
       text(Math.round(value*100) + '%', left+span+3, row+10, {
@@ -1631,12 +1632,17 @@ export function createHudRenderer(ctx, state, world3d) {
       ["quality3d", "Đồ họa 3D · " + (state.quality3d === "high" ? "Cao" : "Nhẹ")],
       ["reduceMotion", "Giảm chuyển động · " + (state.reducedMotion ? "Bật" : "Tắt")],
       ["dialogueSpeed", "Tốc độ chữ thoại · " + speed],
+      ["largeType", "Cỡ chữ · " + (state.largeType ? "Lớn" : "Vừa")],
+      ["contrast", "Tương phản cao · " + (state.highContrast ? "Bật" : "Tắt")],
     ];
     choices.forEach(([id, label], i) => {
-      const sx = x + pad + (split ? col + gap : 0), sy = y + 58 + step * (i + (split ? 0 : 3));
-      btn(id, label, sx, sy, col, 36, { size: 16, variant: i === 0 ? "teal" : "oat", radius: 16 });
+      const sx=x+pad+(split?col+gap:0), sy=start+step*(i+(split?0:3));
+      const flag={reduceMotion:state.reducedMotion,largeType:state.largeType,contrast:state.highContrast}[id];
+      btn(id,label,sx,sy,col,Math.max(36,Math.min(43,step-7)),{
+        size:col<270?14:16,variant:flag?"teal":"oat",selected:flag,key:id==='contrast'?'C':undefined,
+      });
     });
-    btn("audioSettings", "Đóng · Esc", w / 2 - 78, y + height - 57, 156, 38, { size: 17, variant: "honey", radius: 18 });
+    btn("audioSettings", "Đóng", w/2-82, y+height-foot+(short?4:10), 164, short?36:43, {size:17,variant:"honey",key:"ESC"});
   }
 
   function drawPause(w, h) {
@@ -1650,11 +1656,9 @@ export function createHudRenderer(ctx, state, world3d) {
       motif(ctx, 'lotus', cx, cy-34, 43);
       for (const d of [-1,1]) waveBorder(ctx,cx+63*d-27,cy-30,54,'#d9a863');
     }
-    if (state.highContrast) text("Nhấn P hoặc Esc để tiếp tục", cx, cy-36, {
-      size:16, align:'center', base:'middle', maxWidth:width-18,
-    });
-    btn("resume", state.pauseRequest ? "Đang tiếp tục…" : "Tiếp tục  ·  P / Esc", w / 2 - 126, h / 2 + 4, 252, 48, { size: 19, variant: "honey", radius: 22 });
-    btn("toMenu", "Về màn hình chính", w / 2 - 126, h / 2 + 68, 252, 46, { size: 18, variant: "oat", radius: 20 });
+    if (state.highContrast) keyGuide([["Tiếp tục","P"]],cx,cy-36,width-20,'center');
+    btn("resume", state.pauseRequest ? "Đang tiếp tục…" : "Tiếp tục", w/2-126,cy+4,252,48,{size:19,variant:"honey",key:"ESC"});
+    btn("toMenu", "Về sảnh", w / 2 - 126, h / 2 + 68, 252, 46, { size: 18, variant: "oat", radius: 20 });
   }
 
   function drawDayOneHint(w, h) {
@@ -1662,21 +1666,24 @@ export function createHudRenderer(ctx, state, world3d) {
     if (state.DEMO || state.tutorialHidden || !snap || (!snap.practice && (snap.mode !== "day" || state.dayNum() !== 1))
       || !snap.started || snap.finished || state.paused || state.cookPicker
       || (state.captionsOn && state.captionLines.some((l) => l.until > performance.now()))) return;
+    if (state.buttons.some(b=>b.id==='interact'||b.id==='closeShop'||b.id==='catchFish') || state.counterPicker ||
+        state.basketExpanded || state.audioSettings || h<460 || state.serviceMessage || snap.save_error) return;
     const steps = state.gameplayPhase() === "gather" ? [
-      ["gather", "Bơi đến bụi rau mặt nước, nhấn E để hái."],
-      ["fish_caught", "Lặn gần đàn cá, nhấn Space để bắt."],
-      ["surface", "Bơi lên mặt nước để hồi đầy oxy."],
-      ["gather_end", "Bơi về Bến Ghe đầu sông, nhấn E để cập bến."],
+      ["gather", "Đến gần bụi rau để hái", "E"],
+      ["fish_caught", "Lặn đến gần đàn cá để bắt", "SPACE"],
+      ["surface", "Bơi lên mặt nước để hồi oxy", "W"],
+      ["gather_end", "Bơi về bến ở đầu sông", "E"],
     ] : [
-      ["cook_started", "Đứng cạnh bếp trống B1/B2, nhấn E để chọn món."],
-      ["dish_picked", "Khi bếp báo chín, đứng cạnh và nhấn E để lấy món."],
-      ["served", "Bưng đĩa tới đúng bàn khách gọi, nhấn E để giao."],
-      ["table_cleaned", "Khi khách rời đi, nhấn E cạnh bàn để dọn bát đũa."],
+      ["cook_started", "Đến bếp trống để chọn món", "E"],
+      ["dish_picked", "Lấy món khi bếp báo chín", "E"],
+      ["served", "Đến đúng bàn để giao món", "E"],
+      ["table_cleaned", "Đến bàn khách vừa rời để dọn", "E"],
     ];
     const next = steps.find(([ev]) => !state.tutorialProgress.has(ev));
-    if (!next) return;
-    const width = Math.min(540, w - 28);
-    drawBottomNote(w, h, next[1] + "  ·  H ẩn", width, THEME.teal);
+    if (!next || state.counterPicker || h-bottomClearance<92) return;
+    const hint=state.touchUi ? [[next[1]]] : [[next[1],next[2]],["Ẩn","H"]];
+    keyGuide(hint,w/2,h-bottomClearance-25,w-24,"center");
+    bottomClearance+=49;
   }
 
   function drawBottomNote(w, h, lines, maxWidth, stroke, color = THEME.ink) {
@@ -1700,20 +1707,27 @@ export function createHudRenderer(ctx, state, world3d) {
 
   function drawOverlayStatus(w, h) {
     const snap = state.snap;
-    if (state.offline && !state.DEMO) {
-      const bw = Math.min(w - 24, 380);
-      chip("Mất kết nối tới máy chủ mô phỏng", (w - bw) / 2, 78, bw, 36, { size: 15, bg: "#b14039", stroke: "#fff", color: "#fff" });
-    }
-    if (snap?.error) {
-      text("Luật báo lỗi · Shift+R để chơi lại", w / 2, 125, { align: "center", color: THEME.coral, size: 16, bold: true, maxWidth: w - 30 });
-    }
-    if (snap?.finished && state.uiScreen === "play" && !state.paused) {
-      const bw = Math.min(w - 24, 420);
-      card((w - bw) / 2, h / 2 - 64, bw, 134, { r: 22, bg: THEME.cream, stroke: THEME.woodBorder });
-      text("Buổi " + (snap.mode === "gather" ? "sáng" : "tối") + " kết thúc!", w / 2, h / 2 - 18, { align: "center", size: 22, bold: true, color: THEME.ink });
-      text("Lý do: " + (snap.reason || ""), w / 2, h / 2 + 14, { align: "center", size: 17, color: THEME.inkMuted, maxWidth: bw - 24 });
-      text("Shift+R để chơi lại · Esc về menu", w / 2, h / 2 + 44, { align: "center", size: 16, bold: true, color: THEME.teal });
-    }
+    if (!(snap?.finished || snap?.error) || state.paused) return;
+    state.buttons=[];
+    modalBackdrop(w,h);
+    const bw=Math.min(w-24,468),x=(w-bw)/2,cy=h/2;
+    const title = snap.error ? 'Có lỗi trong lượt chơi' : snap.mode==='gather' ? 'Kết thúc buổi sáng' : 'Kết thúc ca tối';
+    const why={time_up:'Hết giờ',timeout:'Hết giờ',docked:'Đã về bến',drowned:'Hết oxy',dead:'Hết sức',closed:'Quán đã đóng'};
+    const reason=snap.error?'Xem chi tiết trong cửa sổ chạy game.':why[snap.reason]||snap.reason||'';
+    paperFrame(x,cy-91,bw,182);
+    paperTitle(title,x+16,x+bw-16,cy-53,24);
+    text(reason,w/2,cy-7,{size:16,align:'center',base:'middle',color:snap.error?THEME.coral:THEME.inkMuted,maxWidth:bw-30});
+    const left = (bw-42)*.43;
+    btn('toMenu','Về bến',x+16,cy+23,left,44,{key:'ESC'});
+    btn('restart','Chơi lại',x+26+left,cy+23,bw-42-left,44,{key:'SHIFT+R',variant:'honey'});
+  }
+
+  function drawFocus(){
+    const b=state.buttons.find(b=>b.id===state.focusButtonId&&!b.disabled);
+    if(!b)return;
+    ctx.save();roundPath(b.x-3,b.y-3,b.w+6,b.h+6,10);
+    ctx.strokeStyle='#092d30';ctx.lineWidth=5;ctx.stroke();
+    ctx.strokeStyle=state.highContrast?'#fff':'#ffe351';ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
   }
 
   function drawContrastFrame(w, h) {
@@ -1740,6 +1754,12 @@ export function createHudRenderer(ctx, state, world3d) {
     bottomClearance = 10;
 
     const screen = state.uiScreen;
+    state.stickArea = screen === 'play' && state.touchUi && !state.DEMO && state.snap?.started &&
+      !state.snap.finished && !state.snap.error && !state.paused && !state.pauseRequest && !state.audioSettings &&
+      !state.cookPicker && !state.counterPicker ? stickBounds(w,h) : null;
+    // A spread basket temporarily replaces the thumb area. The tray itself
+    // remains in the normal canvas hit list for keyboard and touch users.
+    const spread = state.stickArea && state.basketExpanded && state.gameplayPhase()==='gather' && state.holdItems().length;
     const layer = state.audioSettings ? 'settings' : state.paused ? 'pause' :
       state.cookPicker ? 'cook' : state.counterPicker ? 'counter' : '';
     motion.begin(screen,layer);
@@ -1764,6 +1784,8 @@ export function createHudRenderer(ctx, state, world3d) {
         if (state.closeUp) drawCloseUp(w,h);
         else if ((state.simPhase() || state.snap.mode) === "quan") drawQuanHud(w, h);
         else drawGatherHud(w, h);
+        if (state.stickArea && !spread) drawStick(ctx,state,state.stickArea);
+        if (spread) state.stickArea=null;
         drawOverlayStatus(w, h);
         drawDayOneHint(w, h);
         if (state.cookPicker && !state.paused && !state.snap.finished && state.gameplayPhase() === "quan") motion.layer(drawCookPicker, w, h, true);
@@ -1775,12 +1797,13 @@ export function createHudRenderer(ctx, state, world3d) {
     const modal = state.paused || state.cookPicker || state.counterPicker || state.audioSettings;
     const canPause = (screen === "play" || screen === "shop") && (state.DEMO === "pause"
       || (!state.DEMO && state.snap && state.snap.started !== false && !state.snap.finished));
-    if (screen !== "menu" && screen !== "album" && !modal) utilityTools(w, false, canPause);
+    const ended=screen==="play"&&(state.snap?.finished||state.snap?.error);
+    if (screen !== "menu" && screen !== "album" && !modal&&!ended) utilityTools(w, false, canPause);
     if (screen === "play" && state.DEMO === "cast" && !state.closeUp && !modal) {
-      btn("castAlbum", "‹  Nhân vật", 12, h-48, 115, 36, {size:15, variant:"teal", radius:20});
-      btn("watchCast", "Cận cảnh  ›", w-127, h-48, 115, 36, {size:15,variant:"honey",radius:20});
+      btn("castAlbum", "Nhân vật", 12, h-48, 134, 36, {size:15,variant:"teal",key:"ESC"});
+      btn("watchCast", "Cận cảnh", w-164, h-48, 152, 36, {size:15,variant:"honey",key:"ENTER"});
     }
-    drawSfxCaptions(w, h);
+    if(!ended)drawSfxCaptions(w, h);
     if (state.audioSettings) motion.layer(drawAudioSettings, w, h, true);
 
     if (!modal && ["play", "shop"].includes(screen) && (state.snap?.save_error || state.serviceMessage)) {
@@ -1788,6 +1811,11 @@ export function createHudRenderer(ctx, state, world3d) {
       drawBottomNote(w, h, msg, 440, THEME.coral, THEME.coral);
     }
 
+    if(state.offline && !state.DEMO && screen!=="menu"){
+      const bw=Math.min(w-24,414);
+      chip("Mất kết nối. Đang kết nối lại…",(w-bw)/2,64,bw,36,{size:16,bg:THEME.coral,stroke:"#fff",color:"#fff"});
+    }
+    drawFocus();
     drawContrastFrame(w, h);
     drawDebugStats(w, h);
   }

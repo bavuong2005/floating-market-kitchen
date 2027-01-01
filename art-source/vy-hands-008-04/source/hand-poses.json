@@ -1,0 +1,1026 @@
+{
+  "relaxed": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 0.06,
+          "spread": 0.0,
+          "opposition": 0.1
+        },
+        {
+          "curl": 0.08
+        },
+        {
+          "curl": 0.04
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.064,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.084
+        },
+        {
+          "curl": 0.07100000000000001
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.078,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.101
+        },
+        {
+          "curl": 0.079
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.092,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.11800000000000001
+        },
+        {
+          "curl": 0.087
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.10600000000000001,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.135
+        },
+        {
+          "curl": 0.095
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 0.06,
+          "spread": 0.0,
+          "opposition": 0.1
+        },
+        {
+          "curl": 0.08
+        },
+        {
+          "curl": 0.04
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.064,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.084
+        },
+        {
+          "curl": 0.07100000000000001
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.078,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.101
+        },
+        {
+          "curl": 0.079
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.092,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.11800000000000001
+        },
+        {
+          "curl": 0.087
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.10600000000000001,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.135
+        },
+        {
+          "curl": 0.095
+        }
+      ]
+    }
+  },
+  "open_wave": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 0.0,
+          "spread": 0.06,
+          "opposition": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.0,
+          "spread": 0.18
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.0,
+          "spread": -0.11
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.0,
+          "spread": -0.22
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 0.0,
+          "spread": -0.06,
+          "opposition": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.0,
+          "spread": -0.18
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.0,
+          "spread": 0.11
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.0,
+          "spread": 0.22
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ]
+    }
+  },
+  "fist": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 0.69,
+          "spread": 0.0,
+          "opposition": 0.557
+        },
+        {
+          "curl": 0.675
+        },
+        {
+          "curl": 0.5
+        }
+      ],
+      "index": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "middle": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 0.69,
+          "spread": 0.0,
+          "opposition": 0.557
+        },
+        {
+          "curl": 0.675
+        },
+        {
+          "curl": 0.5
+        }
+      ],
+      "index": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "middle": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ]
+    }
+  },
+  "pinch": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 1.0,
+          "spread": 0.404181,
+          "opposition": 1.0
+        },
+        {
+          "curl": 0.046343
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.753249,
+          "spread": -0.86
+        },
+        {
+          "curl": 0.376988
+        },
+        {
+          "curl": 0.693307
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.66,
+          "spread": -0.29
+        },
+        {
+          "curl": 0.81
+        },
+        {
+          "curl": 0.6
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.66,
+          "spread": -0.32
+        },
+        {
+          "curl": 0.81
+        },
+        {
+          "curl": 0.6
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.66,
+          "spread": -0.33
+        },
+        {
+          "curl": 0.81
+        },
+        {
+          "curl": 0.6
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 1.0,
+          "spread": -0.404181,
+          "opposition": 1.0
+        },
+        {
+          "curl": 0.046343
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.753249,
+          "spread": 0.86
+        },
+        {
+          "curl": 0.376988
+        },
+        {
+          "curl": 0.693307
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.66,
+          "spread": 0.29
+        },
+        {
+          "curl": 0.81
+        },
+        {
+          "curl": 0.6
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.66,
+          "spread": 0.32
+        },
+        {
+          "curl": 0.81
+        },
+        {
+          "curl": 0.6
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.66,
+          "spread": 0.33
+        },
+        {
+          "curl": 0.81
+        },
+        {
+          "curl": 0.6
+        }
+      ]
+    }
+  },
+  "point": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 1.0,
+          "spread": 0.15,
+          "opposition": 0.77
+        },
+        {
+          "curl": 0.87
+        },
+        {
+          "curl": 0.45
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.0,
+          "spread": 0.1
+        },
+        {
+          "curl": 0.02
+        },
+        {
+          "curl": 0.015
+        }
+      ],
+      "middle": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 1.0,
+          "spread": -0.15,
+          "opposition": 0.77
+        },
+        {
+          "curl": 0.87
+        },
+        {
+          "curl": 0.45
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.0,
+          "spread": -0.1
+        },
+        {
+          "curl": 0.02
+        },
+        {
+          "curl": 0.015
+        }
+      ],
+      "middle": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 1.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 1.0
+        },
+        {
+          "curl": 1.0
+        }
+      ]
+    }
+  },
+  "tray_support": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 0.0,
+          "spread": -0.6,
+          "opposition": 0.7
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.158,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.078
+        },
+        {
+          "curl": 0.02
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.1,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.07
+        },
+        {
+          "curl": 0.02
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.139,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.077
+        },
+        {
+          "curl": 0.02
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.245,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.086
+        },
+        {
+          "curl": 0.025
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 0.0,
+          "spread": 0.6,
+          "opposition": 0.7
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.158,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.078
+        },
+        {
+          "curl": 0.02
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.1,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.07
+        },
+        {
+          "curl": 0.02
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.139,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.077
+        },
+        {
+          "curl": 0.02
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.245,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.086
+        },
+        {
+          "curl": 0.025
+        }
+      ]
+    }
+  },
+  "spoon_grip": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 0.8221,
+          "spread": 0.754,
+          "opposition": 0.7338
+        },
+        {
+          "curl": 0.80074
+        },
+        {
+          "curl": 0.42062
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.68916,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.684
+        },
+        {
+          "curl": 0.47682
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.762,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.836
+        },
+        {
+          "curl": 0.55712
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.70176,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.76
+        },
+        {
+          "curl": 0.33212
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.69528,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.84037
+        },
+        {
+          "curl": 0.57252
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 0.8221,
+          "spread": -0.754,
+          "opposition": 0.7338
+        },
+        {
+          "curl": 0.80074
+        },
+        {
+          "curl": 0.42062
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.68916,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.684
+        },
+        {
+          "curl": 0.47682
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.762,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.836
+        },
+        {
+          "curl": 0.55712
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.70176,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.76
+        },
+        {
+          "curl": 0.33212
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.69528,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.84037
+        },
+        {
+          "curl": 0.57252
+        }
+      ]
+    }
+  },
+  "swim_open": {
+    "L": {
+      "thumb": [
+        {
+          "curl": 0.0,
+          "spread": 0.06,
+          "opposition": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.0,
+          "spread": 0.18
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.0,
+          "spread": -0.11
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.0,
+          "spread": -0.22
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ]
+    },
+    "R": {
+      "thumb": [
+        {
+          "curl": 0.0,
+          "spread": -0.06,
+          "opposition": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "index": [
+        {
+          "curl": 0.0,
+          "spread": -0.18
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "middle": [
+        {
+          "curl": 0.0,
+          "spread": 0.0
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "ring": [
+        {
+          "curl": 0.0,
+          "spread": 0.11
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ],
+      "little": [
+        {
+          "curl": 0.0,
+          "spread": 0.22
+        },
+        {
+          "curl": 0.0
+        },
+        {
+          "curl": 0.0
+        }
+      ]
+    }
+  }
+}

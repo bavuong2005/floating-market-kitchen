@@ -1,0 +1,115 @@
+{
+  "result": "PASS technical correlation only",
+  "revision": "007-r2",
+  "baselineFingerprint": "760004d928882d426c7b124e58306258d3c11c2e06605a9451f51576e64eea71",
+  "distributionSha256": "43693a7851a3f351c70830409877d458bb57009a6c69e3d938c7ad08e944f49a",
+  "candidateId": "vy-hands-008-04",
+  "assetSha256": "331d13c78101cfc401f583d61ebc2f8dc271b53622c421a4144e1062ea8a93a6",
+  "sidecarSha256": "300f401d8d62bba1572cbb336ff3bbd3c1a8a56d15eb024e16d546d6796c5e7d",
+  "sourceSha256": "faa3be4344baee222286af09942ed3840526710e670ce42ae18f56ca8bb4ffc6",
+  "videoSha256": "d2660f409d53dd3136f4feea0aa15f9f7eeb65daeeefe6811941a4bef6c07cf0",
+  "decodedVsInput": [
+    {
+      "frame": 1,
+      "meanAbsRgbErrorOf255": 1.825942039489746
+    },
+    {
+      "frame": 46,
+      "meanAbsRgbErrorOf255": 1.81539785861969
+    },
+    {
+      "frame": 106,
+      "meanAbsRgbErrorOf255": 1.7937308549880981
+    },
+    {
+      "frame": 166,
+      "meanAbsRgbErrorOf255": 1.8051705360412598
+    },
+    {
+      "frame": 226,
+      "meanAbsRgbErrorOf255": 1.7872426509857178
+    },
+    {
+      "frame": 286,
+      "meanAbsRgbErrorOf255": 1.771321177482605
+    },
+    {
+      "frame": 346,
+      "meanAbsRgbErrorOf255": 1.8255003690719604
+    },
+    {
+      "frame": 406,
+      "meanAbsRgbErrorOf255": 1.8081117868423462
+    },
+    {
+      "frame": 466,
+      "meanAbsRgbErrorOf255": 1.798640251159668
+    },
+    {
+      "frame": 526,
+      "meanAbsRgbErrorOf255": 1.8025962114334106
+    },
+    {
+      "frame": 586,
+      "meanAbsRgbErrorOf255": 1.7824944257736206
+    },
+    {
+      "frame": 646,
+      "meanAbsRgbErrorOf255": 1.7656264305114746
+    },
+    {
+      "frame": 716,
+      "meanAbsRgbErrorOf255": 1.7791402339935303
+    },
+    {
+      "frame": 786,
+      "meanAbsRgbErrorOf255": 1.623051404953003
+    },
+    {
+      "frame": 856,
+      "meanAbsRgbErrorOf255": 1.6616582870483398
+    },
+    {
+      "frame": 926,
+      "meanAbsRgbErrorOf255": 1.658918023109436
+    },
+    {
+      "frame": 996,
+      "meanAbsRgbErrorOf255": 1.7660096883773804
+    },
+    {
+      "frame": 1066,
+      "meanAbsRgbErrorOf255": 1.6601430177688599
+    },
+    {
+      "frame": 1136,
+      "meanAbsRgbErrorOf255": 1.784111499786377
+    },
+    {
+      "frame": 1180,
+      "meanAbsRgbErrorOf255": 1.4092785120010376
+    }
+  ],
+  "sourceIdTriangleMultisetMatch": 1561,
+  "jointAndSocketParentIndexRestMatches": 69,
+  "handPoseBookMatches": true,
+  "sheets": {
+    "resolution": [
+      1700,
+      2580
+    ],
+    "sourceViews": [
+      560,
+      560
+    ],
+    "views": [
+      "front",
+      "three-quarter",
+      "palm",
+      "back",
+      "side"
+    ],
+    "renderer": "Cycles CPU 8 samples orthographic, same saved source, 8 holds per side",
+    "integration": "NOT RUN"
+  }
+}

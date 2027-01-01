@@ -1,0 +1,17 @@
+QUÁN ĂN CHỢ NỔI — v4.1.4
+
+BẢN TÍCH HỢP CÁC WORKTREE
+
+Giải nén toàn bộ ZIP, mở Choi Cho Noi.cmd để chơi v4.1, chiến dịch năm ngày. Giữ cửa sổ chạy game mở. Hồ sơ v4.1.2/v4.1.3 tiếp tục dùng tại %LOCALAPPDATA%/ChoNoi/campaign-v41.json.
+
+Đã tích hợp giao diện v2/v3 còn nằm riêng, lịch hẹn nhiều ngôn ngữ, điều khiển cảm ứng, bàn phím Tab, cỡ chữ lớn và tạm dừng trong cài đặt. Giữ UI v4.1 đã sửa chọn món và tổng kết.
+
+Út Vy dùng tay 04, cùng Bà Tư, Lan, Bé Mai, Dì Sáu, Chú Bảy, bà khách và hai học sinh có xương, hoạt cảnh ghé bến. Học sinh giữ vai trò và hành vi được thiết kế trong worktree gốc.
+
+Choi Cho Noi v2.cmd, Choi Cho Noi v3.cmd và Choi Cho Noi v4.cmd mở các luật chơi cũ. Mỗi luật dùng hồ sơ riêng.
+
+Xem hanh trinh do hoa.cmd mở album ngoại tuyến. Ảnh album ghi lại các mốc lịch sử, không phải ảnh chụp lại toàn bộ v4.1.4.
+
+Nguồn chỉnh sửa mỹ thuật được gom trong gói Sources riêng. Gói đó không cần thiết để chơi. Các thử nghiệm cũ, cache, video kiểm tra và phiên bản nhân vật đã được thay thế vẫn được bảo toàn trong kho lịch sử.
+
+Bản này giữ hướng cel-shaded 3D hiện có. Chưa có nghiệm thu thẩm mỹ của chủ dự án hoặc dữ liệu khảo sát A35/A36. Hiệu năng trên đúng phiên máy từng báo lag chưa được xác nhận. Endless, mở khóa vĩnh viễn và nhiệm vụ dài chưa được triển khai trong các worktree nguồn, không nằm trong chiến dịch năm ngày này.

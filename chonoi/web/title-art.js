@@ -80,7 +80,7 @@ function paintTitle() {
   path('M171 145 Q349 104 541 145',null,'#82dbbe',3);
   g.font = '900 47px "Segoe UI", system-ui, sans-serif';
   g.textAlign = 'center';g.fillStyle = '#fff9dc';
-  const line = Array.from('QUÁN ĂN');
+  const line = Array.from('QUÁN NỔI');
   let cursor = -line.reduce((a,c)=>a+g.measureText(c).width+3,0)/2;
   for (const c of line) {
     const half = (g.measureText(c).width+3)/2;
@@ -98,16 +98,12 @@ function paintTitle() {
   // Each glyph is a single rounded skeleton. Stroke all glyphs in layers
   // so adjacent outlines join without obscuring accents.
   const glyphs = [
-    [102,272,-0.13,'M34 -38 C-22 -80 -53 -14 -35 30 Q-16 71 35 39'],
-    [210,262,-0.063,'M-33 -54 L-33 54 M33 -54 L33 54 M-32 0 L30 0'],
-    [329,259,-0.045,'M0 -56 C-53 -56 -54 57 0 57 C54 57 53 -56 0 -56Z M23 -45 Q55 -47 54 -72'],
-    [461,262,0.047,'M-34 53 L-34 -53 L34 53 L34 -54'],
-    [577,268,0.104,'M0 -54 C-53 -54 -53 55 0 55 C53 55 53 -54 0 -54Z'],
-    [657,277,0.137,'M0 -46 L0 46'],
+    [129,269,-0.115,'M-52 -49 L-52 6 C-52 76 52 76 52 6 L52 -49'],
+    [282,261,-0.045,'M-52 -52 L52 -52 M0 -52 L0 56'],
+    [449,261,0.055,'M-53 -52 L-5 54 Q0 62 5 54 L53 -52'],
+    [607,270,0.128,'M-52 -49 L0 7 L52 -49 M0 7 L0 51'],
   ];
-  // Separate diacritics use the same contour at a smaller stroke width.
-  glyphs.push([329,349,0,'M0 0 L0 1',0.69], [584,192,0.089,'M-24 0 L-1 -16 L24 0',0.58],
-    [615,149,0.18,'M-10 -6 C-4 -21 19 -14 11 -2 Q1 3 1 10',0.55]);
+  glyphs.push([115,182,-0.115,'M-12 8 L14 -9',0.67]);
   const letters = gradient(194,334,['#fffceb','#fff9cd','#ffe580','#ffb039']);
   for (const [extra,dy,c] of [[38,8,cream],[30,9,ink],[22,5,'#136068'],[15,0,ink],[6,4,'#d67628'],[1,1,'#fff7c4'],[-3,0,letters]]) {
     for (const [x,y,r,d,weight=1] of glyphs) {

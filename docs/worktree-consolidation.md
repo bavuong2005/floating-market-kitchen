@@ -1,5 +1,7 @@
 # Sắp xếp worktree và bảo toàn phần việc cũ
 
+Trạng thái hiện hành nằm trong [bàn giao tích hợp v4.1.4](v414-full-integration.md). Bảng phía dưới ghi lại mốc lưu trữ v4.1.1. Các phần học sinh, tay Vy, giao diện v2/v3 và album đã được tích hợp tiếp sau mốc đó.
+
 Đã chuyển sáu worktree 007/008 từ `.tmp-runtime` sang `dist/worktree-archive/2027-01-01/worktrees/`. Các worktree được khóa quản lý bằng Git, vẫn giữ nguyên nhánh và thay đổi chưa commit. Không xóa nội dung để thu hồi dung lượng. Vì vậy `git worktree list` vẫn hiển thị sáu đường dẫn lưu trữ. Khóa Git không làm các tệp chỉ đọc.
 
 ## Nơi làm việc hiện tại

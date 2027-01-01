@@ -1,0 +1,250 @@
+{
+  "origin": "Archived rig-008 and student-008, pupil paths adapted and script EOF normalized",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 42,
+      "sha256": "7de9cd809f225d9044c1dd34d2d654bd8808e1824189ba5426952df2c40bce61"
+    },
+    {
+      "path": "pupils/actors-v1/hoc_sinh_nam.glb",
+      "bytes": 1030704,
+      "sha256": "1bf0f8d88b572a3801e7020c4f5accdbaac47d334d5c6498797d9feb40d61dcd"
+    },
+    {
+      "path": "pupils/actors-v1/hoc_sinh_nu.glb",
+      "bytes": 1144620,
+      "sha256": "0a944ef3f9c65eedb3afa458fed9a4d5463e0d5992a43f222299bc309606f2aa"
+    },
+    {
+      "path": "pupils/intake.json",
+      "bytes": 6137,
+      "sha256": "552f9bb09972643315925d488508a68643f7d0cb432a1f9bcbbadade2223ff82"
+    },
+    {
+      "path": "pupils/mesh-v1/hoc_sinh_nam.glb",
+      "bytes": 890264,
+      "sha256": "4488497c04de996e5ce665602c2e1eb4362a6a6423f9efa145bfe510105d9635"
+    },
+    {
+      "path": "pupils/mesh-v1/hoc_sinh_nu.glb",
+      "bytes": 994284,
+      "sha256": "e3495391f0f30ed0167a04d02f6f9026d038094112da2de9fa9f52cb5e87acf4"
+    },
+    {
+      "path": "pupils/raw/hoc_sinh_nam.glb",
+      "bytes": 46637996,
+      "sha256": "ae5a8cbcc5239d39ea21fc7c477cc3ee756b5dbdc625bb8086efbd932f79be75"
+    },
+    {
+      "path": "pupils/raw/hoc_sinh_nu.glb",
+      "bytes": 45658260,
+      "sha256": "72166f73626202b1ba37cae92ff142ca72c081b7df14c77458a4e8ff77ff88ac"
+    },
+    {
+      "path": "pupils/recipe.md",
+      "bytes": 2646,
+      "sha256": "7b9a54fa825f53c093bd5f08b75e0928e9bf61532b14f56e60e387190f2665b7"
+    },
+    {
+      "path": "pupils/skin.py",
+      "bytes": 12276,
+      "sha256": "2563b27da59cf703924003df926d6c086d831cc756fe35f694f770b71ee3c4ce"
+    },
+    {
+      "path": "pupils/student_decimate.py",
+      "bytes": 4517,
+      "sha256": "c7ec2f4eedd50ebe893253059e688dd2f41b81664d4dd6594df7ef7acf5c0b62"
+    },
+    {
+      "path": "pupils/student_glb.py",
+      "bytes": 2687,
+      "sha256": "a865ffe9d460aaf0a61aa410e5ea1c9055f9d0b318a00a9700913cb32b72e2bb"
+    },
+    {
+      "path": "pupils/student_pack.py",
+      "bytes": 7507,
+      "sha256": "a3e9870825633aad54c038d03fe4ea795ef83b971bcedaa97304da787aa20dfa"
+    },
+    {
+      "path": "pupils/surface.py",
+      "bytes": 5135,
+      "sha256": "738bf6956340ff1185927f4959d84336e3e4e6dce9344124f5a5ee311b7ddd10"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2221,
+      "sha256": "a255f6767289d6a9a6aa1d0fa59e7d50c7a0e441fcedc4457179c9fec64da0ad"
+    },
+    {
+      "path": "vy-hands-008-04/candidate/ut_vy_hands_v2.glb",
+      "bytes": 1889996,
+      "sha256": "acdc0d6b0a1617ac091a2dff26bca7337b657e1480b14ccc654b09c1f965bc74"
+    },
+    {
+      "path": "vy-hands-008-04/candidate/ut_vy_hands_v2.rig.json",
+      "bytes": 66467,
+      "sha256": "b74d38dc0460911b1f24c3a2d7b2a114399a11ea564cf0596677e337a01858d1"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/evidence-check.json",
+      "bytes": 2865,
+      "sha256": "1cbe74dbc19ccfcff937e8c11537b61ace3a24fa91e556d142d48c337b34337d"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/export-closeout.json",
+      "bytes": 8435,
+      "sha256": "f6cdfd7400d64ec21cf540622b281be37fe89546accc904dd7a295b8ed28a473"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/export-first.json",
+      "bytes": 8434,
+      "sha256": "7443bc878ec76ccf6fcbb0451b06a9b54eeabcc01f781bf696d165e1eed980c9"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/export-second.json",
+      "bytes": 8433,
+      "sha256": "3af601139879e39a4715936d77d8d8b7fd70db43953aec209de6fb3640d9f3a9"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/normal-preservation-closeout.json",
+      "bytes": 444,
+      "sha256": "ef20628894ca8b06f22a8a46743967ab281a7d2e1cf117764859c84cb781c6d3"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/normal-preservation-first.json",
+      "bytes": 444,
+      "sha256": "ef20628894ca8b06f22a8a46743967ab281a7d2e1cf117764859c84cb781c6d3"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/normal-preservation-second.json",
+      "bytes": 444,
+      "sha256": "ef20628894ca8b06f22a8a46743967ab281a7d2e1cf117764859c84cb781c6d3"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/rig-qa.json",
+      "bytes": 10455,
+      "sha256": "16031aa943044f2c4113bbcd6ad0ebdc1f88277c510df1d8bb1e1a28ee2ca3e5"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/source-final-correlation.json",
+      "bytes": 153416,
+      "sha256": "c2b38252c9e97f503bb7244381eb9c10277e8e6b26d21c4e34998585658997ae"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/video-metadata.json",
+      "bytes": 1830,
+      "sha256": "911456a0aca3f2d0ad1b26def111143e10dcc675b2906f74133ae125de32e8f6"
+    },
+    {
+      "path": "vy-hands-008-04/evidence/video-playback-verification.json",
+      "bytes": 627,
+      "sha256": "6a2f326cb8aa28b7b88d3c0e029941e428831429a641eb09f78dc60b29cf72cd"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/build_hands.py",
+      "bytes": 21322,
+      "sha256": "dc8ee3ab1f8e35859259c8289bf235288f761c8aa38592a4d30727246a9ff228"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/check_evidence.py",
+      "bytes": 4766,
+      "sha256": "57c31b95598196bbd446a9d6195bd6c57b74eceb32d9e52b474a66f3edb863cd"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/closeout_verify.py",
+      "bytes": 5203,
+      "sha256": "ba01171fe6f09915ba92b8982c021eea676e80ebb65ee0092b8d279a2e2bea81"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/encode_video.py",
+      "bytes": 1306,
+      "sha256": "a5f1b969dc7bb976efdc292a9bc9bb36d37833950fb3ef8f60f4166c996f54f9"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/export_candidate.py",
+      "bytes": 4685,
+      "sha256": "a9613bb9bcf288193e4ce3b2d53eedd1cb04e59956dfb1df379bde97ff8807a1"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/finalize_source.py",
+      "bytes": 7716,
+      "sha256": "fad88ad59f6731df363a549c03671a9fcf249e942a38837de311bfbc82d47669"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/glb.py",
+      "bytes": 4564,
+      "sha256": "3fc768b23442b93374d3980fb7c579ff7bde73d478542a5f999cdcef5e764801"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/pack_metadata.py",
+      "bytes": 11960,
+      "sha256": "6cfe44ccd10132f805ed8a2299f2ff6c15e8f7f4096e4b996378bcf8505cf2c4"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/pose_angles.py",
+      "bytes": 1099,
+      "sha256": "b5cc7bcf8bb12469d3f263ca62573c251767630c00583a075fa3da299ae9832f"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/preview.py",
+      "bytes": 2598,
+      "sha256": "b7edad6a25430bdf61ba536c33ad4524974fa01ac292931ed15f17c111e74b98"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/rig_qa.py",
+      "bytes": 7352,
+      "sha256": "030aecab85c67e64158f07026bf8b139e6c1b8a29cb9684bb095dd3a48e1b140"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/verify_video.py",
+      "bytes": 2169,
+      "sha256": "cbfa1907909a84ee6536e7510d3490381885e814e353b962451aa97ad54a3ac8"
+    },
+    {
+      "path": "vy-hands-008-04/scripts/video_frames.py",
+      "bytes": 5125,
+      "sha256": "2c0ed3280422faf8a4f6d45720c163e5a9a56f4db22cfc9ef4d30961a252bbff"
+    },
+    {
+      "path": "vy-hands-008-04/source/authoring.json",
+      "bytes": 379298,
+      "sha256": "6d1d993bbbe1b1e16debd29a64044fbf93d96de48026ea805ca736a8b80d0fc8"
+    },
+    {
+      "path": "vy-hands-008-04/source/deformation-timeline.json",
+      "bytes": 2837,
+      "sha256": "c49444eae088872d95a6d0325770d6ef9b3a9987a8e9eaea5cf5afca996c39a1"
+    },
+    {
+      "path": "vy-hands-008-04/source/hand-poses.json",
+      "bytes": 16667,
+      "sha256": "3e0d6b4a34931fd8fba878b4e39047a27ca20e928e9780f40426adcccb0ba219"
+    },
+    {
+      "path": "vy-hands-008-04/source/socket-calibration.json",
+      "bytes": 10466,
+      "sha256": "4622a0e499ecb4d85db1f0cf716bc5cfe637a1fd2acf1a7277e7c37957e601d4"
+    },
+    {
+      "path": "vy-hands-008-04/source/ut_vy_atlas.jpg",
+      "bytes": 702303,
+      "sha256": "0925a9a8f365cf94fdafce48c879d2ee5d31a8492a710f319e8d634dbf835698"
+    },
+    {
+      "path": "vy-hands-008-04/source/vy_hands.blend",
+      "bytes": 4652184,
+      "sha256": "5e8d9dceb634a04e57b2452453024a6b17b95d75d61d5e217e0e54b1ace6ffe5"
+    },
+    {
+      "path": "vy-hands-008-04/ta0/copies/reference.glb",
+      "bytes": 47244784,
+      "sha256": "cadd6d215b0a580c0c09cd21700362a2e8190a1a1c11adabb7060a366cf2e0a2"
+    },
+    {
+      "path": "vy-hands-008-04/ta0/copies/runtime.glb",
+      "bytes": 1477972,
+      "sha256": "ddb4d908e02078b918afaf335c1b18a90d9bf13cde6542bc655d12dda860c164"
+    }
+  ]
+}

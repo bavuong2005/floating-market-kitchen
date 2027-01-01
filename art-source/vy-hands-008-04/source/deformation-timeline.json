@@ -1,0 +1,115 @@
+{
+  "fps": 30,
+  "frameStart": 1,
+  "frameEnd": 1180,
+  "segments": [
+    {
+      "start": 21,
+      "end": 80,
+      "label": "Independent thumb.L: 0 -> full flex -> 0",
+      "selected": "CTRL_thumb.L"
+    },
+    {
+      "start": 81,
+      "end": 140,
+      "label": "Independent index.L: 0 -> full flex -> 0",
+      "selected": "CTRL_index.L"
+    },
+    {
+      "start": 141,
+      "end": 200,
+      "label": "Independent middle.L: 0 -> full flex -> 0",
+      "selected": "CTRL_middle.L"
+    },
+    {
+      "start": 201,
+      "end": 260,
+      "label": "Independent ring.L: 0 -> full flex -> 0",
+      "selected": "CTRL_ring.L"
+    },
+    {
+      "start": 261,
+      "end": 320,
+      "label": "Independent little.L: 0 -> full flex -> 0",
+      "selected": "CTRL_little.L"
+    },
+    {
+      "start": 321,
+      "end": 380,
+      "label": "Independent thumb.R: 0 -> full flex -> 0",
+      "selected": "CTRL_thumb.R"
+    },
+    {
+      "start": 381,
+      "end": 440,
+      "label": "Independent index.R: 0 -> full flex -> 0",
+      "selected": "CTRL_index.R"
+    },
+    {
+      "start": 441,
+      "end": 500,
+      "label": "Independent middle.R: 0 -> full flex -> 0",
+      "selected": "CTRL_middle.R"
+    },
+    {
+      "start": 501,
+      "end": 560,
+      "label": "Independent ring.R: 0 -> full flex -> 0",
+      "selected": "CTRL_ring.R"
+    },
+    {
+      "start": 561,
+      "end": 620,
+      "label": "Independent little.R: 0 -> full flex -> 0",
+      "selected": "CTRL_little.R"
+    },
+    {
+      "start": 621,
+      "end": 690,
+      "label": "Pose relaxed: full transition and hold, both hands",
+      "selected": "Both hands"
+    },
+    {
+      "start": 691,
+      "end": 760,
+      "label": "Pose open_wave: full transition and hold, both hands",
+      "selected": "Both hands"
+    },
+    {
+      "start": 761,
+      "end": 830,
+      "label": "Pose fist: full transition and hold, both hands",
+      "selected": "Both hands"
+    },
+    {
+      "start": 831,
+      "end": 900,
+      "label": "Pose pinch: full transition and hold, both hands",
+      "selected": "Both hands"
+    },
+    {
+      "start": 901,
+      "end": 970,
+      "label": "Pose point: full transition and hold, both hands",
+      "selected": "Both hands"
+    },
+    {
+      "start": 971,
+      "end": 1040,
+      "label": "Pose tray_support: full transition and hold, both hands",
+      "selected": "Both hands"
+    },
+    {
+      "start": 1041,
+      "end": 1110,
+      "label": "Pose spoon_grip: full transition and hold, both hands",
+      "selected": "Both hands"
+    },
+    {
+      "start": 1111,
+      "end": 1180,
+      "label": "Pose swim_open: full transition and hold, both hands",
+      "selected": "Both hands"
+    }
+  ]
+}

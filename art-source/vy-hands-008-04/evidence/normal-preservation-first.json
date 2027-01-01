@@ -1,0 +1,8 @@
+{
+  "rawDccExportSha256": "bb945128d972681563912270fae7f05df48e1d9d677b05cddc57aa562a94b013",
+  "packagedSha256": "acdc0d6b0a1617ac091a2dff26bca7337b657e1480b14ccc654b09c1f965bc74",
+  "method": "Restore retained body corner normals by authored source id + original UV variant; positions/UV/weights/joints/mask unchanged",
+  "retainedVertices": 15965,
+  "maxNormalVectorErrorBeforePackaging": 0.004023176152259111,
+  "afterPackaging": 0
+}

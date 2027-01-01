@@ -1,3 +1,5 @@
+import { createStick } from "./ui-stick.js";
+import { createCanvasControls } from "./ui-canvas-controls.js";
 import { createCommitmentUi } from "./commitments.js?v=1";
 import { CAST, POSES } from "./cast.js";
 import { createWorld3D } from "./render3d/index.js?v=2";
@@ -122,7 +124,9 @@ const prefs = {
   soundOn: true,
   captionsOn: true,
   volumeMix: { music: 0.45, ambience: 0.65, effects: 0.8 },
-  reducedMotion: false,
+  reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+  highContrast: false,
+  largeType: false,
   dialogueSpeed: 22,
   quality3d: "high",
 };
@@ -136,22 +140,13 @@ try {
   if (s === "0") prefs.soundOn = false;
   if (c === "0") prefs.captionsOn = false;
   if (m) Object.assign(prefs.volumeMix, JSON.parse(m));
-  if (rm === "1") prefs.reducedMotion = true;
+  if (rm !== null) prefs.reducedMotion = rm === "1";
+  prefs.largeType = localStorage.getItem("chonoi_large_type") === "1";
+  prefs.highContrast = localStorage.getItem("chonoi_contrast") === "1";
   if (ds && [0, 12, 22, 38].includes(Number(ds))) prefs.dialogueSpeed = Number(ds);
   if (q3 === "low" || q3 === "high") prefs.quality3d = q3;
 } catch (_) { /* ignore */ }
 if (params.get("quality") === "low") prefs.quality3d = "low";
-
-function savePrefs() {
-  try {
-    localStorage.setItem("chonoi_sfx_sound", state.soundOn ? "1" : "0");
-    localStorage.setItem("chonoi_sfx_captions", state.captionsOn ? "1" : "0");
-    localStorage.setItem("chonoi_audio_mix", JSON.stringify(state.volumeMix));
-    localStorage.setItem("chonoi_reduced_motion", state.reducedMotion ? "1" : "0");
-    localStorage.setItem("chonoi_dialogue_speed", String(state.dialogueSpeed));
-    localStorage.setItem("chonoi_quality_3d", state.quality3d);
-  } catch (_) { /* ignore */ }
-}
 
 // --- Khởi tạo Engine Full 3D ---
 const opening = document.getElementById("opening");
@@ -165,11 +160,31 @@ const world3d = await createWorld3D(worldCanvas, {
     loading.value = done;
     if (done === total) message.textContent = "Đang thắp đèn bên bến…";
   },
-});
-if (!world3d.supported) {
+}).catch(() => null);
+if (!world3d?.supported) {
   opening.remove();
-  if (webglFallback) webglFallback.hidden = false;
-  throw new Error("WebGL không khả dụng: " + world3d.error);
+  if (!world3d) {
+    webglFallback.querySelector("h1").textContent = "Chưa mở được quán";
+    webglFallback.querySelector("p").textContent = "Kiểm tra dữ liệu game và kết nối với cửa sổ chạy game rồi thử lại.";
+  }
+  webglFallback.hidden = false;
+  webglFallback.querySelector("a").focus();
+} else {
+  openKitchen();
+}
+
+function openKitchen() {
+function savePrefs() {
+  try {
+    localStorage.setItem("chonoi_large_type", state.largeType ? "1" : "0");
+    localStorage.setItem("chonoi_contrast", state.highContrast ? "1" : "0");
+    localStorage.setItem("chonoi_sfx_sound", state.soundOn ? "1" : "0");
+    localStorage.setItem("chonoi_sfx_captions", state.captionsOn ? "1" : "0");
+    localStorage.setItem("chonoi_audio_mix", JSON.stringify(state.volumeMix));
+    localStorage.setItem("chonoi_reduced_motion", state.reducedMotion ? "1" : "0");
+    localStorage.setItem("chonoi_dialogue_speed", String(state.dialogueSpeed));
+    localStorage.setItem("chonoi_quality_3d", state.quality3d);
+  } catch (_) { /* ignore */ }
 }
 
 // --- Trạng thái chia sẻ giữa App Core & HUD ---
@@ -191,9 +206,11 @@ const state = {
   pinnedDish: null,
   pinnedDay: null,
   stockOpen: false,
+  expandedOrders: {},
   endingShown: false,
   paused: DEMO === "pause",
-  highContrast: params.get("contrast") === "1",
+  highContrast: params.has("contrast") ? params.get("contrast") === "1" : prefs.highContrast,
+  largeType: prefs.largeType,
   introSince: performance.now(),
   pauseRequest: null,
   buttons: [],
@@ -620,6 +637,13 @@ function processNewEvents(events, forceUnprimed = false) {
 
 // --- Mạng & Điều khiển ---
 const down = new Set();
+state.touchUi = matchMedia("(pointer: coarse)").matches;
+const stick = createStick(hudCanvas, state, pushInput);
+function clearMovement() {
+  stick.clear();
+  down.clear();
+  clearTap();
+}
 const MOVE_KEYS = { w: "u", arrowup: "u", s: "d", arrowdown: "d", a: "l", arrowleft: "l", d: "r", arrowright: "r" };
 let queue = [], inflight = false, lastSent = "";
 let pendingShopDone = false, pendingBuy = null;
@@ -631,10 +655,10 @@ let openingEvening = false;
 
 function currentInput() {
   const phase = state.simPhase() || state.snap?.mode;
-  const dx = (down.has("r") ? 1 : 0) - (down.has("l") ? 1 : 0);
-  let dy = (down.has("d") ? 1 : 0) - (down.has("u") ? 1 : 0);
+  const dx = state.stickX || Number(down.has("r")) - Number(down.has("l"));
+  let dy = state.stickY || Number(down.has("d")) - Number(down.has("u"));
   if (phase === "quan") dy = -dy;
-  const body = { move: [dx, dy], interact: down.has("interact"), catch: down.has("catch"), shop_done: pendingShopDone, pause: false };
+  const body = { move: [dx, dy], interact: !!tapRelease || down.has("interact"), catch: !!catchRelease || down.has("catch"), shop_done: pendingShopDone, pause: false };
   if (pendingBuy) body.buy = pendingBuy;
   return body;
 }
@@ -694,13 +718,21 @@ function pulseThenRelease() {
   }, 40);
 }
 
+// If V was pressed during play, return to play only after the server has
+// acknowledged the pause. Opening settings from a paused game keeps it paused.
+function finishSettings() {
+  if (!state.resumeAfterSettings || state.audioSettings || state.pauseRequest) return;
+  state.resumeAfterSettings = false;
+  if (state.paused && document.hasFocus()) togglePause();
+}
+
 function togglePause() {
   if (state.DEMO === "pause") { state.paused = !state.paused; return; }
   if (state.DEMO || !state.snap || state.snap.started === false || state.snap.finished || typeof state.snap.paused !== "boolean") return;
   if (!(state.uiScreen === "play" || state.uiScreen === "shop")) return;
   if (state.pauseRequest) return;
   state.pauseRequest = { target: !state.snap.paused, until: performance.now() + 4000 };
-  down.clear();
+  clearMovement();
   const neutral = { move: [0, 0], interact: false, catch: false, shop_done: false };
   lastSent = JSON.stringify({ ...neutral, pause: false });
   queue.push(JSON.stringify({ ...neutral, pause: true }), lastSent);
@@ -714,7 +746,7 @@ function goPlay() {
   if (ph === "shop") setScreen("shop");
   else setScreen("play");
   lastSent = "";
-  down.clear();
+  clearMovement();
   if (!state.DEMO && state.snap && state.snap.started === false) {
     routeRequest.then(() => fetch("/start", { method: "POST" })).then(() => {
       state.snap.started = true;
@@ -723,16 +755,26 @@ function goPlay() {
   } else pushInput();
 }
 
-async function startFromMenu() {
-  if (!state.DEMO && !state.snap) return;
-  if (!state.DEMO && state.snap?.saved_campaign && !confirm("Bắt đầu lượt mới và ghi đè checkpoint hiện tại?")) return;
-  if (!state.DEMO && state.snap?.tick > 0) {
-    await fetch("/restart", { method: "POST" });
-    state.snap = await (await fetch("/state")).json();
-  }
-  userStarted = true;
-  if (state.isDayMode() && state.dayPlan()) setScreen("dayDialogue");
-  else goPlay();
+async function startFromMenu(resume = false) {
+  if (state.starting || (!state.DEMO && (!state.snap || state.offline))) return;
+  if (!resume && !state.DEMO && state.snap?.saved_campaign && !confirm("Chơi lại từ đầu và ghi đè lần lưu hiện tại?")) return;
+  state.starting = true;
+  try {
+    if (resume || (!state.DEMO && state.snap.tick > 0)) {
+      const result = await fetch(resume ? "/resume" : "/restart", {method:"POST"});
+      if (!result.ok) throw new Error((await result.json()).error || "Chưa mở được lượt chơi.");
+      const response = await fetch("/state", {cache:"no-store"});
+      if (!response.ok) throw new Error("Chưa đọc được lượt chơi.");
+      acceptSnapshot(await response.json());
+    }
+    userStarted = true;
+    lastSimPhase = state.snap.phase;
+    if (resume && state.snap.finished) setScreen("summary");
+    else if (resume && state.snap.phase === "quan") setScreen("eveningIntro");
+    else if (resume ? state.snap.phase === "gather" : state.isDayMode() && state.dayPlan()) setScreen("dayDialogue");
+    else goPlay();
+  } catch (err) { state.serviceMessage = err.message; }
+  finally { state.starting = false; }
 }
 
 function chooseRoute(route) {
@@ -751,7 +793,7 @@ function chooseServiceStyle(style) {
 
 async function submitMenu() {
   if (state.menuSending) return;
-  if (!state.chosenMenu.length) { state.serviceMessage = "Hãy chọn ít nhất một món đủ nguyên liệu."; return; }
+  if (!state.chosenMenu.length) { state.serviceMessage = "Chọn món trước khi mở quán."; return; }
   state.menuSending = true;
   try {
     const response = await fetch("/menu", {
@@ -945,6 +987,63 @@ function updateServingPreview() {
   world3d.handleEvents("quan", [{ name: "served", data: scene.guest }], snap, state.reducedMotion);
 }
 
+// Keyboard holds and a pointer tap use the same stove / counter decisions.
+let tapRelease, catchRelease;
+function clearTap() {
+  clearTimeout(tapRelease);
+  clearTimeout(catchRelease);
+  catchRelease = undefined;
+  tapRelease = undefined;
+}
+function interact(tap) {
+  if (state.paused || state.pauseRequest || state.cookPicker || state.counterPicker || state.audioSettings || state.snap?.finished) return;
+  const snap = state.snap;
+  if (snap?.service_action?.kind === "boat_serve" && (!snap.hand || snap.hand.order_id || snap.hand.dish_id !== snap.boat?.dish)) {
+    const boat = snap.boat;
+    const words = snap.hand?.order_id
+      ? "Đĩa đó khách bàn đặt rồi, con bưng cho người ta trước đi."
+      : snap.hand
+        ? "Dì đợi cá kèo nướng nghen Út. Món này con để lại trên quầy cho nóng."
+        : boat.delivered
+          ? "Dì gói phần đầu rồi. Còn phần nữa là dì kịp chuyến về."
+          : "Dì ghé lấy hai phần cá kèo nướng. Chín phần nào con bưng ra phần đó, dì gói lá chuối cho.";
+    state.boatReply = { words, until: performance.now() + 5500, run: snap.run_id };
+    return;
+  }
+  if (snap?.service_action?.kind === "counter_pick" && snap.counter?.slots.filter(Boolean).length > 1) {
+    clearMovement(); pushInput(); state.counterPicker = true; return;
+  }
+  if (snap && snap.started !== false && !snap.finished && snap.nearby_idle_stove) {
+    clearMovement(); pushInput();
+    state.cookPicker = { stove: snap.nearby_idle_stove, menu: snap.cooking_menu, sending: false, error: "" };
+    return;
+  }
+  if (tap) {
+    if (tapRelease) return;
+    tapRelease = setTimeout(() => { tapRelease = undefined; pushInput(); }, 85);
+  } else down.add("interact");
+  pushInput();
+}
+
+async function restartPlay() {
+  if (state.starting || state.DEMO) return;
+  clearMovement(); pushInput();
+  if (!confirm("Chơi lại từ đầu? Bạn sẽ mất tiến độ của lượt này.")) return;
+  state.starting = true;
+  try {
+    const response = await fetch("/restart", {method:"POST"});
+    if (!response.ok) throw new Error("Chưa thể chơi lại. Vui lòng thử lại.");
+    // /restart creates a waiting session. The day needs its route choice,
+    // and standalone modes still need the usual /start handshake.
+    const result = await fetch("/state", {cache:"no-store"});
+    if (!result.ok) throw new Error("Chưa đọc được lượt chơi.");
+    acceptSnapshot(await result.json());
+    if (state.isDayMode()) setScreen("dayDialogue");
+    else goPlay();
+  } catch (error) { state.serviceMessage = error.message; }
+  finally { state.starting = false; }
+}
+
 function onButton(id) {
   if (id !== "toggleSound") playUiClick();
   if (id === "album" || id === "castAlbum") { showGallery("album"); return; }
@@ -989,6 +1088,16 @@ function onButton(id) {
     return;
   }
   if (id === "stockInspect") { state.stockOpen = !state.stockOpen; return; }
+  if (id.startsWith("order:")) {
+    const rest = id.slice(6);
+    const sep = rest.indexOf(":");
+    const tableId = sep >= 0 ? rest.slice(0, sep) : rest;
+    const custKey = sep >= 0 ? rest.slice(sep + 1) : "1";
+    if (!state.expandedOrders) state.expandedOrders = {};
+    if (state.expandedOrders[tableId] === custKey) delete state.expandedOrders[tableId];
+    else state.expandedOrders[tableId] = custKey;
+    return;
+  }
   if (id === "pinDish") {
     const ids = Object.keys(state.snap?.meta?.menu || {}).filter((k) => Object.keys(state.snap.meta.menu[k].recipe || {}).length);
     state.pinnedDish = ids[(ids.indexOf(state.pinnedDish) + 1) % (ids.length + 1)] || null;
@@ -998,6 +1107,7 @@ function onButton(id) {
   if (id.startsWith("menu:")) {
     const dish = id.slice(5);
     if (!state.snap?.menu_options?.[dish]?.portions || state.menuSending) return;
+    state.serviceMessage = "";
     if (state.chosenMenu.includes(dish)) state.chosenMenu = state.chosenMenu.filter((d) => d !== dish);
     else if (state.chosenMenu.length < state.snap.menu_slots) state.chosenMenu.push(dish);
     return;
@@ -1008,23 +1118,35 @@ function onButton(id) {
     if (confirm("Thả nguyên liệu này khỏi giỏ?")) sendServiceChoice("/discard", { item_id: itemId });
     return;
   }
-  if (id === "resumeCampaign") {
-    fetch("/resume", { method: "POST" }).then(async (res) => {
-      if (!res.ok) throw new Error((await res.json()).error);
-      state.snap = await (await fetch("/state")).json();
-      userStarted = true;
-      lastSimPhase = state.snap.phase;
-      if (state.snap.finished) setScreen("summary");
-      else if (state.snap.phase === "gather") setScreen("dayDialogue");
-      else if (state.snap.phase === "quan") setScreen("eveningIntro");
-      else goPlay();
-    }).catch((err) => { state.serviceMessage = err.message; });
+  if (id === "resumeCampaign") { startFromMenu(true); return; }
+  if (id === "interact") { interact(true); return; }
+  if (id === "catchFish") {
+    if (catchRelease || state.pauseRequest || state.paused || state.snap?.finished) return;
+    catchRelease = setTimeout(() => { catchRelease = undefined; pushInput(); }, 85);
+    pushInput();
     return;
   }
+  if (id === "basket") {
+    clearMovement();pushInput();
+    state.basketExpanded = !state.basketExpanded;
+    return;
+  }
+  if (id === "restart") { restartPlay(); return; }
+  if (id === "largeType") { state.largeType = !state.largeType; savePrefs(); return; }
   if (id === "dialogueNext") { nextDialogueLine(); return; }
   if (id === "dialogueSkip") { setScreen(state.uiScreen === "endingDialogue" ? "summary" : "dayIntro"); return; }
   if (id === "reduceMotion") { state.reducedMotion = !state.reducedMotion; savePrefs(); return; }
-  if (id === "audioSettings") { state.audioSettings = !state.audioSettings; return; }
+  if (id === "audioSettings") {
+    clearMovement();
+    pushInput();
+    state.audioSettings = !state.audioSettings;
+    if (state.audioSettings && !state.paused && !state.pauseRequest && !state.DEMO &&
+        ["play", "shop"].includes(state.uiScreen) && state.snap?.started && !state.snap.finished) {
+      state.resumeAfterSettings = true;
+      togglePause();
+    } else if (!state.audioSettings) finishSettings();
+    return;
+  }
   if (id.startsWith("volume:")) {
     const [, track, change] = id.split(":");
     setVolume(track, state.volumeMix[track] + Number(change));
@@ -1043,12 +1165,12 @@ function onButton(id) {
   if (id === "play") startFromMenu();
   else if (id === "pause") togglePause();
   else if (id === "resume") { if (state.paused) togglePause(); }
-  else if (id === "toMenu") { userStarted = false; setScreen("menu"); down.clear(); }
+  else if (id === "toMenu") { userStarted = false; setScreen("menu"); clearMovement(); }
   else if (id === "skipIntro") skipIntroOrAdvance();
   else if (id === "shopDone") {
     if (state.DEMO) setScreen("summary");
-    else { pendingShopDone = true; pulseThenRelease(); }
-  } else if (id === "closeShop") { pendingShopDone = true; pulseThenRelease(); }
+    else if (!pendingShopDone) { pendingShopDone = true; pulseThenRelease(); }
+  } else if (id === "closeShop" && !pendingShopDone) { pendingShopDone = true; pulseThenRelease(); }
   else if (id === "route_shore") chooseRoute("shore");
   else if (id === "route_deep") chooseRoute("deep");
   else if (id === "style_quick") chooseServiceStyle("quick");
@@ -1056,6 +1178,7 @@ function onButton(id) {
   else if (id === "summaryOk") setScreen("menu");
   else if (id.startsWith("buy_") && Object.hasOwn(state.shopCatalog(), id.slice(4))) {
     if (state.DEMO) { state.shopFlash = "Mua demo · không gửi server"; return; }
+    if (pendingBuy || pendingShopDone) return;
     pendingBuy = id.slice(4);
     pulseThenRelease();
   } else if (id === "demoDay") setScreen("dayDialogue");
@@ -1065,21 +1188,38 @@ function onButton(id) {
   else if (id === "demoSum") setScreen("summary");
   else if (id === "demoFresh") { location.search = "?demo=fresh"; }
   else if (id === "demoSfx") { location.search = "?demo=sfx"; }
-  else if (id === "contrast") state.highContrast = !state.highContrast;
+  else if (id === "contrast") { state.highContrast = !state.highContrast; savePrefs(); }
   else if (id === "toggleSound") toggleSound();
   else if (id === "toggleCaptions") toggleCaptions();
 }
 
 // --- Bàn phím, Chuột & Camera Peek-Orbit ---
 addEventListener("keydown", (e) => {
+  if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+  if (commitmentUi.keydown?.(e)) return;
   const k = e.key.toLowerCase();
   ensureAudio();
   updateAmbience();
+  if (controls.keydown(e)) return;
+  if (e.repeat && !MOVE_KEYS[k]) { if (k === " ") e.preventDefault(); return; }
   if (k === "m") { e.preventDefault(); toggleSound(); return; }
   if (k === "n") { e.preventDefault(); toggleCaptions(); return; }
-  if (k === "v" && !e.repeat) { down.clear(); pushInput(); state.audioSettings = !state.audioSettings; return; }
-  if (state.audioSettings) { e.preventDefault(); if (k === "escape") state.audioSettings = false; return; }
-  if (k === "c") { state.highContrast = !state.highContrast; e.preventDefault(); return; }
+  if (k === "v") { e.preventDefault(); onButton("audioSettings"); return; }
+  if (k === "c") { e.preventDefault(); onButton("contrast"); return; }
+  if (state.audioSettings) { if (k === "escape") { e.preventDefault(); onButton("audioSettings"); } return; }
+  if (["menu", "summary"].includes(state.uiScreen)) {
+    if (k === "enter") {
+      e.preventDefault();
+      const main = state.buttons.find(b => b.key === "ENTER" && !b.disabled);
+      if (main) onButton(main.id);
+    } else if (k === "escape") state.previewOpen = false;
+    return;
+  }
+  if (state.uiScreen === "play" && (state.snap?.finished || state.snap?.error) && !state.paused) {
+    if (k === "escape") onButton("toMenu");
+    else if (k === "r" && e.shiftKey) restartPlay();
+    return;
+  }
   if (state.uiScreen === "album") {
     if (["arrowleft", "arrowright", " ", "enter", "escape", "0"].includes(k)) e.preventDefault();
     if (e.repeat) return;
@@ -1111,18 +1251,8 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (state.cookPicker) {
-    e.preventDefault();
     if (k === "escape" && !state.cookPicker.sending) state.cookPicker = null;
-    else if (["tab", "arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k) && !state.cookPicker.sending) {
-      const ids = state.buttons.filter((b) => b.id.startsWith("cook:") || b.id === "cancelCook").map((b) => b.id);
-      const cur = ids.indexOf(state.cookPicker.focus);
-      if (ids.length) {
-        const step = (e.shiftKey || k === "arrowleft" || k === "arrowup") ? -1 : 1;
-        state.cookPicker.focus = ids[(cur < 0 ? (e.shiftKey ? ids.length - 1 : 0) : (cur + step + ids.length) % ids.length)];
-      }
-    } else if (k === "enter" && !e.repeat && state.buttons.some((b) => b.id === state.cookPicker.focus)) {
-      onButton(state.cookPicker.focus);
-    }
+    if (k === " " || k.startsWith("arrow") || k === "escape") e.preventDefault();
     return;
   }
   if (k === "escape" || k === "p") {
@@ -1151,10 +1281,7 @@ addEventListener("keydown", (e) => {
     if (k === "enter" || k === " " || k === "e") { e.preventDefault(); skipIntroOrAdvance(); return; }
   }
   if (state.uiScreen === "shop" && (k === "enter" || k === "e")) {
-    e.preventDefault();
-    if (state.DEMO) setScreen("summary");
-    else { pendingShopDone = true; pulseThenRelease(); }
-    return;
+    e.preventDefault(); onButton("shopDone"); return;
   }
   if (state.uiScreen !== "play") return;
   if (e.repeat) { if (k === " " || k.startsWith("arrow")) e.preventDefault(); return; }
@@ -1164,38 +1291,15 @@ addEventListener("keydown", (e) => {
     world3d.snapCameraBack(); // Khi di chuyển WASD lập tức đàn hồi camera về góc chuẩn
     e.preventDefault();
   } else if (k === "e") {
-    const snap = state.snap;
-    if (snap?.service_action?.kind === "boat_serve" && (!snap.hand || snap.hand.order_id || snap.hand.dish_id !== snap.boat?.dish)) {
-      const boat = snap.boat;
-      const words = snap.hand?.order_id
-        ? "Đĩa đó khách bàn đặt rồi, con bưng cho người ta trước đi."
-        : snap.hand
-          ? "Dì đợi cá kèo nướng nghen Út. Món này con để lại trên quầy cho nóng."
-          : boat.delivered
-            ? "Dì gói phần đầu rồi. Còn phần nữa là dì kịp chuyến về."
-            : "Dì ghé lấy hai phần cá kèo nướng. Chín phần nào con bưng ra phần đó, dì gói lá chuối cho.";
-      state.boatReply = { words, until: performance.now() + 5500, run: snap.run_id };
-      e.preventDefault();
-      return;
-    }
-    if (snap?.service_action?.kind === "counter_pick" && snap.counter?.slots.filter(Boolean).length > 1) {
-      down.clear(); pushInput(); state.counterPicker = true; return;
-    }
-    if (snap && snap.started !== false && !snap.finished && snap.nearby_idle_stove) {
-      down.clear(); pushInput();
-      state.cookPicker = { stove: snap.nearby_idle_stove, menu: snap.cooking_menu, sending: false, error: "" };
-      return;
-    }
-    down.add("interact");
+    e.preventDefault();
+    interact(false);
+    return;
   } else if (k === " ") {
     down.add("catch");
     e.preventDefault();
   } else if (k === "r" && e.shiftKey) {
-    down.clear(); pushInput();
-    if (confirm("Chơi lại từ đầu? Tiến trình lượt đang chơi sẽ bị mất.")) {
-      fetch("/restart", { method: "POST" });
-      lastSent = "";
-    }
+    restartPlay();
+    return;
   }
   pushInput();
 });
@@ -1210,7 +1314,8 @@ addEventListener("keyup", (e) => {
 });
 
 addEventListener("blur", () => {
-  down.clear();
+  state.resumeAfterSettings = false;
+  clearMovement();
   pushInput();
   world3d.snapCameraBack();
   if (!state.DEMO) fetch("/focus", { method: "POST", keepalive: true });
@@ -1253,6 +1358,7 @@ hudCanvas.addEventListener("pointerdown", e => {
   }
   const button = state.buttons.find(b => e.clientX >= b.x && e.clientX <= b.x+b.w && e.clientY >= b.y && e.clientY <= b.y+b.h);
   if (button) {
+    if (button.disabled) { suppressClick = true; return; }
     state.pressedButtonId = state.hoverButtonId = button.id;
     state.tap = { id: button.id, at: state.gameTime };
     return;
@@ -1294,7 +1400,7 @@ addEventListener("mousemove", (e) => {
   let found = null;
   for (let i = state.buttons.length - 1; i >= 0; i--) {
     const b = state.buttons[i];
-    if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) { found = b.id; break; }
+    if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) { found = b.disabled ? null : b.id; break; }
   }
   state.hoverButtonId = found;
   hudCanvas.style.cursor = volumeDrag || trackAt(cx,cy) ? "ew-resize" : rightDragging || albumDrag ? "grabbing" :
@@ -1327,7 +1433,7 @@ hudCanvas.addEventListener("click", (e) => {
   for (let i = state.buttons.length - 1; i >= 0; i--) {
     const b = state.buttons[i];
     if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
-      onButton(b.id);
+      if (!b.disabled) onButton(b.id);
       return;
     }
   }
@@ -1342,8 +1448,10 @@ function syncPhaseFromSnap() {
     routeChoiceSynced = true;
   }
   if (snap.paused !== undefined) {
+    if (snap.paused && !state.paused) clearMovement();
     state.paused = !!snap.paused;
     if (state.pauseRequest && state.paused === state.pauseRequest.target) state.pauseRequest = null;
+    finishSettings();
   }
   updateAmbience();
 
@@ -1363,6 +1471,7 @@ function syncPhaseFromSnap() {
 
   if (!userStarted || state.uiScreen === "menu" || state.uiScreen === "album") { lastSimPhase = state.simPhase(); return; }
   const ph = state.simPhase();
+  if (snap.error) { if (state.uiScreen !== "play") setScreen("play"); return; }
   if (snap.finished && state.isDayMode() && snap.summary && snap.reason === "days_complete") {
     try {
       const prior = Number(localStorage.getItem("chonoi_best_score")) || 0;
@@ -1422,13 +1531,22 @@ async function poll() {
   if (state.DEMO && state.DEMO !== "pause") { setTimeout(poll, 200); return; }
   try {
     const r = await fetch("/state", { cache: "no-store" });
-    const next = await r.json();
+    if (!r.ok) throw new Error("Không đọc được lượt chơi.");
+    acceptSnapshot(await r.json());
+  } catch (_) {
+    state.offline = true;
+  }
+  setTimeout(poll, 24);
+}
+function acceptSnapshot(next) {
     // A pending poll may finish after opening the read-only gallery.
-    if (state.DEMO && state.DEMO !== "pause") { setTimeout(poll, 200); return; }
+    if (state.DEMO && state.DEMO !== "pause") return;
     const prev = state.snap;
+    if (prev && (next.run_id < prev.run_id || (next.run_id === prev.run_id && next.tick < prev.tick))) return;
     state.snap = next;
     if (prev && (prev.run_id !== state.snap.run_id || prev.phase !== state.snap.phase)) {
-      down.clear();
+      state.resumeAfterSettings = state.basketExpanded = false;
+      clearMovement();
       lastSent = "";
       state.floaters.length = 0;
       state.captionLines.length = 0;
@@ -1455,16 +1573,13 @@ async function poll() {
       }
       processNewEvents(state.snap.events);
     }
-  } catch (_) {
-    state.offline = true;
-  }
-  setTimeout(poll, 24);
 }
 poll();
 
 // --- Vòng lặp chính 60-120 FPS ---
 const hud = createHudRenderer(ctx, state, world3d);
-const commitmentUi = createCommitmentUi(state);
+const controls = createCanvasControls(state, onButton);
+const commitmentUi = createCommitmentUi(state, world3d, () => { clearMovement(); pushInput(); });
 let lastFrame = performance.now();
 let lastW = 0, lastH = 0, lastDpr = 0;
 
@@ -1530,6 +1645,7 @@ function frame() {
 
   // 2. Vẽ HUD 2D hiện đại đè sắc nét lên trên
   hud.render(w, h);
+  controls.sync();
   commitmentUi.render();
   if (opening.isConnected && !opening.classList.contains("ready")) {
     loading.value = loading.max;
@@ -1581,3 +1697,4 @@ else if (state.DEMO === "surface") {
 window.__CHONOI_3D__ = { world3d, state };
 
 requestAnimationFrame(frame);
+}

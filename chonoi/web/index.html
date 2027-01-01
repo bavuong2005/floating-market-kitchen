@@ -6,7 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quán Ăn Chợ Nổi 3D</title>
   <link rel="preload" href="fonts/Nunito.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%232c6e73'/><path d='M5 21 L16 8 L27 21 Z' fill='%23e8b45c' stroke='%23563a32' stroke-width='2'/></svg>">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" href="/favicon-32.png?v=2" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" sizes="any">
+  <link rel="apple-touch-icon" href="/favicon-180.png?v=2" sizes="180x180">
   <style>
     @font-face {
       font-family: Nunito;
@@ -23,12 +26,12 @@
       height: 100%;
       background: #0c1824;
       color: #fff2d2;
-      font: 18px/1.4 "Segoe UI", "Inter", system-ui, sans-serif;
+      font: 18px/1.4 Nunito, "Segoe UI", system-ui, sans-serif;
       overflow: hidden;
       user-select: none;
     }
 
-    canvas {
+    body > canvas {
       display: block;
       width: 100vw;
       height: 100vh;
@@ -47,6 +50,17 @@
       touch-action: none;
     }
 
+    .spoken {
+      position:fixed;
+      width:1px;
+      height:1px;
+      overflow:hidden;
+      clip-path:inset(50%);
+      white-space:nowrap;
+      top:0;
+      left:0;
+    }
+
     #opening {
       position: fixed;
       inset: 0;
@@ -54,8 +68,7 @@
       display: grid;
       align-content: center;
       justify-items: center;
-      background: radial-gradient(ellipse at 50% 34%, #bcf3db80, transparent 68%),
-                  linear-gradient(#81d6c7, #26948f 50%, #136567 86%, #10565c);
+      background: #124b4a;
       font: 800 clamp(16px, 2.5vmin, 21px)/1.5 Nunito, system-ui, sans-serif;
       color: #fffae4;
       text-shadow: 0 2px 4px #05474680;
@@ -64,12 +77,12 @@
     }
 
     #opening.ready { opacity: 0; }
-    #opening svg { width: clamp(174px, 42vmin, 340px); margin-bottom: 1.2em; }
-    #opening .boat { animation: float 2.5s ease-in-out infinite; transform-origin: 160px 152px; }
+    #opening img { height:auto; width: clamp(174px, 42vmin, 340px); margin-bottom: 1.2em; }
+    #opening img { animation: float 2.5s ease-in-out infinite; transform-origin: 160px 152px; }
     @keyframes float { 50% { transform: translateY(4px) rotate(-2deg); } }
-    #opening.still, #opening.still .boat { animation: none; transition: none; }
+    #opening.still, #opening.still img { animation: none; transition: none; }
     @media (prefers-reduced-motion: reduce) {
-      #opening, #opening .boat { animation: none; transition: none; }
+      #opening, #opening img { animation: none; transition: none; }
     }
     #opening progress {
       appearance: none;
@@ -103,16 +116,29 @@
 
     .fallback-card {
       max-width: 520px;
-      background: #2b1f18;
-      border: 2px solid #e3aa5e;
-      border-radius: 16px;
+      color: #163c3b;
+      background: #fff8e5;
+      border: 2px solid #163c3b;
+      border-radius: 12px;
       padding: 28px;
     }
 
+    .fallback-card a {
+      display:inline-block;
+      padding:10px 28px;
+      border:2px solid #163c3b;
+      border-radius:8px;
+      background:#ffcc62;
+      text-decoration:none;
+      color:#163c3b;
+      font-weight:850;
+    }
+    .fallback-card a:hover {background:#ffdf89}
+    .fallback-card a:focus-visible {outline:3px solid #124b4a;outline-offset:3px}
     .fallback-card h1 {
       margin: 0 0 12px;
-      color: #ffe082;
-      font-size: 26px;
+      color: #124b4a;
+      font: bold 26px/1.3 Cambria, Nunito, serif;
     }
   </style>
   <link rel="stylesheet" href="commitments.css?v=1">
@@ -120,39 +146,19 @@
 
 <body>
   <div id="opening" role="status">
-    <svg viewBox="0 0 320 204" aria-hidden="true">
-      <defs>
-        <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#fffad6"/><stop offset="1" stop-color="#ffc77f"/></linearGradient>
-      </defs>
-      <circle cx="168" cy="93" r="85" fill="#ffeeba" opacity=".19"/>
-      <circle cx="168" cy="93" r="72" fill="url(#dawn)"/>
-      <path d="M10 103h85m-27-11h49m95 14h70m-40-9h65M43 162h41m126 23h63m-35-19h54m-218 23h35m24 8h43" stroke="#fff7cb" stroke-width="5" stroke-linecap="round" opacity=".68"/>
-      <ellipse cx="158" cy="174" rx="97" ry="7" fill="#086062" opacity=".38"/>
-      <g class="boat" stroke="#743e30" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
-        <path d="M68 151v-49m100 55V97m-74 45V98m57 60V97m66 22V40h25" fill="none"/>
-        <path d="M230 51v-9"/><path d="M230 49c28-6 12 37 0 29-10-6-15-25 0-29Z" fill="#fb9f36"/>
-        <path d="M229 50q0-15 23-8-12 12-23 8" fill="#3ca57f"/>
-        <path d="M48 102q4-48 44-48h60q31 0 34 48Z" fill="#fff0b8"/>
-        <path d="M62 100q4-35 25-44h16q-22 14-23 44h21q2-35 19-44h16q-15 13-15 44h22q0-33 6-44h6q9 11 9 44Z" stroke="none" fill="#f3834f"/>
-        <path d="M52 103h131"/>
-        <path d="M202 121q-27-1-29-24 25-1 29 24t9-34q6 18-9 34" fill="#5db371"/>
-        <g stroke-width="2.5">
-          <circle cx="199" cy="126" r="15" fill="#f8b335"/><circle cx="175" cy="137" r="13" fill="#a9c748"/>
-          <circle cx="226" cy="127" r="14" fill="#fc835a"/><circle cx="207" cy="142" r="14" fill="#f4615e"/>
-        </g>
-        <path d="M24 125Q138 163 293 121q-28 47-114 49H117Q51 164 24 125Z" fill="#c06840"/>
-        <path d="M44 138q109 33 225-1" fill="none" stroke="#ffe098" stroke-width="5"/>
-      </g>
-    </svg>
+    <img src="ui-launch.svg" alt="" width="320" height="204">
     <span id="loading-label">Đang dọn quán…</span>
     <progress value="0" max="1" aria-labelledby="loading-label"></progress>
   </div>
   <canvas id="world3d"></canvas>
-  <canvas id="hud2d"></canvas>
+  <canvas id="hud2d" aria-label="Quán nổi Út Vy"></canvas>
+  <nav id="canvas-controls" class="spoken" aria-label="Thao tác trong game"></nav>
+  <p id="canvas-status" class="spoken" role="status" aria-live="polite"></p>
   <div id="webgl-fallback" hidden>
-    <div class="fallback-card">
+    <div class="fallback-card" role="alert">
       <h1>Cần bật WebGL để chơi bản 3D</h1>
-      <p>Trình duyệt hiện chưa bật tăng tốc đồ họa WebGL. Hãy bật Hardware Acceleration trong cài đặt trình duyệt (Edge/Chrome) rồi tải lại trang.</p>
+      <p>Hãy bật tăng tốc đồ họa trong cài đặt trình duyệt, khởi động lại trình duyệt rồi thử lại.</p>
+      <a href="">Thử tải lại</a>
     </div>
   </div>
   <script src="feedback.js"></script>

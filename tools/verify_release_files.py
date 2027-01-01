@@ -12,6 +12,9 @@ def verify(path):
     files = [p for p in (ROOT / 'chonoi').rglob('*')
              if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc']
     files += [ROOT / name for name in ('game.contract.json', 'CREDITS.md')]
+    album = ROOT / 'docs' / 'evolution'
+    if album.is_dir():
+        files += [p for p in album.rglob('*') if p.is_file()]
     with zipfile.ZipFile(path) as archive:
         assert len(archive.namelist()) == len(set(archive.namelist())), 'duplicate members'
         assert archive.testzip() is None, 'archive CRC failure'
