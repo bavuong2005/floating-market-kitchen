@@ -1,0 +1,96 @@
+[
+  {
+    "quality": "high",
+    "mode": "on",
+    "renderer_lifecycle_40_cycles": {
+      "active": 2,
+      "afterClear": 0,
+      "pool": [
+        1,
+        1
+      ],
+      "templates": 2
+    }
+  },
+  {
+    "quality": "high",
+    "mode": "on",
+    "actors": [
+      {
+        "id": "hoc_sinh_nu",
+        "rig": true,
+        "joints": 25,
+        "stage": "dock"
+      },
+      {
+        "id": "hoc_sinh_nam",
+        "rig": true,
+        "joints": 20,
+        "stage": "dock"
+      }
+    ],
+    "assetRequests": 2,
+    "status": "PASS"
+  },
+  {
+    "quality": "high",
+    "mode": "off",
+    "actors": [],
+    "assetRequests": 0,
+    "status": "PASS"
+  },
+  {
+    "quality": "high",
+    "mode": "missing",
+    "actors": [],
+    "assetRequests": 2,
+    "status": "PASS"
+  },
+  {
+    "quality": "low",
+    "mode": "on",
+    "renderer_lifecycle_40_cycles": {
+      "active": 2,
+      "afterClear": 0,
+      "pool": [
+        1,
+        1
+      ],
+      "templates": 2
+    }
+  },
+  {
+    "quality": "low",
+    "mode": "on",
+    "actors": [
+      {
+        "id": "hoc_sinh_nu",
+        "rig": true,
+        "joints": 25,
+        "stage": "dock"
+      },
+      {
+        "id": "hoc_sinh_nam",
+        "rig": true,
+        "joints": 20,
+        "stage": "dock"
+      }
+    ],
+    "assetRequests": 2,
+    "status": "PASS"
+  },
+  {
+    "quality": "low",
+    "mode": "off",
+    "actors": [],
+    "assetRequests": 0,
+    "status": "PASS"
+  },
+  {
+    "quality": "low",
+    "mode": "missing",
+    "actors": [],
+    "assetRequests": 2,
+    "status": "PASS"
+  }
+]

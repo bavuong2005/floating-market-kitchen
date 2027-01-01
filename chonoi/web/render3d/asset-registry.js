@@ -17,7 +17,7 @@ import { enhanceGlbMaterials } from "./painted-textures.js";
  *   + Rơi êm về animation thủ tục nếu model tĩnh hoặc chưa có clip tương ứng.
  */
 
-function cloneWithSkeleton(source) {
+export function cloneWithSkeleton(source) {
   const sourceLookup = new Map();
   const cloneLookup = new Map();
   const clone = source.clone(true);

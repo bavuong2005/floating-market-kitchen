@@ -155,6 +155,7 @@ export async function createWorld3D(canvas, opts = {}) {
   }
 
   function renderShowcase(mode, dt, reducedMotion, story) {
+    if (activeKind === 'quan') quan.students.clear();
     activeKind = "river";
     river.updateShowcase(dt, mode, reducedMotion, story, width, height);
     const shot = mode === 'album' ? 'album/'+story.album.index : mode;
@@ -168,6 +169,7 @@ export async function createWorld3D(canvas, opts = {}) {
       const shot = optsState.closeUp || 'quan';
       renderWithPipeline(quan.scene, quan.camera, true, shot, dt, optsState.reducedMotion);
     } else {
+      if (activeKind === 'quan') quan.students.clear();
       activeKind = "river";
       river.update(snap, dt, optsState);
       renderWithPipeline(river.scene, river.camera, false, 'gather', dt, optsState.reducedMotion);

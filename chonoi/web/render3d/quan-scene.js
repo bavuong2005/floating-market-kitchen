@@ -1,4 +1,5 @@
 import { DishTransfer } from "./dish-transfer.js";
+import { StudentGroup } from "./student-group.js";
 import { celebrate, poseDining, poseDock, poseService } from "./character-motion.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { createQuanLighting } from "./lighting.js";
@@ -40,27 +41,31 @@ const VY_SCALE = 1.24;
 const GUESTS = ["guest_young_woman", "guest_girl_mai", "guest_elder", "guest_man", "guest_woman"];
 const GUEST_NAMES = { guest_young_woman: "Lan", guest_girl_mai: "Bé Mai" };
 
-export function guestLooks(customers, tables, boat, guests = [], day = 1) {
+export function guestLooks(customers, tables, boat, guests = [], day = 1, tickets = []) {
   const looks = new Map();
   const used = new Set();
   if (boat) used.add("guest_woman");
   for (const c of customers) {
-    if (!c.guest_sprite) continue;
-    looks.set(c.table_id, c.guest_sprite);
-    used.add(c.guest_sprite);
+    // V4 seats an appointment by buyer id, even before its v2 debut day.
+    const sprite = c.guest_sprite || (c.guest_id && guests.find(g => g.id === c.guest_id)?.sprite);
+    if (!sprite) continue;
+    looks.set(c.table_id, sprite);
+    used.add(sprite);
   }
+  const booked = new Set(tickets.filter(t => t.kind === 'appointment' && t.status === 'pending').map(t => t.buyer));
+  const reserved = guests.filter(g => g.from_day <= day || booked.has(g.id)).map(g => g.sprite);
   for (const c of customers) {
     const prev = tables.get(c.table_id);
-    if (c.guest_sprite || !prev?.guestKind || prev.customerId !== c.id || used.has(prev.guestKind)) continue;
+    if (looks.has(c.table_id) || !prev?.guestKind || prev.customerId !== c.id || used.has(prev.guestKind)) continue;
     looks.set(c.table_id, prev.guestKind);
     used.add(prev.guestKind);
   }
   // Keep the named guests free for their own order later in this shift.
-  const reserved = guests.filter(g => g.from_day <= day).map(g => g.sprite);
   const ordinary = GUESTS.filter(id => !reserved.includes(id));
-  for (const c of customers) {
+  const number = c => Number(c.id?.match(/\d+$/)?.[0]) || 1;
+  for (const c of [...customers].sort((a, b) => number(a) - number(b))) {
     if (looks.has(c.table_id)) continue;
-    const start = ((Number(c.id?.match(/\d+$/)?.[0]) || 1) - 1) % (ordinary.length || 1);
+    const start = (number(c) - 1) % (ordinary.length || 1);
     const choices = [...ordinary.slice(start), ...ordinary.slice(0,start), ...reserved];
     for (const key of choices) {
       if (used.has(key)) continue;
@@ -72,7 +77,7 @@ export function guestLooks(customers, tables, boat, guests = [], day = 1) {
   return looks;
 }
 
-function seatGuest(actor, isChild, cushion) {
+export function seatGuest(actor, isChild, cushion) {
   const p = actor.userData.parts;
   actor.userData.restScale ??= actor.scale.clone();
   actor.scale.copy(actor.userData.restScale).multiplyScalar(isChild || actor.userData.isExternal ? VY_SCALE : 1.14);
@@ -136,6 +141,7 @@ export class QuanScene3D {
     this.stoveEntries = new Map();
     this.tableEntries = new Map();
     this.guestPool = new Map();
+    this.students = new StudentGroup(this, VY_SCALE);
     this.transfers = [];
     this.counterEntry = null;
     this.coolerMesh = null;
@@ -291,6 +297,7 @@ export class QuanScene3D {
     ao.scale.set(sx, 1, sz);
     ao.position.y = 0.013;
     target.add(ao);
+    return ao;
   }
 
   _buildDynamicProps() {
@@ -404,6 +411,7 @@ export class QuanScene3D {
   }
 
   clearDynamic() {
+    this.students.clear();
     this.fx.clear();
     this.traumaShake.reset();
     this.playerPop.reset();
@@ -452,6 +460,7 @@ export class QuanScene3D {
     if (!events || !events.length) return;
     for (const e of events) {
       const d = e.data || {};
+      if (e.name === "served") this.students.served(d, snap);
       if (["served", "table_cleaned", "fish_turned", "cook_started", "dish_picked",
           "counter_picked", "counter_placed", "boat_loaded", "boat_paid"].includes(e.name)) {
         this._serviceGesture(e.name, d, snap, reducedMotion);
@@ -738,7 +747,7 @@ export class QuanScene3D {
     // 4 Bàn T1..T4 & Khách ngồi
     const byTable = {};
     for (const c of snap?.customers || []) byTable[c.table_id] = c;
-    const looks = guestLooks(snap?.customers || [], this.tableEntries, snap?.boat, meta.vision?.guests, day);
+    const looks = guestLooks(snap?.customers || [], this.tableEntries, snap?.boat, meta.vision?.guests, day, snap?.depth_v4?.tickets);
     // Detach departing guests before filling seats, irrespective of table order.
     for (const [id, entry] of this.tableEntries) {
       if (entry.customerId !== byTable[id]?.id || entry.guestKind !== looks.get(id)) this._returnGuest(entry);
@@ -798,7 +807,9 @@ export class QuanScene3D {
             // A waiting diner acknowledges Vy as she approaches the table.
             const dx = this.playerState.x-tb.pos[0], dz = tb.pos[1]-this.playerState.z;
             const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(dx,dz),2,5);
-            const gaze = near * THREE.MathUtils.clamp(Math.atan2(dx,Math.max(.9,dz)), -.41, .41);
+            const friends = child && !angry && !reducedMotion && cust.state === 'waiting'
+              ? this.students.friendGaze(cust, tp.x, tp.z) : 0;
+            const gaze = lerp(friends, THREE.MathUtils.clamp(Math.atan2(dx,Math.max(.9,dz)), -.41, .41), near);
             if (cust.state !== "eating" || reducedMotion) entry.thanksAt = undefined;
             const thanks = entry.thanksAt === undefined ? Infinity : this.time - entry.thanksAt;
             const eating = cust.state === "eating" && !(entry.arrivesAt > this.time) && thanks >= .51;
@@ -840,7 +851,7 @@ export class QuanScene3D {
       const atDock = snap.phase_tick >= boat.arrival && snap.phase_tick < boat.departure;
       this.deliveryGroup.visible = atDock;
       // Dì Sáu can also have a named table order on the same evening.
-      this.deliveryGuest.visible = !snap.customers?.some(c => c.guest_sprite === "guest_woman");
+      this.deliveryGuest.visible = ![...looks.values()].includes("guest_woman");
       if (atDock) {
         if (this.deliveryGuest.userData.parts?.marketRig) {
           poseDock(this.deliveryGuest.userData.parts, this.time, reducedMotion, { greeting: true, pitch: -.18, offset: 1.7 });
@@ -965,6 +976,7 @@ export class QuanScene3D {
       this.playerState.handDish = this._syncDishAnchor(parts.handAnchor, this.playerState.handDish, handDishId, parts.marketRig ? 0.39 : 0.58);
     }
 
+    this.students.update(snap, dt, { paused, reducedMotion, showcase });
     for (let i = this.transfers.length-1; i >= 0; i--) {
       if (!this.transfers[i].update(this.time, reducedMotion)) this.transfers.splice(i,1);
     }
@@ -1039,13 +1051,13 @@ export class QuanScene3D {
 
   projectFaces(width, height) {
     const faces = Object.create(null);
-    const add = (id, mesh) => {
+    const add = (id, mesh, centerY = 1.13) => {
       if (!mesh?.parent || !mesh.visible) return;
       const head = mesh.userData.parts?.head;
       const center = this._tmpVec;
       if (mesh.userData.parts?.marketRig) head.localToWorld(center.set(0, .17, .035));
       else if (head?.isObject3D && !head.isBone) head.getWorldPosition(center);
-      else mesh.localToWorld(center.set(0, 1.13, 0));
+      else mesh.localToWorld(center.set(0, centerY, 0));
       const a = this._projectPoint(this._tmpProj.copy(center).addScaledVector(this.camera.up, 0.52), width, height);
       const b = this._projectPoint(this._tmpProj.copy(center).addScaledVector(this.camera.up, -0.49), width, height);
       const r = Math.max(13, Math.abs(b.y - a.y) * 0.6);
@@ -1055,6 +1067,9 @@ export class QuanScene3D {
     };
     add("player", this.playerMesh);
     add("ba_tu", this.baTuMesh);
+    // The compact HUD can place an expanded T2 ticket below the diner on
+    // a narrow phone. Protect both faces using the existing occupied list.
+    for (const { actor, feet } of this.students.pupils) add(actor.id, feet, .87);
     if (this.deliveryGroup?.visible) add("boat", this.deliveryGuest);
     for (const [id, entry] of this.tableEntries) {
       add(id, entry.guestMesh);
@@ -1067,6 +1082,7 @@ export class QuanScene3D {
   }
 
   dispose() {
+    this.students.dispose();
     if (this.unsubscribe) this.unsubscribe();
     this.deckTexture.dispose();
     this.contactAoGeo.dispose();

@@ -58,3 +58,9 @@ Không cần xóa bản lưu trữ để dùng snapshot Git trên một nhánh m
 Đã khôi phục thử toàn bộ 752 tệp của coder2-007 sang thư mục mới, kiểm SHA-256 từng tệp và xác nhận không kích hoạt con trỏ Git cũ. Thư mục thử do đợt này tạo đã được xóa sau khi kiểm. Xem [restore-check.json](proof/worktree-consolidation/restore-check.json).
 
 Công cụ có năm bài kiểm thử cho loại trùng nội dung, khôi phục binary và log bị ignore, từ chối ghi đè, phát hiện archive hỏng, đường dẫn vượt phạm vi và lỗi đọc thư mục. Pre-push chạy toàn bộ unittest, kiểm tất định ba mode và mã thoát đầu vào sai. Log cuối ở [thư mục bằng chứng](proof/worktree-consolidation/).
+
+## Cập nhật vị trí bản sao
+
+ZIP dự phòng đã chuyển sang C:/Users/ASUS/.codex/visualizations/2026/12/31/01a2cb07-199b-7ea3-aa38-c5c6284c850f/runtime-cache/legacy-worktrees-2027-01-01.zip để có chỗ đóng gói. Đã so SHA-256 nguồn và đích trước khi bỏ ZIP ở vị trí cũ. Kích thước và checksum giữ nguyên. Tệp dist/worktree-archive/2027-01-01/legacy-worktrees.location.json ghi vị trí mới. Các ví dụ verify/restore phía trên cần dùng đường dẫn ZIP mới. Manifest, recovery ref và sáu worktree vẫn ở ổ D. Đây vẫn là bản sao trên cùng máy.
+
+Nhánh feat/v41-student-integration chọn gói actors-v1 từ rig-008 và hành vi từ student-008. Chi tiết ở [báo cáo học sinh](v413-students.md). Nội dung kho lưu trữ giữ nguyên.

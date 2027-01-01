@@ -1,0 +1,168 @@
+{
+  "version": "actors-v1",
+  "axes": {
+    "up": "+Y",
+    "front": "+Z",
+    "origin": "center of soles",
+    "restHeight": 1.0
+  },
+  "inputs": [
+    {
+      "path": "mesh-v1/hoc_sinh_nam.glb",
+      "kind": "hoc_sinh_nam",
+      "bytes": 890264,
+      "sha256": "4488497c04de996e5ce665602c2e1eb4362a6a6423f9efa145bfe510105d9635"
+    },
+    {
+      "path": "mesh-v1/hoc_sinh_nu.glb",
+      "kind": "hoc_sinh_nu",
+      "bytes": 994284,
+      "sha256": "e3495391f0f30ed0167a04d02f6f9026d038094112da2de9fa9f52cb5e87acf4"
+    }
+  ],
+  "sourceReadySHA256": "a3f4eaff22f1772ead626739b5fbba51813007446552b1ad59892d88670c4612",
+  "files": [
+    {
+      "path": "hoc_sinh_nam.glb",
+      "role": "actor",
+      "kind": "hoc_sinh_nam",
+      "bytes": 1030704,
+      "sha256": "1bf0f8d88b572a3801e7020c4f5accdbaac47d334d5c6498797d9feb40d61dcd",
+      "inputSha256": "4488497c04de996e5ce665602c2e1eb4362a6a6423f9efa145bfe510105d9635",
+      "axes": {
+        "up": "+Y",
+        "front": "+Z",
+        "origin": "center of soles",
+        "restHeight": 1.0
+      },
+      "bounds": {
+        "min": [
+          -0.32544127106666565,
+          0.0,
+          -0.3053753972053528
+        ],
+        "max": [
+          0.30971524119377136,
+          1.0,
+          0.22141800820827484
+        ],
+        "height": 1
+      },
+      "triangles": 15600,
+      "vertices": 11445,
+      "atlas": [
+        1536,
+        1536
+      ],
+      "capabilities": {
+        "rig": true,
+        "skin": true,
+        "joints": 20,
+        "influences": 4,
+        "clips": [],
+        "blink": true,
+        "face": "painted capsule + per-instance rest-space shader",
+        "fingerJoints": false,
+        "toeJoints": false,
+        "morphTargets": false
+      }
+    },
+    {
+      "path": "hoc_sinh_nu.glb",
+      "role": "actor",
+      "kind": "hoc_sinh_nu",
+      "bytes": 1144620,
+      "sha256": "0a944ef3f9c65eedb3afa458fed9a4d5463e0d5992a43f222299bc309606f2aa",
+      "inputSha256": "e3495391f0f30ed0167a04d02f6f9026d038094112da2de9fa9f52cb5e87acf4",
+      "axes": {
+        "up": "+Y",
+        "front": "+Z",
+        "origin": "center of soles",
+        "restHeight": 1.0
+      },
+      "bounds": {
+        "min": [
+          -0.33169227838516235,
+          0.0,
+          -0.33396148681640625
+        ],
+        "max": [
+          0.3313367962837219,
+          1.0,
+          0.22556433081626892
+        ],
+        "height": 1
+      },
+      "triangles": 15600,
+      "vertices": 12217,
+      "atlas": [
+        1536,
+        1536
+      ],
+      "capabilities": {
+        "rig": true,
+        "skin": true,
+        "joints": 25,
+        "influences": 4,
+        "clips": [],
+        "blink": true,
+        "face": "painted capsule + per-instance rest-space shader",
+        "fingerJoints": false,
+        "toeJoints": false,
+        "morphTargets": false
+      }
+    },
+    {
+      "path": "pupil-rig-adapter.js",
+      "role": "adapter",
+      "bytes": 9648,
+      "sha256": "470977fde107ac1e1ffc7260ca81af5275cfd5f5f0915c119fb37612859c55c7",
+      "export": "bindPupil(root, kind)",
+      "destination": "chonoi/web/render3d/pupil-rig-adapter.js"
+    }
+  ],
+  "capabilities": {
+    "skin": true,
+    "rig": true,
+    "face": "per-instance capsule shader including lid shape and normals",
+    "blink": true,
+    "clips": [],
+    "actions": [
+      "idle",
+      "walk",
+      "turn",
+      "look",
+      "talk",
+      "react"
+    ]
+  },
+  "tests": [
+    "tests/test_character_pupils.mjs",
+    "tests/fixtures/character-rig/pupil-sequence.mjs",
+    "specs/008-parallel-sessions/results/rig/qa/pupils.cjs",
+    "specs/008-parallel-sessions/results/rig/qa/pupil_motion.py"
+  ],
+  "evidence": [
+    {
+      "path": "pupils/actors-high.mp4",
+      "sha256": "2825730472a1d313abadf699a50d5bec835117dd2eec500499d4a3379de6fe2d",
+      "frames": 360,
+      "fps": 30
+    },
+    {
+      "path": "pupils/actors-low.mp4",
+      "sha256": "ae6d37526dff937120a45d91fe72e5f3281b944cae3f433cdd0a79922d3dd85b",
+      "frames": 360,
+      "fps": 30
+    }
+  ],
+  "usage": [
+    "Use a fresh cloneWithSkeleton(gltf.scene) per pupil and call bindPupil(clone,kind). Pass seconds, world speed, phase as normalized gait cycle, blink as closure 0..1 and lookYaw in radians. Scene owns root position, yaw and phase.",
+    "update(state) once per tick. paused freezes. reset() returns to A-pose. dispose() releases instance material and skeleton. Owner closes shared geometry, texture and original material at cache shutdown."
+  ],
+  "limitations": [
+    "Tested on two phase sequences per kind. No new non-adjacent skeletal overlaps on those sequences. Input includes near-degenerate folds (29/182 baseline pairs). Not universal collision clearance.",
+    "Turn/look driven by lookYaw. Talk uses gestures and nods with the original painted smile. No phonemes. No finger/toe detail.",
+    "Standalone WebGL fixtures. Task 1 owns NPC integration. Human art signoff pending."
+  ]
+}

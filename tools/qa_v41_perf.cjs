@@ -11,13 +11,13 @@ const quant=(v,p)=>v.sort((x,y)=>x-y)[Math.min(v.length-1,Math.floor(v.length*p)
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHONOI_CHROME,args:['--enable-unsafe-swiftshader']});
  const results=[];
- try{for(const scene of ['river','hand'])for(let trial=0;trial<3;trial++){
+ try{for(const scene of (process.env.QA_SCENES?.split(',')||['river','hand']))for(let trial=0;trial<3;trial++){
   const server=spawn('python3',['-u','-m','tools.qa_v41_fixture_server','dist/qa/v41-fixtures/'+scene+'.json'],{windowsHide:true,stdio:['ignore','pipe','inherit']});
   let page;
   try{
    const line=(await once(createInterface({input:server.stdout}),'line'))[0];
    page=await browser.newPage({viewport:{width:1280,height:720}});
-   await page.addInitScript(()=>localStorage.setItem('chonoi_v4_prefs',JSON.stringify({quality:'high'})));
+   await page.addInitScript(quality=>localStorage.setItem('chonoi_v4_prefs',JSON.stringify({quality})),process.env.QA_QUALITY||'high');
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/v4.js',async route=>{
     const response=await route.fetch();
@@ -27,7 +27,8 @@ const quant=(v,p)=>v.sort((x,y)=>x-y)[Math.min(v.length-1,Math.floor(v.length*p)
      .replace('requestAnimationFrame(frame);\n  }','if(window.__sample)window.__sample.push({work:performance.now()-started,at:now});requestAnimationFrame(frame);\n  }');
     await route.fulfill({response,body:s});
    });
-   await page.goto(line.trim());await page.waitForSelector('.ready',{state:'attached',timeout:25000});
+   const url=new URL(line.trim());if(process.env.QA_STUDENTS)url.searchParams.set('students',process.env.QA_STUDENTS);
+   await page.goto(url.href);await page.waitForSelector('.ready',{state:'attached',timeout:25000});
    const state=()=>page.evaluate(()=>fetch('/state').then(r=>r.json()));
    if((await state()).paused){await page.keyboard.press('p');await page.waitForTimeout(400);}
    assert.equal((await state()).paused,false);
