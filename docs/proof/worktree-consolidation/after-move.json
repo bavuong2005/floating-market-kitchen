@@ -1,0 +1,44 @@
+[
+  {
+    "name": "coder2-007",
+    "file_count": 752,
+    "file_inventory_and_sizes_unchanged": true,
+    "branch_and_head_unchanged": true,
+    "working_status_unchanged": true
+  },
+  {
+    "name": "integration-007",
+    "file_count": 695,
+    "file_inventory_and_sizes_unchanged": true,
+    "branch_and_head_unchanged": true,
+    "working_status_unchanged": true
+  },
+  {
+    "name": "rig-008",
+    "file_count": 4347,
+    "file_inventory_and_sizes_unchanged": true,
+    "branch_and_head_unchanged": true,
+    "working_status_unchanged": true
+  },
+  {
+    "name": "student-008",
+    "file_count": 1436,
+    "file_inventory_and_sizes_unchanged": true,
+    "branch_and_head_unchanged": true,
+    "working_status_unchanged": true
+  },
+  {
+    "name": "ta-007",
+    "file_count": 2168,
+    "file_inventory_and_sizes_unchanged": true,
+    "branch_and_head_unchanged": true,
+    "working_status_unchanged": true
+  },
+  {
+    "name": "visual-008",
+    "file_count": 5202,
+    "file_inventory_and_sizes_unchanged": true,
+    "branch_and_head_unchanged": true,
+    "working_status_unchanged": true
+  }
+]

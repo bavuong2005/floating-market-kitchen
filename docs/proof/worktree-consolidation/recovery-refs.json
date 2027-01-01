@@ -1,0 +1,44 @@
+[
+  {
+    "name": "coder2-007",
+    "base": "9ec8ec3cef52c4da35297a4d703298b178a28cf0",
+    "ref": "refs/archive/2027-01-01/coder2-007",
+    "commit": "e929ac573502de57c902d911f44e765466d5ee3e",
+    "selected_paths": 705
+  },
+  {
+    "name": "integration-007",
+    "base": "9ec8ec3cef52c4da35297a4d703298b178a28cf0",
+    "ref": "refs/archive/2027-01-01/integration-007",
+    "commit": "5ce12b3cb61801c972166709855f502d41ace4ec",
+    "selected_paths": 687
+  },
+  {
+    "name": "rig-008",
+    "base": "9ec8ec3cef52c4da35297a4d703298b178a28cf0",
+    "ref": "refs/archive/2027-01-01/rig-008",
+    "commit": "71f8815f8da922acf2a8fb26d31e495f0265691d",
+    "selected_paths": 712
+  },
+  {
+    "name": "student-008",
+    "base": "9ec8ec3cef52c4da35297a4d703298b178a28cf0",
+    "ref": "refs/archive/2027-01-01/student-008",
+    "commit": "e7294ecae1d08b2df66163f8839a4b1c1e23cbe6",
+    "selected_paths": 728
+  },
+  {
+    "name": "ta-007",
+    "base": "9ec8ec3cef52c4da35297a4d703298b178a28cf0",
+    "ref": "refs/archive/2027-01-01/ta-007",
+    "commit": "62d7ea351e769e9c32f102e9bda9684eceeedf97",
+    "selected_paths": 681
+  },
+  {
+    "name": "visual-008",
+    "base": "9ec8ec3cef52c4da35297a4d703298b178a28cf0",
+    "ref": "refs/archive/2027-01-01/visual-008",
+    "commit": "986307defb1f0bd1e88e50ae79d70ffa9b1ef596",
+    "selected_paths": 778
+  }
+]

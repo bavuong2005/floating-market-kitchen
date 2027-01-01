@@ -1,0 +1,7 @@
+PASS source inventory and SHA256 coder2-007 752
+PASS source inventory and SHA256 integration-007 695
+PASS source inventory and SHA256 rig-008 4347
+PASS source inventory and SHA256 student-008 1436
+PASS source inventory and SHA256 ta-007 2168
+PASS source inventory and SHA256 visual-008 5202
+PASS archive 1856759925 ae39345af89971f8ef862ea9b2c717cd2d9da51b86742f018eb2a176e6290693
