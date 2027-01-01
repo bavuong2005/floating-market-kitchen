@@ -1,0 +1,114 @@
+{
+  "source_commit": "eedb532337ee0b470dc06d90630ef457cf88e433",
+  "human_results": null,
+  "runs": [
+    {
+      "seed": 1,
+      "policy": "shore",
+      "errors": [],
+      "profit": 131,
+      "rep_u": 360,
+      "money": 131,
+      "ticks": 19155
+    },
+    {
+      "seed": 1,
+      "policy": "deep",
+      "errors": [],
+      "profit": 1571,
+      "rep_u": 408,
+      "money": 1571,
+      "ticks": 50554
+    },
+    {
+      "seed": 1,
+      "policy": "featured",
+      "errors": [],
+      "profit": 1467,
+      "rep_u": 417,
+      "money": 1467,
+      "ticks": 55629
+    },
+    {
+      "seed": 1,
+      "policy": "appointments",
+      "errors": [],
+      "profit": 1241,
+      "rep_u": 471,
+      "money": 1241,
+      "ticks": 59351
+    },
+    {
+      "seed": 1,
+      "policy": "mixed",
+      "errors": [],
+      "profit": 1263,
+      "rep_u": 492,
+      "money": 1263,
+      "ticks": 59022
+    },
+    {
+      "seed": 1,
+      "policy": "idle",
+      "errors": [],
+      "profit": -300,
+      "rep_u": 276,
+      "money": 0,
+      "ticks": 10
+    },
+    {
+      "seed": 7,
+      "policy": "shore",
+      "errors": [],
+      "profit": 177,
+      "rep_u": 366,
+      "money": 177,
+      "ticks": 19155
+    },
+    {
+      "seed": 7,
+      "policy": "deep",
+      "errors": [],
+      "profit": 1121,
+      "rep_u": 417,
+      "money": 1121,
+      "ticks": 54560
+    },
+    {
+      "seed": 7,
+      "policy": "featured",
+      "errors": [],
+      "profit": 1446,
+      "rep_u": 462,
+      "money": 1446,
+      "ticks": 60207
+    },
+    {
+      "seed": 7,
+      "policy": "appointments",
+      "errors": [],
+      "profit": 1444,
+      "rep_u": 486,
+      "money": 1444,
+      "ticks": 58116
+    },
+    {
+      "seed": 7,
+      "policy": "mixed",
+      "errors": [],
+      "profit": 1461,
+      "rep_u": 500,
+      "money": 1461,
+      "ticks": 58148
+    },
+    {
+      "seed": 7,
+      "policy": "idle",
+      "errors": [],
+      "profit": -300,
+      "rep_u": 276,
+      "money": 0,
+      "ticks": 10
+    }
+  ]
+}

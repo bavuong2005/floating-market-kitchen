@@ -1,0 +1,594 @@
+one 3 files backed up
+two 3 files backed up
+PASS verified all 3 unique objects
+test_complete_backup_deduplicates_and_restores_without_git_pointer (test_archive_worktrees.ArchiveWorktreesTests.test_complete_backup_deduplicates_and_restores_without_git_pointer) ... ok
+test_corrupt_object_is_rejected (test_archive_worktrees.ArchiveWorktreesTests.test_corrupt_object_is_rejected) ... ok
+test_restore_rejects_windows_path_escape (test_archive_worktrees.ArchiveWorktreesTests.test_restore_rejects_windows_path_escape) ... ok
+test_source_path_escape_is_rejected (test_archive_worktrees.ArchiveWorktreesTests.test_source_path_escape_is_rejected) ... ok
+test_unreadable_subdirectory_aborts_instead_of_silently_skipping (test_archive_worktrees.ArchiveWorktreesTests.test_unreadable_subdirectory_aborts_instead_of_silently_skipping) ... ok
+test_all_species_guaranteed_across_many_seeds (test_campaign_v41.Campaign41Tests.test_all_species_guaranteed_across_many_seeds) ... ok
+test_calm_ring_uses_authoritative_still_ticks (test_campaign_v41.Campaign41Tests.test_calm_ring_uses_authoritative_still_ticks) ... ok
+test_checkpoint_continuation_retains_shared_streams_and_finances (test_campaign_v41.Campaign41Tests.test_checkpoint_continuation_retains_shared_streams_and_finances) ... ok
+test_crocodile_drops_cheapest_then_stalest_and_preserves_order (test_campaign_v41.Campaign41Tests.test_crocodile_drops_cheapest_then_stalest_and_preserves_order) ... ok
+test_day_five_budget_is_reachable_for_every_featured_choice (test_campaign_v41.Campaign41Tests.test_day_five_budget_is_reachable_for_every_featured_choice) ... ok
+test_failed_surface_strike_has_feedback (test_campaign_v41.Campaign41Tests.test_failed_surface_strike_has_feedback) ... ok
+test_financial_ending_requires_both_profit_and_reputation (test_campaign_v41.Campaign41Tests.test_financial_ending_requires_both_profit_and_reputation) ... ok
+test_held_pause_input_toggles_only_once_and_clears_movement (test_campaign_v41.Campaign41Tests.test_held_pause_input_toggles_only_once_and_clears_movement) ... ok
+test_idle_cannot_earn_an_ending_and_never_enters_debt (test_campaign_v41.Campaign41Tests.test_idle_cannot_earn_an_ending_and_never_enters_debt) ... ok
+test_invalid_calendar_is_rejected_without_mutation (test_campaign_v41.Campaign41Tests.test_invalid_calendar_is_rejected_without_mutation) ... ok
+test_legacy_parameters_are_unchanged (test_campaign_v41.Campaign41Tests.test_legacy_parameters_are_unchanged) ... ok
+test_live_story_and_ending_match_financial_outcome (test_campaign_v41.Campaign41Tests.test_live_story_and_ending_match_financial_outcome) ... ok
+test_modal_requires_actual_pause_and_safe_command (test_campaign_v41.Campaign41Tests.test_modal_requires_actual_pause_and_safe_command) ... ok
+test_move_and_catch_cannot_bypass_warning (test_campaign_v41.Campaign41Tests.test_move_and_catch_cannot_bypass_warning) ... ok
+test_paused_modal_command_does_not_consume_time (test_campaign_v41.Campaign41Tests.test_paused_modal_command_does_not_consume_time) ... ok
+test_phase_transition_from_paused_modal_starts_next_day_unpaused (test_campaign_v41.Campaign41Tests.test_phase_transition_from_paused_modal_starts_next_day_unpaused) ... ok
+test_river_forecast_applies_actual_depth_and_current (test_campaign_v41.Campaign41Tests.test_river_forecast_applies_actual_depth_and_current) ... ok
+test_baked_skins (test_characters.TestCharacters.test_baked_skins) ... ok
+test_cast (test_characters.TestCharacters.test_cast) ... ok
+test_scenery_generator_keeps_all_external_models (test_characters.TestCharacters.test_scenery_generator_keeps_all_external_models) ... ok
+test_reader_caps_actual_content_without_stat (test_checkpoint_reliability.CheckpointReliabilityTests.test_reader_caps_actual_content_without_stat) ... ok
+test_s01_production_node_boundaries (test_checkpoint_reliability.CheckpointReliabilityTests.test_s01_production_node_boundaries) ... ok
+test_s02_production_exact_utf8_envelope_boundaries (test_checkpoint_reliability.CheckpointReliabilityTests.test_s02_production_exact_utf8_envelope_boundaries) ... ok
+test_s03_two_rejected_large_writes_preserve_both_generations (test_checkpoint_reliability.CheckpointReliabilityTests.test_s03_two_rejected_large_writes_preserve_both_generations) ... ok
+test_s04_reader_candidate_primary_share_full_validation (test_checkpoint_reliability.CheckpointReliabilityTests.test_s04_reader_candidate_primary_share_full_validation) ... ok
+test_s05_bad_or_absent_backup_and_valid_primary_remains_until_commit (test_checkpoint_reliability.CheckpointReliabilityTests.test_s05_bad_or_absent_backup_and_valid_primary_remains_until_commit) ... ok
+test_s05_corrupt_primary_preserves_backup_on_failure_and_success (test_checkpoint_reliability.CheckpointReliabilityTests.test_s05_corrupt_primary_preserves_backup_on_failure_and_success) ... ok
+test_s06_candidate_and_backup_write_short_write_flush_fsync (test_checkpoint_reliability.CheckpointReliabilityTests.test_s06_candidate_and_backup_write_short_write_flush_fsync) ... ok
+test_s06_mkdir_temp_create_and_unknown_primary_io_fail_closed (test_checkpoint_reliability.CheckpointReliabilityTests.test_s06_mkdir_temp_create_and_unknown_primary_io_fail_closed) ... ok
+test_s06_no_known_good_copy_does_not_claim_recovery (test_checkpoint_reliability.CheckpointReliabilityTests.test_s06_no_known_good_copy_does_not_claim_recovery) ... ok
+test_s06_s07_replace_failures_leave_primary_at_a (test_checkpoint_reliability.CheckpointReliabilityTests.test_s06_s07_replace_failures_leave_primary_at_a) ... ok
+test_s07_post_commit_cleanup_failure_is_success (test_checkpoint_reliability.CheckpointReliabilityTests.test_s07_post_commit_cleanup_failure_is_success) ... ok
+test_s11_shared_graph_identity_and_deterministic_continuation (test_checkpoint_reliability.CheckpointReliabilityTests.test_s11_shared_graph_identity_and_deterministic_continuation) ... ok
+test_s14_windows_path_convention_and_two_generation_recovery (test_checkpoint_reliability.CheckpointReliabilityTests.test_s14_windows_path_convention_and_two_generation_recovery) ... ok
+test_checkpoint_body_without_ruleset_key_still_loads (test_checkpoint_ruleset.CheckpointRulesetTests.test_checkpoint_body_without_ruleset_key_still_loads)
+Hình dạng legacy THẬT: body không có khóa `ruleset_version` (write() hiện luôn ghi khóa null). ... ok
+test_checkpoint_ruleset_mismatch (test_checkpoint_ruleset.CheckpointRulesetTests.test_checkpoint_ruleset_mismatch) ... ok
+test_checkpoint_same_ruleset_roundtrips (test_checkpoint_ruleset.CheckpointRulesetTests.test_checkpoint_same_ruleset_roundtrips) ... ok
+test_legacy_checkpoint_without_ruleset_key_still_loads (test_checkpoint_ruleset.CheckpointRulesetTests.test_legacy_checkpoint_without_ruleset_key_still_loads)
+Hồ sơ do code CŨ ghi ra không có `ruleset_version` -> đọc được bằng store có ruleset. ... ok
+test_board_does_not_mutate_config (test_commitments.BoardTests.test_board_does_not_mutate_config) ... ok
+test_board_filters_by_day_and_reputation (test_commitments.BoardTests.test_board_filters_by_day_and_reputation)
+Lọc `from_day ≤ ngày` và uy tín đủ hạng; thứ tự `(-tier, id)`. Bảng rộng để thấy rõ tập hợp lệ. ... ok
+test_board_is_pure_function_of_day_and_reputation (test_commitments.BoardTests.test_board_is_pure_function_of_day_and_reputation) ... ok
+test_board_shrinks (test_commitments.BoardTests.test_board_shrinks) ... ok
+test_make_commitment_ledger_fields (test_commitments.BoardTests.test_make_commitment_ledger_fields) ... ok
+test_make_commitment_rejects_dish_not_in_menu (test_commitments.BoardTests.test_make_commitment_rejects_dish_not_in_menu) ... ok
+test_reputation_unlocks_higher_tiers (test_commitments.BoardTests.test_reputation_unlocks_higher_tiers)
+US6.1/AC#3: uy tín cao phải mở đơn hạng cao hơn trong bảng THẬT (`board_size` 3). ... ok
+test_board_is_identical_for_any_seed (test_commitments.HeadlessPolicyTests.test_board_is_identical_for_any_seed)
+Test #3 phía headless: seed khác vẫn ra cùng bảng (hàm thuần, không RNG). ... ok
+test_commitments_scenario_rejected_without_v3 (test_commitments.HeadlessPolicyTests.test_commitments_scenario_rejected_without_v3)
+`day.commitments` chỉ có nghĩa ở v3: contract và v2 đều từ chối, thông điệp nêu ruleset. ... ok
+test_headless_auto_accepts_first_cards (test_commitments.HeadlessPolicyTests.test_headless_auto_accepts_first_cards) ... ok
+test_multi_day_accept_by_day_and_high_reputation (test_commitments.HeadlessPolicyTests.test_multi_day_accept_by_day_and_high_reputation)
+MAJOR-1 repro: `--days 3`, uy tín 4.3, accept theo Ngày -> exit 0, đủ 3 Ngày, không vỡ giữa lượt. ... ok
+test_multi_day_accept_by_day_two_days (test_commitments.HeadlessPolicyTests.test_multi_day_accept_by_day_two_days)
+MINOR-4: `--days 2` với `accept` theo Ngày — Ngày 2 dùng khóa "2", không lặp khóa "1". ... ok
+test_runtime_reputation_drop_skips_accept_id_instead_of_failing (test_commitments.HeadlessPolicyTests.test_runtime_reputation_drop_skips_accept_id_instead_of_failing)
+Uy tín RUNTIME tụt (khách bỏ đi) làm id chọn tay rơi khỏi bảng: bỏ qua + `commitment_skipped`. ... ok
+test_scenario_accept_empty_list_means_no_accept (test_commitments.HeadlessPolicyTests.test_scenario_accept_empty_list_means_no_accept)
+MINOR-1: `{"1": []}` là "Ngày 1 không nhận đơn nào", KHÔNG được rơi xuống auto_accept. ... ok
+test_scenario_accept_flat_list_exits_2_with_hint (test_commitments.HeadlessPolicyTests.test_scenario_accept_flat_list_exits_2_with_hint)
+MAJOR-1: danh sách phẳng dùng chung mọi Ngày bị từ chối, thông điệp chỉ cách khai theo Ngày. ... ok
+test_scenario_accept_from_day_after_the_day_exits_2_before_writing (test_commitments.HeadlessPolicyTests.test_scenario_accept_from_day_after_the_day_exits_2_before_writing)
+MINOR-A: id có trong catalog nhưng `from_day` sau Ngày khai phải chặn ở validate. ... ok
+test_scenario_accept_over_max_commitments_exits_2 (test_commitments.HeadlessPolicyTests.test_scenario_accept_over_max_commitments_exits_2)
+MINOR-1: vượt `max_commitments` là lỗi đầu vào, chặn ở validate chứ không chết lúc chạy. ... ok
+test_scenario_accept_overrides_policy (test_commitments.HeadlessPolicyTests.test_scenario_accept_overrides_policy) ... ok
+test_scenario_accept_unknown_id_exits_2 (test_commitments.HeadlessPolicyTests.test_scenario_accept_unknown_id_exits_2) ... ok
+test_v2_day_has_no_commitment_events_or_fields (test_commitments.HeadlessPolicyTests.test_v2_day_has_no_commitment_events_or_fields) ... ok
+test_accept_adds_deposit_to_money_and_earned (test_commitments.LedgerTests.test_accept_adds_deposit_to_money_and_earned) ... ok
+test_accept_beyond_max_commitments_is_bad_input (test_commitments.LedgerTests.test_accept_beyond_max_commitments_is_bad_input) ... ok
+test_accept_twice_raises_and_does_not_double_count (test_commitments.LedgerTests.test_accept_twice_raises_and_does_not_double_count) ... ok
+test_decline_keeps_money_and_marks_status (test_commitments.LedgerTests.test_decline_keeps_money_and_marks_status) ... ok
+test_multi_day_board_follows_reputation_and_deposits_accumulate (test_commitments.LedgerTests.test_multi_day_board_follows_reputation_and_deposits_accumulate)
+MINOR-4: đường `_start_day` Ngày 2+ (nơi chứa MAJOR-1) — bảng đổi theo uy tín, cọc cộng dồn. ... ok
+test_no_flag_means_no_auto_accept (test_commitments.LedgerTests.test_no_flag_means_no_auto_accept)
+R4: `auto_accept` chỉ có ở headless; tuning v3 (đường live) không tự nhận. ... ok
+test_offered_cards_decline_when_leaving_gather (test_commitments.LedgerTests.test_offered_cards_decline_when_leaving_gather)
+US2.5: đơn không nhận biến mất khi bắt đầu xuống sông, không phạt. ... ok
+test_runtime_skips_accept_id_missing_from_board (test_commitments.LedgerTests.test_runtime_skips_accept_id_missing_from_board)
+Unit: id chọn tay rơi khỏi bảng vì uy tín tụt -> `commitment_skipped`, không ném BadInput. ... ok
+test_scenario_accept_for_other_day_does_not_apply (test_commitments.LedgerTests.test_scenario_accept_for_other_day_does_not_apply)
+Khóa của Ngày khác không được dùng cho Ngày 1 (đúng lỗi MAJOR-1 của review bước 2). ... ok
+test_scenario_accept_keyed_by_day (test_commitments.LedgerTests.test_scenario_accept_keyed_by_day)
+US2.7: `accept` khóa theo Ngày — Ngày 1 nhận theo khóa "1" (US7.1: hạn mức Ngày 1 = 1). ... ok
+test_unknown_card_is_bad_input (test_commitments.LedgerTests.test_unknown_card_is_bad_input) ... ok
+test_v2_tuning_has_empty_board (test_commitments.LedgerTests.test_v2_tuning_has_empty_board) ... ok
+test_attack_photo_ignored_with_v11 (test_day_mode.DayCliTest.test_attack_photo_ignored_with_v11) ... ok
+test_days_and_inventory_flags_exit_2 (test_day_mode.DayCliTest.test_days_and_inventory_flags_exit_2) ... ok
+test_real_contract_without_v11_keys_exit_2_clear_message (test_day_mode.DayCliTest.test_real_contract_without_v11_keys_exit_2_clear_message) ... skipped 'game.contract.json đã có khóa v1.1 (TV1 xong T210)'
+test_dock_hands_inventory_to_quan_same_tick (test_day_mode.DayLoopTest.test_dock_hands_inventory_to_quan_same_tick) ... ok
+test_five_days_complete_and_deterministic (test_day_mode.DayLoopTest.test_five_days_complete_and_deterministic) ... ok
+test_max_level_and_buy_not_inherited (test_day_mode.DayLoopTest.test_max_level_and_buy_not_inherited) ... ok
+test_one_day_no_input (test_day_mode.DayLoopTest.test_one_day_no_input) ... ok
+test_shop_buy_and_next_day_upgrade (test_day_mode.DayLoopTest.test_shop_buy_and_next_day_upgrade) ... ok
+test_shop_done_on_last_step_is_done (test_day_mode.DayLoopTest.test_shop_done_on_last_step_is_done) ... ok
+test_tick_limit_reports_days_completed_0 (test_day_mode.DayLoopTest.test_tick_limit_reports_days_completed_0) ... ok
+test_day_plan_override (test_day_mode.DayScenarioTest.test_day_plan_override) ... ok
+test_rejections (test_day_mode.DayScenarioTest.test_rejections) ... ok
+test_live_game_day_meta_and_inputs (test_day_mode.LiveDayTest.test_live_game_day_meta_and_inputs) ... ok
+test_pause_freezes_shop_timer (test_day_mode.PauseTest.test_pause_freezes_shop_timer) ... ok
+test_pause_gather_freezes_counters (test_day_mode.PauseTest.test_pause_gather_freezes_counters) ... ok
+test_all_modes_deterministic (test_decisions_v4.DecisionsV4Tests.test_all_modes_deterministic) ... ok
+test_explicit_invalid_gate_is_exit2_without_fallback (test_decisions_v4.DecisionsV4Tests.test_explicit_invalid_gate_is_exit2_without_fallback) ... ok
+test_gate_resolves_after_last_budget_tick (test_decisions_v4.DecisionsV4Tests.test_gate_resolves_after_last_budget_tick) ... ok
+test_skipped_phase_runtime_is_invalid_but_future_tick_limit_is_valid (test_decisions_v4.DecisionsV4Tests.test_skipped_phase_runtime_is_invalid_but_future_tick_limit_is_valid) ... ok
+test_structural_errors_rejected_before_output (test_decisions_v4.DecisionsV4Tests.test_structural_errors_rejected_before_output) ... ok
+test_v4_scenario_cannot_inject_legacy_orders_or_precision (test_decisions_v4.DecisionsV4Tests.test_v4_scenario_cannot_inject_legacy_orders_or_precision) ... ok
+test_day1_scales_warning_and_calm_and_leaves_tuning_untouched (test_fish_behavior.Day1PatienceTests.test_day1_scales_warning_and_calm_and_leaves_tuning_untouched) ... ok
+test_day1_sim_uses_the_longer_clock (test_fish_behavior.Day1PatienceTests.test_day1_sim_uses_the_longer_clock)
+Đường thật: Ngày 1 cá cảnh giác 60 tick, đứng yên 67 tick mới nguôi. ... ok
+test_calm_catch_gives_fish_with_fresh_100 (test_fish_behavior.FishBehaviorGatherV3Tests.test_calm_catch_gives_fish_with_fresh_100)
+Test #5a: bấm khi cá `calm` trong tầm -> `fish_caught`, cá thể tươi 100. ... ok
+test_flee_catch_strike_misses (test_fish_behavior.FishBehaviorGatherV3Tests.test_flee_catch_strike_misses)
+Test #5c: bấm khi cá `flee` -> `strike_miss` (không thêm `fish_fled` cho cá đã chạy). ... ok
+test_no_target_strike_miss_does_not_emit_catch_missed (test_fish_behavior.FishBehaviorGatherV3Tests.test_no_target_strike_miss_does_not_emit_catch_missed)
+Test #5d + R3: không có cá -> `strike_miss`; v3 KHÔNG phát `catch_missed` cũ. ... ok
+test_noise_radius_scares_nearby_fish_only (test_fish_behavior.FishBehaviorGatherV3Tests.test_noise_radius_scares_nearby_fish_only)
+US3.6: cá trúng + mọi cá trong `noise_radius` vào `flee`; cá ngoài tầm ồn không đổi. ... ok
+test_scared_neighbour_flees_with_noise_ticks (test_fish_behavior.FishBehaviorGatherV3Tests.test_scared_neighbour_flees_with_noise_ticks)
+US3.6: cá bị XUA (hàng xóm trong `noise_radius`) chạy `noise_flee_ticks` (45), không phải 90. ... ok
+test_stand_still_calms_warning_fish_in_sim (test_fish_behavior.FishBehaviorGatherV3Tests.test_stand_still_calms_warning_fish_in_sim)
+Test #6: di chuyển vào `notice_radius` -> `warning`; đứng yên đủ `calm_ticks` -> `calm`. ... ok
+test_standing_still_keeps_v3_fish_calm (test_fish_behavior.FishBehaviorGatherV3Tests.test_standing_still_keeps_v3_fish_calm)
+US3.2: v3 không dùng `alert_fish` cũ — đứng yên trong `notice_radius` vẫn `calm`. ... ok
+test_struck_fish_flees_with_species_flee_ticks (test_fish_behavior.FishBehaviorGatherV3Tests.test_struck_fish_flees_with_species_flee_ticks)
+US3.6: cá TRÚNG đòn chạy `flee_ticks` của LOÀI (ca_loc 90, ca_keo 75), không phải 45. ... ok
+test_warning_catch_strike_misses_and_fish_flees (test_fish_behavior.FishBehaviorGatherV3Tests.test_warning_catch_strike_misses_and_fish_flees)
+Test #5b: bấm khi cá `warning` -> `strike_miss` + `fish_fled`, KHÔNG bắt được. ... ok
+test_flee_never_calms_while_standing_still (test_fish_behavior.FishBehaviorUnitTests.test_flee_never_calms_while_standing_still)
+US3.4: `flee` không nguôi dù đứng yên; hết `flee_ticks` mới về `calm`. ... ok
+test_moving_into_notice_radius_warns (test_fish_behavior.FishBehaviorUnitTests.test_moving_into_notice_radius_warns) ... ok
+test_standing_still_for_calm_ticks_calms_warning (test_fish_behavior.FishBehaviorUnitTests.test_standing_still_for_calm_ticks_calms_warning) ... ok
+test_standing_still_near_fish_keeps_it_calm (test_fish_behavior.FishBehaviorUnitTests.test_standing_still_near_fish_keeps_it_calm)
+US3.2: chỉ ĐANG DI CHUYỂN mới làm cá cảnh giác. ... ok
+test_warning_clock_freezes_while_standing_still (test_fish_behavior.FishBehaviorUnitTests.test_warning_clock_freezes_while_standing_still)
+US3.3: đứng yên làm `warning_ticks` ĐỨNG LẠI, `still_ticks` cộng dồn riêng. ... ok
+test_warning_flees_after_warning_ticks_heading_away (test_fish_behavior.FishBehaviorUnitTests.test_warning_flees_after_warning_ticks_heading_away) ... ok
+test_v2_keeps_dash_chain (test_fish_behavior.FishBehaviorV2RegressionTests.test_v2_keeps_dash_chain) ... ok
+test_swim_does_not_turn_fleeing_fish (test_fish_behavior.SwimTurnTests.test_swim_does_not_turn_fleeing_fish) ... ok
+test_day2_reallocates_hold_item_ids (test_freshness_frame.DayHandoffTest.test_day2_reallocates_hold_item_ids) ... ok
+test_gather_end_quan_same_tick_no_extra_step (test_freshness_frame.DayHandoffTest.test_gather_end_quan_same_tick_no_extra_step)
+AC-P3-19 khung: gather_end và phase_start quan cùng tick; stock = inventory. ... ok
+test_shop_individual_stock_does_not_decay (test_freshness_frame.DayHandoffTest.test_shop_individual_stock_does_not_decay) ... ok
+test_duplicate_hold_id_exit_bad_input (test_freshness_frame.GatherHoldScenarioTest.test_duplicate_hold_id_exit_bad_input) ... ok
+test_load_keeps_individual_hold (test_freshness_frame.GatherHoldScenarioTest.test_load_keeps_individual_hold) ... ok
+test_day_two_runs_byte_identical (test_freshness_frame.RealContractSmokeTest.test_day_two_runs_byte_identical) ... ok
+test_headless_gather_quan_day_real_contract (test_freshness_frame.RealContractSmokeTest.test_headless_gather_quan_day_real_contract) ... ok
+test_gather_inventory_out_v12_writes_individuals (test_freshness_frame.SessionContractVersionTest.test_gather_inventory_out_v12_writes_individuals) ... ok
+test_tick_limit_does_not_write_inventory (test_freshness_frame.SessionContractVersionTest.test_tick_limit_does_not_write_inventory) ... ok
+test_is_v12_delegates_to_uses_individuals (test_freshness_frame.Tv1ApiHelpersTest.test_is_v12_delegates_to_uses_individuals) ... ok
+test_validate_individuals_and_roundtrip_file (test_freshness_frame.Tv1ApiHelpersTest.test_validate_individuals_and_roundtrip_file) ... ok
+test_bad_config_is_rejected (test_gameplay_v4.DepthFoundationTests.test_bad_config_is_rejected) ... ok
+test_cooked_boundaries_and_tip_inclusive_half (test_gameplay_v4.DepthFoundationTests.test_cooked_boundaries_and_tip_inclusive_half) ... ok
+test_empty_requires_explicit_recovery (test_gameplay_v4.DepthFoundationTests.test_empty_requires_explicit_recovery) ... ok
+test_f20_integer_payments (test_gameplay_v4.DepthFoundationTests.test_f20_integer_payments) ... ok
+test_featured_sequences_and_caps (test_gameplay_v4.DepthFoundationTests.test_featured_sequences_and_caps) ... ok
+test_invalid_manifest_does_not_mutate_arguments (test_gameplay_v4.DepthFoundationTests.test_invalid_manifest_does_not_mutate_arguments) ... ok
+test_loader_preserves_legacy_input_and_excludes_legacy_mechanics (test_gameplay_v4.DepthFoundationTests.test_loader_preserves_legacy_input_and_excludes_legacy_mechanics) ... ok
+test_manifest_f20_72_and_exclusive_ownership (test_gameplay_v4.DepthFoundationTests.test_manifest_f20_72_and_exclusive_ownership) ... ok
+test_market_boundaries_and_reasons (test_gameplay_v4.DepthFoundationTests.test_market_boundaries_and_reasons) ... ok
+test_no_automatic_sale_and_oldest_free_sold_first (test_gameplay_v4.DepthFoundationTests.test_no_automatic_sale_and_oldest_free_sold_first) ... ok
+test_preview_100_times_does_not_touch_rng_ids_receipt (test_gameplay_v4.DepthFoundationTests.test_preview_100_times_does_not_touch_rng_ids_receipt) ... ok
+test_raw_quality_exact_thresholds (test_gameplay_v4.DepthFoundationTests.test_raw_quality_exact_thresholds) ... ok
+test_selection_is_free_ordered_and_bounded (test_gameplay_v4.DepthFoundationTests.test_selection_is_free_ordered_and_bounded) ... ok
+test_spoiled_not_sold_and_no_fractional_allocation (test_gameplay_v4.DepthFoundationTests.test_spoiled_not_sold_and_no_fractional_allocation) ... ok
+test_strict_json (test_gameplay_v4.DepthFoundationTests.test_strict_json) ... ok
+test_appointment_failure_caps_fee_and_never_reduces_gross (test_gameplay_v4.DepthIntegrationTests.test_appointment_failure_caps_fee_and_never_reduces_gross) ... ok
+test_checkpoint_shared_graph_and_rng_roundtrip (test_gameplay_v4.DepthIntegrationTests.test_checkpoint_shared_graph_and_rng_roundtrip) ... ok
+test_close_cannot_skip_future_ticket (test_gameplay_v4.DepthIntegrationTests.test_close_cannot_skip_future_ticket) ... ok
+test_close_guard_and_zero_stock_recovery_five_days (test_gameplay_v4.DepthIntegrationTests.test_close_guard_and_zero_stock_recovery_five_days) ... ok
+test_cook_wrong_position_is_atomic (test_gameplay_v4.DepthIntegrationTests.test_cook_wrong_position_is_atomic) ... ok
+test_cooler_cadence_120_ticks_is_60_units (test_gameplay_v4.DepthIntegrationTests.test_cooler_cadence_120_ticks_is_60_units) ... ok
+test_count_three_is_three_real_tickets_and_recipes (test_gameplay_v4.DepthIntegrationTests.test_count_three_is_three_real_tickets_and_recipes) ... ok
+test_counter_transfers_preserve_ready_age_and_odd_tick_cooling_resume (test_gameplay_v4.DepthIntegrationTests.test_counter_transfers_preserve_ready_age_and_odd_tick_cooling_resume) ... ok
+test_future_ticket_consumes_once_and_arrival_does_not_reserve (test_gameplay_v4.DepthIntegrationTests.test_future_ticket_consumes_once_and_arrival_does_not_reserve) ... ok
+test_gate_save_failure_has_no_publication_and_retry_is_exact (test_gameplay_v4.DepthIntegrationTests.test_gate_save_failure_has_no_publication_and_retry_is_exact) ... ok
+test_gate_step_rejected_before_outer_or_child_tick (test_gameplay_v4.DepthIntegrationTests.test_gate_step_rejected_before_outer_or_child_tick) ... ok
+test_pause_freezes_quality_and_production (test_gameplay_v4.DepthIntegrationTests.test_pause_freezes_quality_and_production) ... ok
+test_regular_customer_never_uses_reserved_appointment_table (test_gameplay_v4.DepthIntegrationTests.test_regular_customer_never_uses_reserved_appointment_table) ... ok
+test_release_consumed_food_cleans_all_locations_once (test_gameplay_v4.DepthIntegrationTests.test_release_consumed_food_cleans_all_locations_once) ... ok
+test_serve_credits_immediately_and_eating_never_credits_again (test_gameplay_v4.DepthIntegrationTests.test_serve_credits_immediately_and_eating_never_credits_again) ... ok
+test_shop_finish_retry_after_day_changes_returns_receipt (test_gameplay_v4.DepthIntegrationTests.test_shop_finish_retry_after_day_changes_returns_receipt) ... ok
+test_shop_upgrade_effect_next_day_and_no_last_day_purchase (test_gameplay_v4.DepthIntegrationTests.test_shop_upgrade_effect_next_day_and_no_last_day_purchase) ... ok
+test_spoil_replacement_does_not_steal_other_ticket_stock (test_gameplay_v4.DepthIntegrationTests.test_spoil_replacement_does_not_steal_other_ticket_stock) ... ok
+test_standalone_gather_discard (test_gameplay_v4.DepthIntegrationTests.test_standalone_gather_discard) ... ok
+test_two_appointments_shortage_then_abandon_first_releases_whole_recipe (test_gameplay_v4.DepthIntegrationTests.test_two_appointments_shortage_then_abandon_first_releases_whole_recipe) ... ok
+test_walkup_does_not_reserve_until_accepted_and_5099_boundary (test_gameplay_v4.DepthIntegrationTests.test_walkup_does_not_reserve_until_accepted_and_5099_boundary) ... ok
+test_walkup_expires_at_5100_without_penalty (test_gameplay_v4.DepthIntegrationTests.test_walkup_expires_at_5100_without_penalty) ... ok
+test_walkup_rechecks_stock_without_changing_offer (test_gameplay_v4.DepthIntegrationTests.test_walkup_rechecks_stock_without_changing_offer) ... ok
+test_walkup_skip_creates_neither_rng_nor_offer_id (test_gameplay_v4.DepthIntegrationTests.test_walkup_skip_creates_neither_rng_nor_offer_id) ... ok
+test_dirty_table_takes_priority_over_held_delivery (test_gameplay_v4_ui.GameplayV4UiTests.test_dirty_table_takes_priority_over_held_delivery) ... ok
+test_future_ticket_without_assigned_table_has_no_delivery_target (test_gameplay_v4_ui.GameplayV4UiTests.test_future_ticket_without_assigned_table_has_no_delivery_target) ... ok
+test_save_status_is_read_only_presentation_outside_canonical_sim (test_gameplay_v4_ui.GameplayV4UiTests.test_save_status_is_read_only_presentation_outside_canonical_sim) ... ok
+test_snapshot_hint_is_read_only_and_matches_current_nearest_target (test_gameplay_v4_ui.GameplayV4UiTests.test_snapshot_hint_is_read_only_and_matches_current_nearest_target) ... ok
+test_stove_ready_and_hands_full_describe_real_pickup_guard (test_gameplay_v4_ui.GameplayV4UiTests.test_stove_ready_and_hands_full_describe_real_pickup_guard) ... ok
+test_two_counter_dishes_require_explicit_slot_selection (test_gameplay_v4_ui.GameplayV4UiTests.test_two_counter_dishes_require_explicit_slot_selection) ... ok
+test_bench_fixture_byte_deterministic_seed_42 (test_gather_bench_fixture.GatherBenchFixtureT411Tests.test_bench_fixture_byte_deterministic_seed_42) ... ok
+test_bench_fixture_loads_and_patrols_in_live_server (test_gather_bench_fixture.GatherBenchFixtureT411Tests.test_bench_fixture_loads_and_patrols_in_live_server) ... ok
+test_bench_fixture_runs_33s_seed_42_with_real_monster_patrol (test_gather_bench_fixture.GatherBenchFixtureT411Tests.test_bench_fixture_runs_33s_seed_42_with_real_monster_patrol) ... ok
+test_day_mode_monster_faint_opens_quan_with_empty_stock (test_gather_phase2_monsters.GatherDayContextT246Tests.test_day_mode_monster_faint_opens_quan_with_empty_stock)
+TICKET-02 §1.2 & §4.5: ngất do Cá Sấu trong --mode day vẫn mở Quán cùng tick với kho rỗng. ... ok
+test_t246_day_context_direct_upgrades_and_m2_from_day_3 (test_gather_phase2_monsters.GatherDayContextT246Tests.test_t246_day_context_direct_upgrades_and_m2_from_day_3)
+T246: GatherSim nhận day và active_upgrades trực tiếp; M2 xuất hiện từ Ngày 3. ... ok
+test_t246_day_mode_m2_on_day_3_next_day_upgrades_and_determinism (test_gather_phase2_monsters.GatherDayContextT246Tests.test_t246_day_mode_m2_on_day_3_next_day_upgrades_and_determinism)
+AC-P2-15, AC-P2-23, AC-P2-29: trong --mode day, M2 chỉ có từ Ngày 3; nâng cấp chỉ áp từ Ngày sau; tất định. ... ok
+test_hit_exact_boundary_lifo_odd_even_and_id_tiebreak (test_gather_phase2_monsters.MonsterHitRecoilInvulnFaintTests.test_hit_exact_boundary_lifo_odd_even_and_id_tiebreak)
+AC-P2-10: hit tại biên <= 1.5 m, d >= 10, rơi floor(n/2) theo LIFO (chẵn/lẻ/1 món), hòa theo id. ... ok
+test_monster_faint_clears_hold_empty_inventory_and_choke_before_hit (test_gather_phase2_monsters.MonsterHitRecoilInvulnFaintTests.test_monster_faint_clears_hold_empty_inventory_and_choke_before_hit)
+AC-P2-13, AC-P2-14: Máu 0 do hit -> faint{cause:'monster', lost, hp:0} -> gather_end fainted, kho {}; ngạt trước hit. ... ok
+test_recoil_60_ticks_coincident_plus_x_and_invuln_90_ticks (test_gather_phase2_monsters.MonsterHitRecoilInvulnFaintTests.test_recoil_60_ticks_coincident_plus_x_and_invuln_90_ticks)
+AC-P2-11, AC-P2-12: trùng tâm lùi +x đúng 60 bước (2.0 m); bất tử 90 tick; ngạt xuyên bất tử. ... ok
+test_chase_trigger_speed_and_exit_thresholds (test_gather_phase2_monsters.MonsterPatrolChaseTests.test_chase_trigger_speed_and_exit_thresholds)
+AC-P2-09: d >= 10 và dist <= 10 -> chase 3.0 m/s; d < 10 hoặc dist > 16 -> patrol. ... ok
+test_patrol_speed_1ms_and_waypoint_flip (test_gather_phase2_monsters.MonsterPatrolChaseTests.test_patrol_speed_1ms_and_waypoint_flip)
+AC-P2-08: Cá Sấu tuần tra 1.0 m/s giữa [60,24] và [64,24], đổi waypoint bước sau khi tới. ... ok
+test_custom_item_ids_allocator_compatibility (test_gather_phase3_freshness.GatherFreshnessT310Tests.test_custom_item_ids_allocator_compatibility)
+Tương thích cả IdAllocator lẫn đối tượng ItemIds tùy biến (0-arg `.new()` hoặc `.next()`). ... ok
+test_harvest_and_catch_allocate_ids_and_decay_from_next_tick (test_gather_phase3_freshness.GatherFreshnessT310Tests.test_harvest_and_catch_allocate_ids_and_decay_from_next_tick) ... ok
+test_reserve_existing_ids_hold_full_no_leak_and_multiday_continuity (test_gather_phase3_freshness.GatherFreshnessT310Tests.test_reserve_existing_ids_hold_full_no_leak_and_multiday_continuity) ... ok
+test_exact_8400_vs_8401_boundary_from_fresh_100 (test_gather_phase3_freshness.GatherFreshnessT311Tests.test_exact_8400_vs_8401_boundary_from_fresh_100)
+ADR-0001 / research P3: 100 -> 30.0 đúng ở tick 8400 (chưa ươn), ươn đúng tick 8401. ... ok
+test_multiple_spoiled_sorted_by_id_already_spoiled_silent_and_clamp_zero (test_gather_phase3_freshness.GatherFreshnessT311Tests.test_multiple_spoiled_sorted_by_id_already_spoiled_silent_and_clamp_zero)
+Nhiều cá thể cùng ươn phát theo id_key (I2 trước I10); hàng đã ươn không phát; kẹp đáy 0. ... ok
+test_pause_freezes_freshness_decay (test_gather_phase3_freshness.GatherFreshnessT311Tests.test_pause_freezes_freshness_decay)
+Pause trong Session dừng hao tươi; resume mới bắt đầu hao ở bước đó. ... ok
+test_spoiled_item_still_occupies_hold_capacity (test_gather_phase3_freshness.GatherFreshnessT311Tests.test_spoiled_item_still_occupies_hold_capacity) ... ok
+test_ticket03_official_smoke_fresh_30_spoils_at_tick_1_once (test_gather_phase3_freshness.GatherFreshnessT311Tests.test_ticket03_official_smoke_fresh_30_spoils_at_tick_1_once)
+Mẫu đề TICKET-03: fresh 30 chạy 1 bước không input -> spoiled ở tick 1, không phát lại. ... ok
+test_choke_faint_drops_all_hold_lifo_and_writes_empty_inventory (test_gather_phase3_freshness.GatherFreshnessT312Tests.test_choke_faint_drops_all_hold_lifo_and_writes_empty_inventory)
+Ngất do ngạt ở v1.2 bỏ toàn bộ giỏ theo LIFO (cá thể) rồi faint -> gather_end(fainted, []). ... ok
+test_monster_hit_and_faint_lifo_individual_items_and_empty_v12_file (test_gather_phase3_freshness.GatherFreshnessT312Tests.test_monster_hit_and_faint_lifo_individual_items_and_empty_v12_file)
+Hit rơi floor(n/2) cá thể theo LIFO; ngất bỏ phần còn lại LIFO, ghi file kho v1.2 `{"items":[]}`. ... ok
+test_ticket03_handoff_smoke_with_tv1_inventory_v12_file_roundtrip (test_gather_phase3_freshness.GatherFreshnessT312Tests.test_ticket03_handoff_smoke_with_tv1_inventory_v12_file_roundtrip)
+Mẫu bàn giao TICKET-03 tích hợp thật với Session.write_inventory_if_done + inventory.py v1.2. ... ok
+test_v12_determinism_and_v11_contract_compatibility_even_with_tuning_freshness (test_gather_phase3_freshness.GatherFreshnessT312Tests.test_v12_determinism_and_v11_contract_compatibility_even_with_tuning_freshness)
+Tất định từng byte ở v1.2; với contract_version 1.1 (dù có tuning.freshness) giữ nguyên kho đếm. ... ok
+test_day_mode_gather_events_and_quan_handoff (test_gather_slice2.GatherSlice1And2IntegrationTests.test_day_mode_gather_events_and_quan_handoff)
+Kiểm tra tương thích luồng `--mode day` v1.1 với sự kiện PRD-0 v1.0 và bàn giao sang Quán. ... ok
+test_faint_after_gathering_clears_hold_writes_empty_inventory_and_is_deterministic (test_gather_slice2.GatherSlice1And2IntegrationTests.test_faint_after_gathering_clears_hold_writes_empty_inventory_and_is_deterministic) ... ok
+test_hold_full_contract_payload_and_atomic_fish_rejection (test_gather_slice2.GatherSlice1And2IntegrationTests.test_hold_full_contract_payload_and_atomic_fish_rejection) ... ok
+test_same_tick_faint_blocks_dock_and_catch (test_gather_slice2.GatherSlice1And2IntegrationTests.test_same_tick_faint_blocks_dock_and_catch) ... ok
+test_tv1_hold_api_backward_compat_and_atomic_batch (test_gather_slice2.GatherSlice1And2IntegrationTests.test_tv1_hold_api_backward_compat_and_atomic_batch) ... ok
+test_dock_priority_over_harvest_and_writes_inventory_once (test_gather_slice2.GatherSlice2CapacityDockAndInventoryTests.test_dock_priority_over_harvest_and_writes_inventory_once) ... ok
+test_harvest_catch_dock_handoff_to_quan_and_deterministic_bytes (test_gather_slice2.GatherSlice2CapacityDockAndInventoryTests.test_harvest_catch_dock_handoff_to_quan_and_deterministic_bytes) ... ok
+test_hold_capacity_never_exceeded (test_gather_slice2.GatherSlice2CapacityDockAndInventoryTests.test_hold_capacity_never_exceeded) ... ok
+test_catch_blocked_at_surface_and_out_of_radius (test_gather_slice2.GatherSlice2FishTests.test_catch_blocked_at_surface_and_out_of_radius) ... ok
+test_catch_deterministic_distance_and_id_tiebreak (test_gather_slice2.GatherSlice2FishTests.test_catch_deterministic_distance_and_id_tiebreak) ... ok
+test_catch_underwater_yield_removal_and_cooldown (test_gather_slice2.GatherSlice2FishTests.test_catch_underwater_yield_removal_and_cooldown) ... ok
+test_harvest_at_surface_sets_regrow_and_regrows (test_gather_slice2.GatherSlice2PlantTests.test_harvest_at_surface_sets_regrow_and_regrows) ... ok
+test_harvest_blocked_underwater_and_out_of_radius (test_gather_slice2.GatherSlice2PlantTests.test_harvest_blocked_underwater_and_out_of_radius) ... ok
+test_harvest_deterministic_distance_and_id_tiebreak (test_gather_slice2.GatherSlice2PlantTests.test_harvest_deterministic_distance_and_id_tiebreak) ... ok
+test_cases_match_golden (test_golden_baseline.GoldenBaselineTests.test_cases_match_golden) ... ok
+test_manifest_matches_files (test_golden_baseline.GoldenBaselineTests.test_manifest_matches_files) ... ok
+test_v3_cases_match_golden (test_golden_baseline.GoldenV3Tests.test_v3_cases_match_golden) ... ok
+test_v3_manifest_matches_files (test_golden_baseline.GoldenV3Tests.test_v3_manifest_matches_files) ... ok
+test_second_day_channel_and_boat (test_high_tide.HighTideTests.test_second_day_channel_and_boat) ... ok
+test_partial_stock_still_offers_fallback_when_no_recipe_is_possible (test_improvement_live.MenuForecastTests.test_partial_stock_still_offers_fallback_when_no_recipe_is_possible) ... ok
+test_snapshot_stock_excludes_reservations_without_advancing_simulation (test_improvement_live.MenuForecastTests.test_snapshot_stock_excludes_reservations_without_advancing_simulation) ... ok
+test_decay_units_khop_de (test_inventory_v12.InventoryV12.test_decay_units_khop_de) ... ok
+test_ghi_nguyen_tu_sap_id_va_giu_nguong_30 (test_inventory_v12.InventoryV12.test_ghi_nguyen_tu_sap_id_va_giu_nguong_30) ... ok
+test_v11_van_nhan_kho_dem_va_tu_choi_mang (test_inventory_v12.InventoryV12.test_v11_van_nhan_kho_dem_va_tu_choi_mang) ... ok
+test_v12_tu_choi_kho_dem_id_trung_va_fresh_ngoai_mien (test_inventory_v12.InventoryV12.test_v12_tu_choi_kho_dem_id_trung_va_fresh_ngoai_mien) ... ok
+test_ngay_6_lap_ke_hoach_ngay_1 (test_inventory_v12.SoakPlan.test_ngay_6_lap_ke_hoach_ngay_1) ... ok
+test_state_input_and_clean_stop (test_live.LiveServerTest.test_state_input_and_clean_stop) ... ok
+test_stoves_counter_and_walls_block_clipping_while_staying_in_reach (test_live.LiveServerTest.test_stoves_counter_and_walls_block_clipping_while_staying_in_reach) ... ok
+test_table_stops_movement_and_remains_in_reach (test_live.LiveServerTest.test_table_stops_movement_and_remains_in_reach) ... ok
+test_five_day_empty_shift_campaign_several_seeds (test_live_release.LiveReleaseTest.test_five_day_empty_shift_campaign_several_seeds) ... ok
+test_one_fish_per_catch_in_live (test_live_release.LiveReleaseTest.test_one_fish_per_catch_in_live) ... ok
+test_parallel_cooking_and_counter_clicks (test_live_release.LiveReleaseTest.test_parallel_cooking_and_counter_clicks) ... ok
+test_special_waits_until_a_table_is_clean (test_live_release.LiveReleaseTest.test_special_waits_until_a_table_is_clean) ... ok
+test_static_3d_assets_served_and_traversal_blocked (test_live_static.LiveStaticTest.test_static_3d_assets_served_and_traversal_blocked) ... ok
+test_accept_adds_deposit_and_emits_event (test_live_v3.LiveV3Test.test_accept_adds_deposit_and_emits_event) ... ok
+test_accept_rejects_wrong_phase_and_unknown_card (test_live_v3.LiveV3Test.test_accept_rejects_wrong_phase_and_unknown_card) ... ok
+test_commitment_endpoint_over_http (test_live_v3.LiveV3Test.test_commitment_endpoint_over_http) ... ok
+test_decline_marks_card_without_money_change (test_live_v3.LiveV3Test.test_decline_marks_card_without_money_change) ... ok
+test_release_breaks_commitment_during_shift (test_live_v3.LiveV3Test.test_release_breaks_commitment_during_shift) ... ok
+test_release_emits_customer_left_for_seated_commitment (test_live_v3.LiveV3Test.test_release_emits_customer_left_for_seated_commitment)
+Nhả đơn khi khách hẹn ĐANG NGỒI: phát `customer_left` reason `released` + `commitment_broken`. ... ok
+test_release_while_paused_is_rejected (test_live_v3.LiveV3Test.test_release_while_paused_is_rejected)
+Guard `session.paused` của `release` (review bước 7, MINOR-5): pause thì nhả đơn phải lỗi rõ. ... ok
+test_save_paths_are_separated_per_ruleset (test_live_v3.LiveV3Test.test_save_paths_are_separated_per_ruleset)
+MAJOR-1: v3 ghi `campaign-v3.json`, v2/contract giữ `campaign.json` -> không đè hồ sơ của nhau. ... ok
+test_snapshot_has_v3_fields (test_live_v3.LiveV3Test.test_snapshot_has_v3_fields) ... ok
+test_v2_has_no_v3_fields_and_rejects_commitment (test_live_v3.LiveV3Test.test_v2_has_no_v3_fields_and_rejects_commitment) ... ok
+test_v2_save_survives_v3_saves (test_live_v3.LiveV3Test.test_v2_save_survives_v3_saves)
+MAJOR-1 (bằng chứng thật): ghi v3 hai lần không được làm đổi byte hồ sơ v2. ... ok
+test_checkpoint_label_and_cached_graph_follow_successful_gate_saves (test_live_v4.LiveV4Tests.test_checkpoint_label_and_cached_graph_follow_successful_gate_saves) ... ok
+test_checkpoint_resume_rolls_back_runtime_and_rejects_old_epoch (test_live_v4.LiveV4Tests.test_checkpoint_resume_rolls_back_runtime_and_rejects_old_epoch) ... ok
+test_explicit_restart_can_replace_corrupt_or_incompatible_profile (test_live_v4.LiveV4Tests.test_explicit_restart_can_replace_corrupt_or_incompatible_profile) ... ok
+test_http_rejects_legacy_duplicates_invalid_types_and_old_epoch (test_live_v4.LiveV4Tests.test_http_rejects_legacy_duplicates_invalid_types_and_old_epoch) ... ok
+test_incompatible_save_is_never_overwritten (test_live_v4.LiveV4Tests.test_incompatible_save_is_never_overwritten) ... ok
+test_profile_path_and_shared_layout_parity (test_live_v4.LiveV4Tests.test_profile_path_and_shared_layout_parity) ... ok
+test_restart_persists_new_morning_before_runtime_is_published (test_live_v4.LiveV4Tests.test_restart_persists_new_morning_before_runtime_is_published) ... ok
+test_restart_save_failure_preserves_runtime_checkpoint_and_epoch (test_live_v4.LiveV4Tests.test_restart_save_failure_preserves_runtime_checkpoint_and_epoch) ... ok
+test_s07_s09_commit_cleanup_and_unavailable_readback_publish_once (test_live_v4.LiveV4Tests.test_s07_s09_commit_cleanup_and_unavailable_readback_publish_once) ... ok
+test_s08_all_gate_and_restart_failures_preserve_graph_identity_then_retry (test_live_v4.LiveV4Tests.test_s08_all_gate_and_restart_failures_preserve_graph_identity_then_retry) ... ok
+test_s09_autosave_failure_keeps_advanced_ram_cache_and_runtime_warning (test_live_v4.LiveV4Tests.test_s09_autosave_failure_keeps_advanced_ram_cache_and_runtime_warning) ... ok
+test_s09_running_command_preserves_autosave_warning_and_resume_clears (test_live_v4.LiveV4Tests.test_s09_running_command_preserves_autosave_warning_and_resume_clears) ... ok
+test_s10_s13_http_real_store_fault_retry_and_receipt (test_live_v4.LiveV4Tests.test_s10_s13_http_real_store_fault_retry_and_receipt) ... ok
+test_s13_initial_write_retry_and_unknown_profile_protection_are_separate (test_live_v4.LiveV4Tests.test_s13_initial_write_retry_and_unknown_profile_protection_are_separate) ... ok
+test_s15_finished_and_recovered_presentation_is_not_an_autosave_rollback (test_live_v4.LiveV4Tests.test_s15_finished_and_recovered_presentation_is_not_an_autosave_rollback) ... ok
+test_stove_seat_cooler_shared_tuning_and_collider (test_live_v4.LiveV4Tests.test_stove_seat_cooler_shared_tuning_and_collider) ... ok
+test_v4_corruption_recovers_verified_backup (test_live_v4.LiveV4Tests.test_v4_corruption_recovers_verified_backup) ... ok
+test_commitment_accepted_mid_shift_is_respected (test_market.DayMarketHandoffTests.test_commitment_accepted_mid_shift_is_respected)
+MAJOR-1: nhận đơn SAU khi `GatherSim` đã dựng -> chợ vẫn giữ chỗ phần đã hứa. ... ok
+test_day_handoff_adds_to_money_and_earned (test_market.DayMarketHandoffTests.test_day_handoff_adds_to_money_and_earned) ... ok
+test_headless_day_sells_surplus_and_ledger_matches (test_market.DayMarketHandoffTests.test_headless_day_sells_surplus_and_ledger_matches)
+Test #7 end-to-end: `--mode day --ruleset cho-noi-v3`, cập bến tick 4000 (trong cửa sổ). ... ok
+test_all_hold_reserved_sells_nothing (test_market.GatherMarketTests.test_all_hold_reserved_sells_nothing)
+R2: giỏ toàn hàng giữ chỗ -> bán 0, KHÔNG phát `market_sold`. ... ok
+test_dock_after_departure_sells_nothing (test_market.GatherMarketTests.test_dock_after_departure_sells_nothing)
+Test #8: cập bến sau `departure_ticks` -> không bán, không `market_sold`, hàng còn nguyên. ... ok
+test_dock_before_arrival_sells_nothing (test_market.GatherMarketTests.test_dock_before_arrival_sells_nothing) ... ok
+test_dock_inside_window_sells_surplus (test_market.GatherMarketTests.test_dock_inside_window_sells_surplus)
+Test #7: cập bến trong cửa sổ -> bán phần giỏ KHÔNG bị đơn giữ chỗ. ... ok
+test_gather_mode_v3_has_no_market_key (test_market.GatherMarketTests.test_gather_mode_v3_has_no_market_key)
+Chợ thuộc vòng Ngày: `--mode gather` v3 (tuning không có `market`) không bán và không lộ `market`. ... ok
+test_snapshot_market_window (test_market.GatherMarketTests.test_snapshot_market_window)
+US4.1 + Snapshot: `market {open, ticks_left}` mở đúng `[arrival, departure)`. ... ok
+test_v2_has_no_market_and_sells_nothing (test_market.GatherMarketTests.test_v2_has_no_market_and_sells_nothing)
+v2/contract không có khối `market` -> không bán dù cập bến trong giờ chợ. ... ok
+test_v2_snapshot_has_no_market (test_market.GatherMarketTests.test_v2_snapshot_has_no_market) ... ok
+test_window_boundaries (test_market.GatherMarketTests.test_window_boundaries)
+MINOR-1: cửa sổ NỬA MỞ — 3599 đóng, 3600 mở, 8999 mở, 9000 đóng (đường BÁN). ... ok
+test_market_open_boundaries (test_market.PureMarketTests.test_market_open_boundaries)
+MINOR-1: `market_open` là chỗ DUY NHẤT định nghĩa cửa sổ, biên nửa mở `[arrival, departure)`. ... ok
+test_remove_sold_count_mode_keeps_rest (test_market.PureMarketTests.test_remove_sold_count_mode_keeps_rest) ... ok
+test_remove_sold_individual_mode_drops_lowest_ids (test_market.PureMarketTests.test_remove_sold_individual_mode_drops_lowest_ids)
+R4: kho cá thể bán cá thể `id` nhỏ nhất trước; giữ thứ tự còn lại của giỏ. ... ok
+test_reserved_for_counts_accepted_only (test_market.PureMarketTests.test_reserved_for_counts_accepted_only)
+US4.3: giữ chỗ = Σ recipe[dish][kind] của đơn `accepted`; offered/declined không giữ. ... ok
+test_reserved_for_ignores_portions (test_market.PureMarketTests.test_reserved_for_ignores_portions)
+MAJOR-3 (review bước 5): ca tối chỉ tiêu MỘT công thức mỗi đơn -> giữ chỗ không nhân `portions`. ... ok
+test_sell_surplus_keeps_kind_without_price (test_market.PureMarketTests.test_sell_surplus_keeps_kind_without_price) ... ok
+test_sell_surplus_subtracts_reserved_and_sorts_kinds (test_market.PureMarketTests.test_sell_surplus_subtracts_reserved_and_sorts_kinds)
+Chỉ bán `hold − reserved`, theo loại; thứ tự `sorted(kind)` để tất định. ... ok
+test_can_close_early_false_while_commitment_open (test_night_shift.CloseAndGateTests.test_can_close_early_false_while_commitment_open) ... ok
+test_night_scarcity_crowd_exceeds_capacity (test_night_shift.CloseAndGateTests.test_night_scarcity_crowd_exceeds_capacity)
+Test #8: cầu lớn hơn công suất -> có hàng chờ và ít nhất một khách bị bỏ. ... ok
+test_snapshot_gate_v3_only (test_night_shift.CloseAndGateTests.test_snapshot_gate_v3_only) ... ok
+test_closing_misses_unserved_commitment (test_night_shift.CommitmentNightTests.test_closing_misses_unserved_commitment) ... ok
+test_commitment_customer_arrives_at_slot_with_fixed_dish (test_night_shift.CommitmentNightTests.test_commitment_customer_arrives_at_slot_with_fixed_dish) ... ok
+test_commitment_ingredients_are_protected_from_walkins (test_night_shift.CommitmentNightTests.test_commitment_ingredients_are_protected_from_walkins)
+MAJOR-2: giỏ đúng mức tối thiểu cho đơn -> khách lẻ tới trước slot KHÔNG lấy mất. ... ok
+test_commitment_without_ingredients_misses (test_night_shift.CommitmentNightTests.test_commitment_without_ingredients_misses)
+US5.4/Test #9: không đủ nguyên liệu để giữ chỗ -> khách hẹn không tới, đơn trượt. ... ok
+test_miss_by_patience_applies_penalty_once (test_night_shift.CommitmentNightTests.test_miss_by_patience_applies_penalty_once) ... ok
+test_precooked_dish_is_attached_to_commitment (test_night_shift.CommitmentNightTests.test_precooked_dish_is_attached_to_commitment)
+MAJOR-1: nấu TRƯỚC món của đơn -> khách hẹn tới nhận món đã nấu, không bắt nấu lại. ... ok
+test_precooked_dish_is_released_when_commitment_misses (test_night_shift.CommitmentNightTests.test_precooked_dish_is_released_when_commitment_misses)
+Món nấu trước cho đơn trượt/nhả không bị treo: bỏ `commitment_id` để bán được cho khách lẻ. ... ok
+test_release_after_closing_is_bad_input (test_night_shift.CommitmentNightTests.test_release_after_closing_is_bad_input) ... ok
+test_release_breaks_commitment_and_returns_ingredients (test_night_shift.CommitmentNightTests.test_release_breaks_commitment_and_returns_ingredients) ... ok
+test_serve_after_window_pays_late_ratio (test_night_shift.CommitmentNightTests.test_serve_after_window_pays_late_ratio) ... ok
+test_serve_inside_window_pays_payout_minus_deposit (test_night_shift.CommitmentNightTests.test_serve_inside_window_pays_payout_minus_deposit)
+MAJOR-1: nấu TẠI CHỖ rồi giao luôn vẫn ĐÚNG HẠN với `window_ticks` trong dữ liệu. ... ok
+test_window_fits_slowest_dish (test_night_shift.CommitmentNightTests.test_window_fits_slowest_dish)
+MAJOR-1: `window_ticks` phải đủ cho món CHẬM NHẤT trong menu nấu tại chỗ. ... ok
+test_tip_and_eat_follow_type (test_night_shift.CustomerTypeTests.test_tip_and_eat_follow_type)
+Per-type thắng `tuning.quan`: boa theo `tip_rate`, thời gian ăn theo `eat_s`. ... ok
+test_type_choice_uses_its_own_stream (test_night_shift.CustomerTypeTests.test_type_choice_uses_its_own_stream)
+R2: chọn kiểu qua luồng MỚI `customer_type`; luồng cũ `customer_dish` không bị tiêu thụ. ... ok
+test_types_differ_in_patience_and_dish_pool (test_night_shift.CustomerTypeTests.test_types_differ_in_patience_and_dish_pool) ... ok
+test_cook_fallback_dish_does_not_crash (test_night_shift.FallbackDishTests.test_cook_fallback_dish_does_not_crash)
+`POST /cook` -> `cook_choice('chao_trang')` với giỏ rỗng: `fresh_avg_u` là `None`, không chia 0. ... ok
+test_fresh_avg_u_is_integer_units (test_night_shift.FreshAndQualityTests.test_fresh_avg_u_is_integer_units) ... ok
+test_quality_tier_scales_served_price (test_night_shift.FreshAndQualityTests.test_quality_tier_scales_served_price)
+US5.9: giá món phục vụ nhân hệ số `quality_tiers` theo `fresh_avg_u`. ... ok
+test_tier1_does_not_check_freshness (test_night_shift.FreshAndQualityTests.test_tier1_does_not_check_freshness)
+US5.8: chỉ tier 3 có `fresh_min` > 0 — tier 1 giao món cùng độ tươi vẫn được nhận. ... ok
+test_tier3_rejects_stale_dish (test_night_shift.FreshAndQualityTests.test_tier3_rejects_stale_dish) ... ok
+test_queue_does_not_lose_patience (test_night_shift.QueueTests.test_queue_does_not_lose_patience)
+Plan 5.1/R1: khách CHỜ không mất kiên nhẫn (tránh ngõ cụt). ... ok
+test_queue_is_capped_by_data (test_night_shift.QueueTests.test_queue_is_capped_by_data)
+R1: cap độ dài hàng chờ đọc từ dữ liệu; khách vượt cap rời đi và VẪN được ghi log. ... ok
+test_queued_customer_is_seated_when_table_frees (test_night_shift.QueueTests.test_queued_customer_is_seated_when_table_frees) ... ok
+test_second_arrival_waits_instead_of_leaving (test_night_shift.QueueTests.test_second_arrival_waits_instead_of_leaving) ... ok
+test_v2_has_no_queue_and_drops_extra_customers (test_night_shift.QueueTests.test_v2_has_no_queue_and_drops_extra_customers)
+v2/contract: đường cũ — hết bàn là bỏ lượt, không hàng chờ, snapshot không có `queue`. ... ok
+test_penalty_clamped_to_empty_wallet (test_night_shift.WalletClampTests.test_penalty_clamped_to_empty_wallet) ... ok
+test_penalty_partially_applied_with_small_wallet (test_night_shift.WalletClampTests.test_penalty_partially_applied_with_small_wallet) ... ok
+test_empty_shift_fallback_can_be_cooked_served_and_paid (test_pacing_features.PacingFeaturesTest.test_empty_shift_fallback_can_be_cooked_served_and_paid) ... ok
+test_evening_style_is_pickable_only_before_start (test_pacing_features.PacingFeaturesTest.test_evening_style_is_pickable_only_before_start) ... ok
+test_live_buy_and_shop_done_inputs_reach_shop_sim (test_pacing_features.PacingFeaturesTest.test_live_buy_and_shop_done_inputs_reach_shop_sim) ... ok
+test_route_choice_applies_start_position_and_oxygen_cost (test_pacing_features.PacingFeaturesTest.test_route_choice_applies_start_position_and_oxygen_cost) ... ok
+test_shop_done_closes_empty_shift_early (test_pacing_features.PacingFeaturesTest.test_shop_done_closes_empty_shift_early) ... ok
+test_assisted_or_incomplete_players_stay_in_denominator (test_playtest_v41.HumanAcceptanceTests.test_assisted_or_incomplete_players_stay_in_denominator) ... ok
+test_duplicate_observation_rejected (test_playtest_v41.HumanAcceptanceTests.test_duplicate_observation_rejected) ... ok
+test_eight_pairs_require_six_changes_with_reason (test_playtest_v41.HumanAcceptanceTests.test_eight_pairs_require_six_changes_with_reason) ... ok
+test_empty_observations_are_unverified (test_playtest_v41.HumanAcceptanceTests.test_empty_observations_are_unverified) ... ok
+test_second_run_does_not_count_as_new_player (test_playtest_v41.HumanAcceptanceTests.test_second_run_does_not_count_as_new_player) ... ok
+test_interact_at_stove_cooks_and_serves (test_playthrough.CookServeLoop.test_interact_at_stove_cooks_and_serves)
+Nấu bằng E phải chạy trong v3 (kho cá thể), không trả None. ... ok
+test_serve_pays_money (test_playthrough.CookServeLoop.test_serve_pays_money)
+Phục vụ xong phải có `paid` — nếu chỉ `served` mà không `paid` thì tiền không vào ví. ... ok
+test_bad_frames_raise (test_python_starter_units.Units.test_bad_frames_raise) ... ok
+test_catch_is_a_v10_button_and_attack_is_not (test_python_starter_units.Units.test_catch_is_a_v10_button_and_attack_is_not) ... ok
+test_id_allocator_continues_after_max (test_python_starter_units.Units.test_id_allocator_continues_after_max) ... ok
+test_id_sorting (test_python_starter_units.Units.test_id_sorting) ... ok
+test_input_edges_and_inherit (test_python_starter_units.Units.test_input_edges_and_inherit) ... ok
+test_live_inputs_keep_fast_tap_edge (test_python_starter_units.Units.test_live_inputs_keep_fast_tap_edge) ... ok
+test_session_steps_gather_and_dock (test_python_starter_units.Units.test_session_steps_gather_and_dock) ... ok
+test_het_ca_closing_va_quan_end (test_quan_customers.Closing.test_het_ca_closing_va_quan_end) ... ok
+test_giu_cho_khien_khach_sau_khong_chon_duoc_mon (test_quan_customers.DishChoice.test_giu_cho_khien_khach_sau_khong_chon_duoc_mon) ... ok
+test_kho_chi_du_mot_mon_thi_chon_dung_mon_do (test_quan_customers.DishChoice.test_kho_chi_du_mot_mon_thi_chon_dung_mon_do) ... ok
+test_tat_dinh_theo_seed_va_giu_cho_dung_recipe (test_quan_customers.DishChoice.test_tat_dinh_theo_seed_va_giu_cho_dung_recipe) ... ok
+test_no_dish_khi_kho_rong (test_quan_customers.NoDish.test_no_dish_khi_kho_rong) ... ok
+test_het_kien_nhan_roi_ban_va_giam_uy_tin (test_quan_customers.Patience.test_het_kien_nhan_roi_ban_va_giam_uy_tin) ... ok
+test_uy_tin_kep_khong_xuong_duoi_reputation_min (test_quan_customers.Patience.test_uy_tin_kep_khong_xuong_duoi_reputation_min) ... ok
+test_assigned_khong_co_mon_exit_2 (test_quan_customers.ScenarioValidation.test_assigned_khong_co_mon_exit_2) ... ok
+test_eating_thieu_gia_hoac_tip_exit_2 (test_quan_customers.ScenarioValidation.test_eating_thieu_gia_hoac_tip_exit_2) ... ok
+test_headless_ma_0_voi_khach_hop_le (test_quan_customers.ScenarioValidation.test_headless_ma_0_voi_khach_hop_le) ... ok
+test_headless_tra_ma_2 (test_quan_customers.ScenarioValidation.test_headless_tra_ma_2) ... ok
+test_reserved_vuot_stock_exit_2 (test_quan_customers.ScenarioValidation.test_reserved_vuot_stock_exit_2) ... ok
+test_den_dung_first_tick_va_lap_theo_interval (test_quan_customers.Schedule.test_den_dung_first_tick_va_lap_theo_interval) ... ok
+test_mot_ban_khong_den_them_khi_dang_co_khach (test_quan_customers.Schedule.test_mot_ban_khong_den_them_khi_dang_co_khach) ... ok
+test_random_customers_false_thi_khong_sinh_khach (test_quan_customers.Schedule.test_random_customers_false_thi_khong_sinh_khach) ... ok
+test_day_ke_hoach_lau_mam_kho_thieu_keo_thi_quan_no_dish (test_quan_p2.DayModeCli.test_day_ke_hoach_lau_mam_kho_thieu_keo_thi_quan_no_dish)
+Plan Ngày 1 = {lau_mam} (override qua scenario.day) nhưng kho quán chỉ có ca_loc. ... ok
+test_quan_inventory_6_loai_v11_con_v10_van_chan (test_quan_p2.DayModeCli.test_quan_inventory_6_loai_v11_con_v10_van_chan) ... skipped 'game.contract.json đã lên v1.1: kho 6 loại hợp lệ với cả contract thật'
+test_khach_lan_luot_t1_den_t4_va_khach_thu_5_bi_bo_qua (test_quan_p2.FourTables.test_khach_lan_luot_t1_den_t4_va_khach_thu_5_bi_bo_qua) ... ok
+test_roi_ban_theo_thu_tu_id_key_cua_ban (test_quan_p2.FourTables.test_roi_ban_theo_thu_tu_id_key_cua_ban) ... ok
+test_menu_kinds_theo_contract (test_quan_p2.KindsV11.test_menu_kinds_theo_contract) ... skipped 'game.contract.json đã lên v1.1'
+test_scenario_gather_hold_v11_nhan_ca_keo_keo_neo (test_quan_p2.KindsV11.test_scenario_gather_hold_v11_nhan_ca_keo_keo_neo) ... ok
+test_scenario_quan_v10_van_chan_ca_keo_la_nguyen_lieu_la (test_quan_p2.KindsV11.test_scenario_quan_v10_van_chan_ca_keo_la_nguyen_lieu_la) ... skipped 'game.contract.json đã lên v1.1: ca_keo là nguyên liệu hợp lệ'
+test_scenario_quan_v11_nhan_kho_va_reserved_6_loai (test_quan_p2.KindsV11.test_scenario_quan_v11_nhan_kho_va_reserved_6_loai) ... ok
+test_chi_go_mon_trong_ke_hoach_du_kho_du_cho_lau_mam (test_quan_p2.PlanDishes.test_chi_go_mon_trong_ke_hoach_du_kho_du_cho_lau_mam) ... ok
+test_daysim_truyen_plan_dishes_qua_kwargs_for (test_quan_p2.PlanDishes.test_daysim_truyen_plan_dishes_qua_kwargs_for) ... ok
+test_ke_hoach_khong_du_lieu_thi_no_dish_du_kho_du_cho_lau_mam (test_quan_p2.PlanDishes.test_ke_hoach_khong_du_lieu_thi_no_dish_du_kho_du_cho_lau_mam) ... ok
+test_khong_plan_thi_lau_mam_duoc_chon_khi_chi_no_du_lieu (test_quan_p2.PlanDishes.test_khong_plan_thi_lau_mam_duoc_chon_khi_chi_no_du_lieu) ... ok
+test_ca_the_bat_dau_duoi_nguong_khong_phat_spoiled (test_quan_p3_freshness.DecayAndSpoiled.test_ca_the_bat_dau_duoi_nguong_khong_phat_spoiled) ... ok
+test_hao_1_don_vi_tick_va_spoiled_dung_mot_lan_tai_nguong (test_quan_p3_freshness.DecayAndSpoiled.test_hao_1_don_vi_tick_va_spoiled_dung_mot_lan_tai_nguong) ... ok
+test_hao_ke_ca_hang_dang_giu (test_quan_p3_freshness.DecayAndSpoiled.test_hao_ke_ca_hang_dang_giu) ... ok
+test_kho_khong_bao_gio_am (test_quan_p3_freshness.DecayAndSpoiled.test_kho_khong_bao_gio_am) ... ok
+test_nhieu_ca_the_uon_cung_tick_phat_theo_id (test_quan_p3_freshness.DecayAndSpoiled.test_nhieu_ca_the_uon_cung_tick_phat_theo_id) ... ok
+test_dang_ban_giay_kho_ca_the_thi_giu_cho_khong_he_do_dem (test_quan_p3_freshness.ReReserve.test_dang_ban_giay_kho_ca_the_thi_giu_cho_khong_he_do_dem) ... ok
+test_hai_don_cung_bi_anh_huong_uu_tien_order_tick_roi_id_ban (test_quan_p3_freshness.ReReserve.test_hai_don_cung_bi_anh_huong_uu_tien_order_tick_roi_id_ban) ... ok
+test_khong_con_hang_toi_thi_unfulfillable_va_cho_den_het_kien_nhan (test_quan_p3_freshness.ReReserve.test_khong_con_hang_toi_thi_unfulfillable_va_cho_den_het_kien_nhan) ... ok
+test_nha_va_giu_lai_tu_ca_the_toi_nhat_con_lai (test_quan_p3_freshness.ReReserve.test_nha_va_giu_lai_tu_ca_the_toi_nhat_con_lai) ... ok
+test_headless_quan_v12_ma_0_va_sai_ma_2 (test_quan_p3_freshness.ScenarioV12.test_headless_quan_v12_ma_0_va_sai_ma_2) ... ok
+test_kho_ca_the_hop_le_va_reserved_dung_id (test_quan_p3_freshness.ScenarioV12.test_kho_ca_the_hop_le_va_reserved_dung_id) ... ok
+test_kho_dem_van_hop_le_va_reserved_sai_kieu_exit_2 (test_quan_p3_freshness.ScenarioV12.test_kho_dem_van_hop_le_va_reserved_sai_kieu_exit_2) ... ok
+test_reserved_chi_id_khong_ton_tai_exit_2 (test_quan_p3_freshness.ScenarioV12.test_reserved_chi_id_khong_ton_tai_exit_2) ... ok
+test_reserved_khong_du_cong_thuc_exit_2 (test_quan_p3_freshness.ScenarioV12.test_reserved_khong_du_cong_thuc_exit_2) ... ok
+test_reserved_troi_hang_uon_exit_2 (test_quan_p3_freshness.ScenarioV12.test_reserved_troi_hang_uon_exit_2) ... ok
+test_reserved_trung_id_giua_2_don_exit_2 (test_quan_p3_freshness.ScenarioV12.test_reserved_trung_id_giua_2_don_exit_2) ... ok
+test_stock_sai_schema_exit_2 (test_quan_p3_freshness.ScenarioV12.test_stock_sai_schema_exit_2) ... ok
+test_thieu_reserved_khong_du_hang_toi_exit_2 (test_quan_p3_freshness.ScenarioV12.test_thieu_reserved_khong_du_hang_toi_exit_2) ... ok
+test_thieu_reserved_tu_cap_toi_nhat_roi_id_nho (test_quan_p3_freshness.ScenarioV12.test_thieu_reserved_tu_cap_toi_nhat_roi_id_nho) ... ok
+test_kho_dem_van_snapshot_dang_count (test_quan_p3_freshness.SnapshotSchema.test_kho_dem_van_snapshot_dang_count) ... ok
+test_stock_va_reserved_dung_schema (test_quan_p3_freshness.SnapshotSchema.test_stock_va_reserved_dung_schema) ... ok
+test_bang_do_tuoi_thi_lay_id_nho_hon (test_quan_p3_freshness.SpawnPicksFreshest.test_bang_do_tuoi_thi_lay_id_nho_hon) ... ok
+test_hang_uon_khong_tinh_la_nau_duoc (test_quan_p3_freshness.SpawnPicksFreshest.test_hang_uon_khong_tinh_la_nau_duoc) ... ok
+test_khach_dang_giu_do_tru_khoi_cac_the_kha_dung (test_quan_p3_freshness.SpawnPicksFreshest.test_khach_dang_giu_do_tru_khoi_cac_the_kha_dung) ... ok
+test_khach_moi_giu_ca_the_toi_nhat (test_quan_p3_freshness.SpawnPicksFreshest.test_khach_moi_giu_ca_the_toi_nhat) ... ok
+test_snapshot_co_day_du_patience_va_state (test_quan_soak.SnapshotFields.test_snapshot_co_day_du_patience_va_state) ... ok
+test_soak_10_ngay_lien_tiep_on_dinh (test_quan_soak.SoakTenDays.test_soak_10_ngay_lien_tiep_on_dinh) ... ok
+test_contract_book_allows_three_commitments (test_reputation.ContractBookTests.test_contract_book_allows_three_commitments) ... ok
+test_contract_book_does_not_touch_other_upgrades (test_reputation.ContractBookTests.test_contract_book_does_not_touch_other_upgrades)
+Chỉ `contract_book` đổi số đơn: nâng cấp khác (vd. `basket`) không mở thêm đơn. ... ok
+test_without_contract_book_day_cap_is_refused (test_reputation.ContractBookTests.test_without_contract_book_day_cap_is_refused)
+US7.1: không mua sách, hạn mức = `max_by_day` của Ngày (Ngày 1 = 1) — vượt là BadInput. ... ok
+test_arrivals_use_the_reputation_interval (test_reputation.IntervalTests.test_arrivals_use_the_reputation_interval)
+Hành vi: uy tín 4.5 -> khách thứ hai đến sớm hơn nhịp gốc, đúng tick của công thức. ... ok
+test_interval_follows_reputation_formula (test_reputation.IntervalTests.test_interval_follows_reputation_formula) ... ok
+test_interval_is_clamped_at_floor (test_reputation.IntervalTests.test_interval_is_clamped_at_floor)
+R1: công thức âm/âm sâu -> kẹp ĐÚNG `interval_floor_s`, không bao giờ <= 0 (0 làm nổ `%`). ... ok
+test_low_reputation_slows_the_clock (test_reputation.IntervalTests.test_low_reputation_slows_the_clock)
+Uy tín THẤP làm nhịp dài ra (không kẹp sàn): 0.0 -> `base + 3 × traffic_gain_s`. ... ok
+test_bad_rep_rules_are_bad_input (test_reputation.RepRulesDataTests.test_bad_rep_rules_are_bad_input) ... ok
+test_price_gain_that_makes_prices_negative_is_bad_input (test_reputation.RepRulesDataTests.test_price_gain_that_makes_prices_negative_is_bad_input)
+Review bước 6, MINOR-3: `0.34` (gõ nhầm dễ từ `0.05`) nằm trong `[0, 1]` nhưng cho giá ÂM. ... ok
+test_v2_has_no_rep_rules (test_reputation.V2UnchangedTests.test_v2_has_no_rep_rules) ... ok
+test_v3_at_par_reputation_is_neutral (test_reputation.V2UnchangedTests.test_v3_at_par_reputation_is_neutral)
+`rep0 = reputation_initial`: ở 3.0 hạng tử uy tín = 0 -> nhịp và giá đúng bằng dữ liệu gốc. ... ok
+test_commitment_price_ignores_reputation (test_reputation.WalkinPriceTests.test_commitment_price_ignores_reputation)
+Khách hẹn: `commitment_served.amount = payout − deposit`, y như nhau ở mọi uy tín (R2). ... ok
+test_served_logs_the_effective_price (test_reputation.WalkinPriceTests.test_served_logs_the_effective_price)
+Review bước 6, MINOR-2: `served.base_price` phải BẰNG `paid.base_price` (giá đã áp uy tín). ... ok
+test_walkin_price_drops_below_par (test_reputation.WalkinPriceTests.test_walkin_price_drops_below_par) ... ok
+test_walkin_price_scales_with_reputation (test_reputation.WalkinPriceTests.test_walkin_price_scales_with_reputation) ... ok
+test_choke_moi_choke_interval_tru_1_mau (test_rules_p1.ChokeHp.test_choke_moi_choke_interval_tru_1_mau)
+Oxy = 0 dưới nước: choke mỗi choke_interval_ticks, mỗi lần -1 Máu; Máu luôn trong [0, hp_max]. ... ok
+test_mau_ve_0_thi_faint (test_rules_p1.ChokeHp.test_mau_ve_0_thi_faint)
+Ngạt tới Máu 0 -> faint, gather_end reason fainted, kho rỗng. ... ok
+test_gather_cung_seed_cung_byte (test_rules_p1.Determinism.test_gather_cung_seed_cung_byte) ... ok
+test_quan_cung_seed_cung_byte (test_rules_p1.Determinism.test_quan_cung_seed_cung_byte) ... ok
+test_quan_inventory_mau_nap_dung_kho (test_rules_p1.Determinism.test_quan_inventory_mau_nap_dung_kho)
+docs/contracts/inventory.sample.json là đầu vào hợp lệ; kho tick 0 đúng nội dung file. ... ok
+test_dive_roi_surface (test_rules_p1.DiveSurface.test_dive_roi_surface)
+Lặn xuống rồi ngoi lên: một dive, một surface, đúng lúc qua ranh surface_depth. ... ok
+test_bat_ca_khong_vuot_suc_chua (test_rules_p1.Hold.test_bat_ca_khong_vuot_suc_chua)
+Giỏ thiếu chỗ cho cả đàn thì không bắt (hold_full), giỏ giữ nguyên; đủ chỗ thì bắt và không vượt hold_capacity. ... ok
+test_hai_khong_vuot_suc_chua (test_rules_p1.Hold.test_hai_khong_vuot_suc_chua)
+Giỏ gần đầy, hái nhiều nút ở mặt nước: giỏ không bao giờ vượt hold_capacity. ... ok
+test_oxy_can_ve_0_va_oxygen_empty (test_rules_p1.Oxygen.test_oxy_can_ve_0_va_oxygen_empty)
+Oxy cạn kẹp ở 0; sự kiện oxygen_empty đúng một lần khi oxy từ dương xuống 0. ... ok
+test_oxy_giam_duoi_nuoc (test_rules_p1.Oxygen.test_oxy_giam_duoi_nuoc)
+Đứng yên dưới nước: oxy giảm mỗi tick, không âm. ... ok
+test_oxy_hoi_o_mat_nuoc (test_rules_p1.Oxygen.test_oxy_hoi_o_mat_nuoc)
+Ở mặt nước oxy hồi oxygen_refill_per_tick mỗi tick, kẹp ở oxygen_max. ... ok
+test_khach_bo_di_sau_patience_tru_uy_tin (test_rules_p1.QuanCustomers.test_khach_bo_di_sau_patience_tru_uy_tin)
+Khách không được phục vụ: bỏ đi sau patience_s, uy tín cộng left_reputation_delta (kẹp biên). ... ok
+test_khach_den_theo_lich (test_rules_p1.QuanCustomers.test_khach_den_theo_lich)
+Khách đầu tiên ở first_customer_tick, các lượt sau cách nhau bội số customer_interval_s. ... ok
+test_uy_tin_kep_o_min (test_rules_p1.QuanCustomers.test_uy_tin_kep_o_min)
+Uy tín bắt đầu ở reputation_min, khách bỏ đi: không xuống dưới reputation_min. ... ok
+test_uy_tin_trong_bien (test_rules_p1.QuanCustomers.test_uy_tin_trong_bien) ... ok
+test_tra_tien_theo_gia_menu (test_rules_p1.QuanServe.test_tra_tien_theo_gia_menu)
+Kịch bản phục vụ một khách: nếu có `paid`, tiền tăng = giá món (+ boa theo tip_rate). ... ok
+test_apply_v3_applies_overrides_and_shop_extra (test_rulesets_v3.RulesetV3Tests.test_apply_v3_applies_overrides_and_shop_extra) ... ok
+test_apply_v3_keeps_vision_and_marks_version (test_rulesets_v3.RulesetV3Tests.test_apply_v3_keeps_vision_and_marks_version)
+US1.7: v3 PHẢI giữ khóa `vision` để runner bật kho cá thể + độ tươi. ... ok
+test_apply_v3_rejects_bad_catalog_portions (test_rulesets_v3.RulesetV3Tests.test_apply_v3_rejects_bad_catalog_portions)
+MINOR-2: `portions` là dependency của bước 4 -> phải là số nguyên dương, lỗi ra `BadInput` lúc nạp. ... ok
+test_apply_v3_rejects_bad_shop_extra (test_rulesets_v3.RulesetV3Tests.test_apply_v3_rejects_bad_shop_extra) ... ok
+test_apply_v3_rejects_bad_tuning_overrides (test_rulesets_v3.RulesetV3Tests.test_apply_v3_rejects_bad_tuning_overrides)
+Typo khóa mode hoặc khối con không phải object phải ra BadInput, không phải KeyError/ValueError. ... ok
+test_apply_v3_rejects_missing_vision (test_rulesets_v3.RulesetV3Tests.test_apply_v3_rejects_missing_vision)
+US1.7: thiếu `vision` làm runner tắt kho cá thể + độ tươi âm thầm -> phải chặn. ... ok
+test_apply_v3_rejects_v2_features (test_rulesets_v3.RulesetV3Tests.test_apply_v3_rejects_v2_features) ... ok
+test_apply_v3_type_checks_new_blocks (test_rulesets_v3.RulesetV3Tests.test_apply_v3_type_checks_new_blocks) ... ok
+test_apply_vision_keeps_v2_shape (test_rulesets_v3.RulesetV3Tests.test_apply_vision_keeps_v2_shape)
+`apply_vision` vẫn là đường của v2: không thêm `ruleset_version`, giữ đúng các khóa cũ. ... ok
+test_load_features_unknown_version_is_bad_input (test_rulesets_v3.RulesetV3Tests.test_load_features_unknown_version_is_bad_input) ... ok
+test_any_matching_seated_order_can_receive_the_held_plate (test_service_v41.FlexibleServiceTests.test_any_matching_seated_order_can_receive_the_held_plate) ... ok
+test_appointment_late_quote_and_reputation_tips_are_explicit (test_service_v41.FlexibleServiceTests.test_appointment_late_quote_and_reputation_tips_are_explicit) ... ok
+test_delivery_on_wrong_floor_or_after_deadline_cannot_credit (test_service_v41.FlexibleServiceTests.test_delivery_on_wrong_floor_or_after_deadline_cannot_credit) ... ok
+test_expiry_rescues_food_in_each_physical_location_once (test_service_v41.FlexibleServiceTests.test_expiry_rescues_food_in_each_physical_location_once) ... ok
+test_last_matching_order_wastes_food_and_never_leaves_an_orphan (test_service_v41.FlexibleServiceTests.test_last_matching_order_wastes_food_and_never_leaves_an_orphan) ... ok
+test_matching_target_priority_prefers_appointment_then_deadline (test_service_v41.FlexibleServiceTests.test_matching_target_priority_prefers_appointment_then_deadline) ... ok
+test_release_rescues_prepared_food_and_releases_raw_reservation (test_service_v41.FlexibleServiceTests.test_release_rescues_prepared_food_and_releases_raw_reservation) ... ok
+test_roundtrip_after_reassignment_retains_shared_owner_and_food_age (test_service_v41.FlexibleServiceTests.test_roundtrip_after_reassignment_retains_shared_owner_and_food_age) ... ok
+test_same_dish_order_is_required_and_hint_matches_rejection (test_service_v41.FlexibleServiceTests.test_same_dish_order_is_required_and_hint_matches_rejection) ... ok
+test_swap_preserves_another_cooking_dish_for_the_remaining_order (test_service_v41.FlexibleServiceTests.test_swap_preserves_another_cooking_dish_for_the_remaining_order) ... ok
+test_con_01_ticks_zero_and_end_line (test_smoke_p1.Contract.test_con_01_ticks_zero_and_end_line) ... ok
+test_con_02_deterministic_bytes (test_smoke_p1.Contract.test_con_02_deterministic_bytes) ... ok
+test_con_03_bad_input_exit_2 (test_smoke_p1.Contract.test_con_03_bad_input_exit_2) ... ok
+test_con_03_old_and_future_modes_rejected (test_smoke_p1.Contract.test_con_03_old_and_future_modes_rejected) ... ok
+test_gather_snapshot_has_gather_fields (test_smoke_p1.Contract.test_gather_snapshot_has_gather_fields) ... ok
+test_scenario_out_of_domain_exit_2 (test_smoke_p1.Contract.test_scenario_out_of_domain_exit_2) ... ok
+test_inv_01_gather_writes_inventory_quan_reads_it (test_smoke_p1.Integration.test_inv_01_gather_writes_inventory_quan_reads_it)
+Ví dụ smoke test trong PRD-0 mục G: cập bến ở tick 0, quán đọc kho đúng nội dung. ... ok
+test_inv_01_not_written_when_tick_limit_first (test_smoke_p1.Integration.test_inv_01_not_written_when_tick_limit_first) ... ok
+test_inv_bad_schema_exit_2 (test_smoke_p1.Integration.test_inv_bad_schema_exit_2) ... ok
+test_inventory_and_scenario_stock_conflict (test_smoke_p1.Integration.test_inventory_and_scenario_stock_conflict) ... ok
+test_inventory_flags_mode_mismatch_exit_2 (test_smoke_p1.Integration.test_inventory_flags_mode_mismatch_exit_2) ... ok
+test_move_01_swim_speed_after_ramp (test_smoke_p1.Movement.test_move_01_swim_speed_after_ramp)
+Bỏ 6 tick tăng tốc rồi đo 60 tick: quãng ≈ swim_speed × 1 s (±0.1). Ngang, xuống, chéo (không nhanh hơn). ... ok
+test_move_02_heading_positive_is_down (test_smoke_p1.Movement.test_move_02_heading_positive_is_down) ... ok
+test_move_03_edge_clamp (test_smoke_p1.Movement.test_move_03_edge_clamp)
+Chặn từng mép của vùng nước, kể cả d không âm (không bay lên khỏi mặt nước) và đáy d = 30. ... ok
+test_move_mep_vel_ve_0 (test_smoke_p1.Movement.test_move_mep_vel_ve_0) ... ok
+test_move_ramp_doi_huong_trong_tran (test_smoke_p1.Movement.test_move_ramp_doi_huong_trong_tran)
+Đảo từ +speed sang -speed: vận tốc chạm mục tiêu sau tối đa ramp_max_ticks tick kể từ lúc đổi input. ... ok
+test_time_ends_gather_and_keeps_hold (test_smoke_p1.Movement.test_time_ends_gather_and_keeps_hold) ... ok
+test_khoi_sai_mode_exit_2 (test_smoke_p1.ScenarioModes.test_khoi_sai_mode_exit_2) ... ok
+test_quan_fixture_khong_hop_le_exit_2 (test_smoke_p1.ScenarioModes.test_quan_fixture_khong_hop_le_exit_2) ... ok
+test_quan_player_vel_hop_le (test_smoke_p1.ScenarioModes.test_quan_player_vel_hop_le) ... ok
+test_day_gate (test_snapshot_gate.SnapshotGateTests.test_day_gate) ... ok
+test_gather_gate (test_snapshot_gate.SnapshotGateTests.test_gather_gate) ... ok
+test_marker_travels_to_child_sims_of_day (test_snapshot_gate.SnapshotGateTests.test_marker_travels_to_child_sims_of_day)
+Marker `tuning["ruleset_version"]` tự lan xuống sim con vì tuning được chép bằng `dict(...)`. ... ok
+test_quan_customer_has_no_customer_type_in_v2 (test_snapshot_gate.SnapshotGateTests.test_quan_customer_has_no_customer_type_in_v2)
+US1.4: `customer_type` là trường lồng trong `customers[]` — phải vắng ở v2/contract. ... ok
+test_quan_gate (test_snapshot_gate.SnapshotGateTests.test_quan_gate) ... ok
+test_atomic_save_resume_backup_and_incompatible_rules (test_vision_campaign.VisionCampaignTests.test_atomic_save_resume_backup_and_incompatible_rules) ... ok
+test_checkpoint_roundtrip_preserves_rng_and_shared_state (test_vision_campaign.VisionCampaignTests.test_checkpoint_roundtrip_preserves_rng_and_shared_state) ... ok
+test_cooler_only_preserves_configured_number_of_individuals (test_vision_campaign.VisionCampaignTests.test_cooler_only_preserves_configured_number_of_individuals) ... ok
+test_favorite_guest_keeps_identity_and_spawns_once (test_vision_campaign.VisionCampaignTests.test_favorite_guest_keeps_identity_and_spawns_once) ... ok
+test_fish_warning_precedes_dash (test_vision_campaign.VisionCampaignTests.test_fish_warning_precedes_dash) ... ok
+test_legacy_ruleset_is_not_modified (test_vision_campaign.VisionCampaignTests.test_legacy_ruleset_is_not_modified) ... ok
+test_live_interact_never_auto_cooks_a_stale_choice (test_vision_campaign.VisionCampaignTests.test_live_interact_never_auto_cooks_a_stale_choice) ... ok
+test_menu_validation_and_shared_ingredients (test_vision_campaign.VisionCampaignTests.test_menu_validation_and_shared_ingredients) ... ok
+test_protocol_retries_do_not_buy_twice_and_other_tab_cannot_control (test_vision_campaign.VisionCampaignTests.test_protocol_retries_do_not_buy_twice_and_other_tab_cannot_control) ... ok
+test_restore_shop_keeps_shared_wallet_and_applies_upgrade_next_day (test_vision_campaign.VisionCampaignTests.test_restore_shop_keeps_shared_wallet_and_applies_upgrade_next_day) ... ok
+test_special_order_ingredients_are_protected_before_customer_sits (test_vision_campaign.VisionCampaignTests.test_special_order_ingredients_are_protected_before_customer_sits) ... ok
+test_turn_fish_can_only_apply_once_and_never_consumes_second_portion (test_vision_campaign.VisionCampaignTests.test_turn_fish_can_only_apply_once_and_never_consumes_second_portion) ... ok
+
+----------------------------------------------------------------------
+Ran 466 tests in 57.362s
+
+OK (skipped=4)
