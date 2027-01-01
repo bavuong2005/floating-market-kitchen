@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import argparse
+import json
 import subprocess
 import shutil
 import sys
@@ -10,7 +11,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build(name="ChoNoi-Windows", runtime_dir=None, ruleset='v2'):
+def build(name="ChoNoi-Windows", runtime_dir=None, ruleset='v2', release_notes=None):
     if sys.platform != "win32":
         raise SystemExit("Build the Windows package using CPython on Windows.")
     if runtime_dir is None and sys.version_info[:2] != (3, 11):
@@ -32,7 +33,7 @@ def build(name="ChoNoi-Windows", runtime_dir=None, ruleset='v2'):
         shutil.copytree(source, runtime, dirs_exist_ok=True)
     else:
         _build_runtime(runtime)
-    _package(release, ruleset)
+    _package(release, ruleset, release_notes)
 
 
 def _build_runtime(runtime):
@@ -58,19 +59,23 @@ def _build_runtime(runtime):
         shutil.copy2(path, runtime / path.name)
 
 
-def _package(release, ruleset):
+def _package(release, ruleset, release_notes=None):
     shutil.copytree(ROOT / "chonoi", release / "chonoi", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for name in ("game.contract.json", "CREDITS.md"):
         shutil.copy2(ROOT / name, release / name)
+    (release / 'BUILD-INFO.json').write_text(json.dumps(
+        {'name': release.name, 'ruleset': ruleset}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    if release_notes is not None:
+        shutil.copy2(release_notes, release / 'BAN-GIAO.txt')
     (release / "Choi Cho Noi.cmd").write_text(
         '@echo off\r\ncd /d "%~dp0"\r\nset PYTHONUTF8=1\r\nruntime\\python.exe -m chonoi.launcher --ruleset ' + ruleset + '\r\nif errorlevel 1 pause\r\n',
         encoding="ascii", newline="")
     (release / "HUONG-DAN.txt").write_text(
-        "QUAN AN CHO NOI — " + ruleset + "\n\nGiai nen toan bo ZIP, mo Choi Cho Noi.cmd de choi 5 ngay. Khong can cai Python.\n"
+        "QUAN AN CHO NOI — " + release.name + " — " + ruleset + "\n\nGiai nen toan bo ZIP, mo Choi Cho Noi.cmd de choi 5 ngay. Khong can cai Python.\n"
         "Giu cua so launcher khi choi, Ctrl+C de dong. Mo lai va chon Tiep de khoi phuc checkpoint.\n"
         "WASD di chuyen, E tuong tac, Space bat ca. Xem nut va huong dan tren man hinh.\n"
-        "Day la ban thu nghiem. Moi may co ho so rieng; khong choi nhieu nguoi chung mot server.\n"
+        "Ban Windows cho chien dich 5 ngay. Moi may co ho so rieng; khong choi nhieu nguoi chung mot server.\n"
         "Gui nguyen file ZIP cho nguoi thu Windows. Dia chi 127.0.0.1 chi mo tren may dang chay game.\n"
         "Ho so luu trong %LOCALAPPDATA%\\ChoNoi. Dong giua ca se choi lai tu dau ca da luu.\n",
         encoding="utf-8")
@@ -87,7 +92,10 @@ if __name__ == "__main__":
     parser.add_argument('--name', default='ChoNoi-Windows')
     parser.add_argument('--runtime-dir', type=Path)
     parser.add_argument('--ruleset', choices=('v2', 'v4', 'v4.1'), default='v2')
+    parser.add_argument('--release-notes', type=Path)
     args = parser.parse_args()
     if Path(args.name).name != args.name or args.name in ('.', '..'):
         parser.error('--name must be a directory name')
-    build(args.name, args.runtime_dir, args.ruleset)
+    if args.release_notes is not None and not args.release_notes.is_file():
+        parser.error('--release-notes must be an existing file')
+    build(args.name, args.runtime_dir, args.ruleset, args.release_notes)

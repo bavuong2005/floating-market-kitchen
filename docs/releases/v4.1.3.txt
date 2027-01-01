@@ -1,0 +1,34 @@
+QUÁN ĂN CHỢ NỔI v4.1.3
+Bản bàn giao tích hợp chiến dịch 5 ngày cho Windows
+
+CÁCH CHƠI
+
+Giải nén toàn bộ ZIP vào một thư mục. Mở Choi Cho Noi.cmd. Game tự mở trong trình duyệt trên máy đang chạy launcher, dùng được ngoại tuyến và có sẵn CPython 3.11. Giữ cửa sổ launcher khi chơi. Đóng bằng Ctrl+C khi đã thoát game.
+
+WASD di chuyển, E tương tác, Space bắt cá, I mở giỏ và Escape đóng hộp thoại. Theo hướng dẫn hiện trên màn hình để chọn món, nhận đĩa và giao bàn. Thả phím bơi, đợi vòng bình tĩnh khép rồi bắt cá gần bến trong ngày đầu.
+
+Ba lựa chọn ở bến gồm dùng thực đơn đã chọn, bán một phần cháo trắng hoặc nghỉ bán. Chọn cháo/nghỉ sẽ bỏ số phần thực đơn cũ. Xem trước để máy chủ kiểm nguyên liệu và thu chi, rồi chốt mẻ. Cảnh báo dùng chung nguyên liệu được cập nhật ngay khi đổi số phần.
+
+Trong Cài đặt có chất lượng 3D Nhẹ để giảm tải. Modal và giỏ dừng thời gian mô phỏng. Gói giữ hướng hình ảnh cel-shaded 3D cùng texture vẽ tay.
+
+NỘI DUNG TÍCH HỢP
+
+Toàn bộ luật v4.1 và các sửa đồng bộ chọn món/hiệu năng v4.1.1, bố cục chuẩn bị và bến, tổng nguyên liệu dùng chung, báo cáo lời/lỗ/hòa vốn và hẹn đúng giờ/trễ của v4.1.2.
+
+Hai học sinh có khung xương, chuyển động và biểu cảm ghé bến trong giờ phục vụ. Đây là nhân vật trang trí. Các em không làm tăng đơn hàng hoặc phần thưởng. Tay Vy dùng gói 04 với ngón độc lập và socket cho đĩa, muỗng, phụ kiện, khuôn mặt và bình oxy.
+
+Giá nâng cấp và luật kinh tế được giữ theo v4.1. Đã đánh giá riêng từng nâng cấp bằng các chiến dịch mô phỏng. Lợi ích vận hành không bảo đảm mọi lần mua đều hoàn vốn trong năm ngày.
+
+HỒ SƠ LƯU
+
+Hồ sơ v4.1 tiếp tục dùng tại %LOCALAPPDATA%\ChoNoi\campaign-v41.json. Không đổi schema hoặc fingerprint. Đóng giữa ca sẽ chơi lại từ đầu ca đã lưu. Các bản v2/v3/v4 có hồ sơ riêng. Mỗi máy có hồ sơ riêng. Không dùng chung một server cho nhiều người chơi.
+
+PHẠM VI KIỂM TRA VÀ GIỚI HẠN
+
+Đã kiểm thử tự động luật, tất định, UI, khung xương, pause, save và gói Windows. Có kiểm WebGL trong trình duyệt desktop ở hai chất lượng cùng các kích thước màn hình hẹp. Báo cáo bàn giao trong mã nguồn ghi số bài và kết quả cụ thể.
+
+Chưa có số liệu người thật cho tiêu chí A35/A36 hoặc phép đo trên điện thoại và đúng phiên chơi từng báo lag. Chưa có nghiệm thu mỹ thuật từ chủ dự án. Kiểm tra tiếp xúc nhân vật bao phủ các tư thế và mẫu đã ghi, chưa chứng minh mọi tình huống đều không va xuyên.
+
+Chiến dịch có năm ngày và các kết thúc đã thiết kế. Endless, cây mở khóa vĩnh viễn và chuỗi nhiệm vụ dài nằm trong phần mở rộng để sau.
+
+Các worktree 007/008 vẫn được lưu riêng để truy nguyên. Không cần mở chúng để chơi bản này. Chủ dự án quản lý việc mở và merge pull request của các nhánh đã push.

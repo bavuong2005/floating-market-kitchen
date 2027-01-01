@@ -1,0 +1,1274 @@
+{
+  "version": 1,
+  "human_results": null,
+  "elapsed_s": 13.61,
+  "runs": [
+    {
+      "seed": 1,
+      "policy": "mixed",
+      "ruleset": "cho-noi-v4.1",
+      "equipment": false,
+      "ticks": 59022,
+      "days": [
+        {
+          "day": 1,
+          "featured": null,
+          "river": {
+            "id": "quiet",
+            "name": "Nước êm",
+            "hint": "Cá lóc gần bến ở độ sâu 10 m. Thả phím bơi, đợi vòng khép rồi nhấn Space.",
+            "boat": null
+          },
+          "gather_goal": {
+            "ca_loc_nuong_trui": 2,
+            "goi_bong_sung": 2
+          },
+          "planned": {
+            "ca_loc_nuong_trui": 2,
+            "goi_bong_sung": 2
+          },
+          "landed": {
+            "bong_sung": 4,
+            "ca_loc": 2
+          },
+          "landing_tick": 3018,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 0,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 34,
+            "revenue": {
+              "market": 0,
+              "regular": 171,
+              "appointment": 42,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 213,
+            "bank_money": 213,
+            "investments": 0,
+            "rep_u": 334,
+            "outcomes": {
+              "regular": {
+                "served": 3,
+                "missed": 0,
+                "released": 0
+              },
+              "appointment": {
+                "served": 1,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 171,
+              "appointment": 42,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 213,
+            "appointments": [
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "goi_bong_sung",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "goi_bong_sung",
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "goi_bong_sung"
+            ],
+            "featured_served": 0
+          }
+        },
+        {
+          "day": 2,
+          "featured": "canh_chua_ca_loc",
+          "river": {
+            "id": "flood",
+            "name": "Con nước lớn",
+            "hint": "Lạch dừa đẩy sang phải khi nước lên. Nước ròng vướng rễ giữa lạch, hãy vòng trên mặt nước.",
+            "tide_kind": "ca_loc",
+            "boat": {
+              "days": [
+                2,
+                4
+              ],
+              "kind": "ca_keo",
+              "count": 2,
+              "bonus_each": 27,
+              "hint": "Dì Sáu mua thêm 27 tiền mỗi cá kèo, tối đa 2 con bán dư trong giờ ghe ghé."
+            }
+          },
+          "gather_goal": {
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 1
+          },
+          "planned": {
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 1
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "bong_sung": 2,
+            "ca_loc": 4,
+            "ca_linh": 1
+          },
+          "landing_tick": 3354,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 30,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 35,
+            "revenue": {
+              "market": 0,
+              "regular": 467,
+              "appointment": 123,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 560,
+            "bank_money": 560,
+            "investments": 0,
+            "rep_u": 369,
+            "outcomes": {
+              "regular": {
+                "served": 3,
+                "missed": 1,
+                "released": 0
+              },
+              "appointment": {
+                "served": 1,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 296,
+              "appointment": 81,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 347,
+            "appointments": [
+              {
+                "buyer": "bay",
+                "status": "served",
+                "dish": "ca_loc_nuong_trui",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc",
+              "canh_chua_ca_loc",
+              "goi_bong_sung"
+            ],
+            "featured_served": 2
+          }
+        },
+        {
+          "day": 3,
+          "featured": "lau_ca_linh_dien_dien",
+          "river": {
+            "id": "ebb",
+            "name": "Nước ròng",
+            "hint": "Cá kèo lên cạn hơn. Năm Chèo rình sát bờ, bơi lên vùng an toàn nếu thấy nó đuổi.",
+            "species": "ca_keo",
+            "depths": [
+              16,
+              25
+            ],
+            "spawns": [
+              18,
+              22
+            ],
+            "detect_radius": 22,
+            "boat": null
+          },
+          "gather_goal": {
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 2
+          },
+          "planned": {
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 2
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "bong_sung": 4,
+            "ca_loc": 4
+          },
+          "landing_tick": 3830,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 60,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 35,
+            "revenue": {
+              "market": 0,
+              "regular": 723,
+              "appointment": 165,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 798,
+            "bank_money": 798,
+            "investments": 0,
+            "rep_u": 404,
+            "outcomes": {
+              "regular": {
+                "served": 4,
+                "missed": 1,
+                "released": 0
+              },
+              "appointment": {
+                "served": 1,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 256,
+              "appointment": 42,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 238,
+            "appointments": [
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "goi_bong_sung",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "goi_bong_sung",
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc",
+              "canh_chua_ca_loc",
+              "goi_bong_sung"
+            ],
+            "featured_served": 0
+          }
+        },
+        {
+          "day": 4,
+          "featured": "ca_keo_nuong",
+          "river": {
+            "id": "ebb",
+            "name": "Nước ròng",
+            "hint": "Cá kèo lên cạn hơn. Năm Chèo rình sát bờ, bơi lên vùng an toàn nếu thấy nó đuổi.",
+            "species": "ca_keo",
+            "depths": [
+              16,
+              25
+            ],
+            "spawns": [
+              18,
+              22
+            ],
+            "detect_radius": 22,
+            "boat": {
+              "days": [
+                2,
+                4
+              ],
+              "kind": "ca_keo",
+              "count": 2,
+              "bonus_each": 27,
+              "hint": "Dì Sáu mua thêm 27 tiền mỗi cá kèo, tối đa 2 con bán dư trong giờ ghe ghé."
+            }
+          },
+          "gather_goal": {
+            "ca_keo_nuong": 3,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 1
+          },
+          "planned": {
+            "ca_keo_nuong": 1,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 1
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "ca_loc": 3,
+            "ca_keo": 3
+          },
+          "landing_tick": 9992,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 90,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 47,
+            "revenue": {
+              "market": 0,
+              "regular": 854,
+              "appointment": 371,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 1045,
+            "bank_money": 1045,
+            "investments": 0,
+            "rep_u": 451,
+            "outcomes": {
+              "regular": {
+                "served": 2,
+                "missed": 0,
+                "released": 0
+              },
+              "appointment": {
+                "served": 2,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 131,
+              "appointment": 206,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 247,
+            "appointments": [
+              {
+                "buyer": "bay",
+                "status": "served",
+                "dish": "ca_loc_nuong_trui",
+                "timing": "on_time"
+              },
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "ca_keo_nuong",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "ca_loc_nuong_trui",
+              "ca_keo_nuong",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc"
+            ],
+            "featured_served": 1
+          }
+        },
+        {
+          "day": 5,
+          "featured": "lau_mam",
+          "river": {
+            "id": "flood",
+            "name": "Con nước lớn",
+            "hint": "Lạch dừa đẩy sang phải khi nước lên. Nước ròng vướng rễ giữa lạch, hãy vòng trên mặt nước.",
+            "tide_kind": "ca_loc",
+            "boat": null
+          },
+          "gather_goal": {
+            "ca_keo_nuong": 1,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 2
+          },
+          "planned": {
+            "ca_keo_nuong": 1,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 2
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "bong_sung": 4,
+            "ca_loc": 4,
+            "ca_keo": 2
+          },
+          "landing_tick": 6139,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 120,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 41,
+            "revenue": {
+              "market": 0,
+              "regular": 1150,
+              "appointment": 413,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 1263,
+            "bank_money": 1263,
+            "investments": 0,
+            "rep_u": 492,
+            "outcomes": {
+              "regular": {
+                "served": 5,
+                "missed": 1,
+                "released": 0
+              },
+              "appointment": {
+                "served": 1,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 296,
+              "appointment": 42,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 218,
+            "appointments": [
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "goi_bong_sung",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "goi_bong_sung",
+              "ca_keo_nuong",
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc",
+              "canh_chua_ca_loc",
+              "goi_bong_sung"
+            ],
+            "featured_served": 0
+          }
+        }
+      ],
+      "summary": {
+        "daily_maintenance": 120,
+        "daily_shortfall": 0,
+        "daily_rep_delta": 41,
+        "revenue": {
+          "market": 0,
+          "regular": 1150,
+          "appointment": 413,
+          "walkup": 0,
+          "fallback": 0
+        },
+        "fee_applied": 0,
+        "net_business": 1263,
+        "bank_money": 1263,
+        "investments": 0,
+        "rep_u": 492,
+        "outcomes": {
+          "regular": {
+            "served": 5,
+            "missed": 1,
+            "released": 0
+          },
+          "appointment": {
+            "served": 1,
+            "missed": 0,
+            "released": 0
+          },
+          "walkup": {
+            "served": 0,
+            "missed": 0,
+            "released": 0
+          },
+          "fallback": {
+            "served": 0,
+            "missed": 0,
+            "released": 0
+          }
+        },
+        "daily_revenue": {
+          "market": 0,
+          "regular": 296,
+          "appointment": 42,
+          "walkup": 0,
+          "fallback": 0
+        },
+        "daily_fee_applied": 0,
+        "daily_net_business": 218,
+        "appointments": [
+          {
+            "buyer": "sau",
+            "status": "served",
+            "dish": "goi_bong_sung",
+            "timing": "on_time"
+          }
+        ],
+        "cooked_dishes": [
+          "goi_bong_sung",
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc",
+          "canh_chua_ca_loc",
+          "goi_bong_sung"
+        ],
+        "featured_served": 0
+      },
+      "metrics": {
+        "morning_started": 5,
+        "fish_spawned": 33,
+        "gather": 11,
+        "dive": 22,
+        "fish_warn": 51,
+        "monster_warn": 18,
+        "fish_caught": 23,
+        "node_regrown": 11,
+        "surface": 22,
+        "fish_fled": 28,
+        "gather_end": 5,
+        "dock_recorded": 5,
+        "manifest_committed": 5,
+        "cook_started": 26,
+        "flip_window_opened": 10,
+        "fish_turned": 10,
+        "cook_ready": 26,
+        "dish_picked": 26,
+        "ticket_arrived": 26,
+        "ticket_settled": 26,
+        "customer_left": 19,
+        "service_closed": 5,
+        "maintenance": 5,
+        "day_closed": 5,
+        "day_opened": 4,
+        "walkup_skipped": 3,
+        "table_cleaned": 9,
+        "ticket_warning": 5,
+        "policy_danger_retreat": 9
+      },
+      "errors": []
+    },
+    {
+      "seed": 7,
+      "policy": "mixed",
+      "ruleset": "cho-noi-v4.1",
+      "equipment": false,
+      "ticks": 58148,
+      "days": [
+        {
+          "day": 1,
+          "featured": null,
+          "river": {
+            "id": "quiet",
+            "name": "Nước êm",
+            "hint": "Cá lóc gần bến ở độ sâu 10 m. Thả phím bơi, đợi vòng khép rồi nhấn Space.",
+            "boat": null
+          },
+          "gather_goal": {
+            "ca_loc_nuong_trui": 2,
+            "goi_bong_sung": 2
+          },
+          "planned": {
+            "ca_loc_nuong_trui": 2,
+            "goi_bong_sung": 2
+          },
+          "landed": {
+            "bong_sung": 4,
+            "ca_loc": 2
+          },
+          "landing_tick": 2784,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 0,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 34,
+            "revenue": {
+              "market": 0,
+              "regular": 171,
+              "appointment": 42,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 213,
+            "bank_money": 213,
+            "investments": 0,
+            "rep_u": 334,
+            "outcomes": {
+              "regular": {
+                "served": 3,
+                "missed": 0,
+                "released": 0
+              },
+              "appointment": {
+                "served": 1,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 171,
+              "appointment": 42,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 213,
+            "appointments": [
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "goi_bong_sung",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "goi_bong_sung",
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "goi_bong_sung"
+            ],
+            "featured_served": 0
+          }
+        },
+        {
+          "day": 2,
+          "featured": "ca_keo_nuong",
+          "river": {
+            "id": "flood",
+            "name": "Con nước lớn",
+            "hint": "Lạch dừa đẩy sang phải khi nước lên. Nước ròng vướng rễ giữa lạch, hãy vòng trên mặt nước.",
+            "tide_kind": "ca_loc",
+            "boat": {
+              "days": [
+                2,
+                4
+              ],
+              "kind": "ca_keo",
+              "count": 2,
+              "bonus_each": 27,
+              "hint": "Dì Sáu mua thêm 27 tiền mỗi cá kèo, tối đa 2 con bán dư trong giờ ghe ghé."
+            }
+          },
+          "gather_goal": {
+            "ca_keo_nuong": 2,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 1
+          },
+          "planned": {
+            "ca_keo_nuong": 2,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 1
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "ca_loc": 3,
+            "ca_keo": 4
+          },
+          "landing_tick": 5399,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 30,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 32,
+            "revenue": {
+              "market": 7,
+              "regular": 457,
+              "appointment": 111,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 545,
+            "bank_money": 545,
+            "investments": 0,
+            "rep_u": 366,
+            "outcomes": {
+              "regular": {
+                "served": 3,
+                "missed": 1,
+                "released": 0
+              },
+              "appointment": {
+                "served": 1,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 7,
+              "regular": 286,
+              "appointment": 69,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 332,
+            "appointments": [
+              {
+                "buyer": "bay",
+                "status": "served",
+                "dish": "ca_loc_nuong_trui",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "ca_loc_nuong_trui",
+              "ca_keo_nuong",
+              "ca_keo_nuong",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc"
+            ],
+            "featured_served": 1
+          }
+        },
+        {
+          "day": 3,
+          "featured": "ca_loc_nuong_trui",
+          "river": {
+            "id": "shoal",
+            "name": "Mùa cá linh",
+            "hint": "Cá linh tụ thành đàn gần mặt nước. Năm Chèo bơi nhanh hơn, ngoi lên sớm để tránh nó.",
+            "species": "ca_linh",
+            "depths": [
+              3,
+              9
+            ],
+            "spawns": [
+              4,
+              7
+            ],
+            "extra_schools": 2,
+            "chase_speed_bp": 11500,
+            "boat": null
+          },
+          "gather_goal": {
+            "ca_loc_nuong_trui": 3,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 1
+          },
+          "planned": {
+            "ca_loc_nuong_trui": 3,
+            "canh_chua_ca_loc": 1,
+            "goi_bong_sung": 1
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "bong_sung": 2,
+            "ca_loc": 4
+          },
+          "landing_tick": 3482,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 60,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 45,
+            "revenue": {
+              "market": 7,
+              "regular": 654,
+              "appointment": 254,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 825,
+            "bank_money": 825,
+            "investments": 0,
+            "rep_u": 411,
+            "outcomes": {
+              "regular": {
+                "served": 2,
+                "missed": 1,
+                "released": 0
+              },
+              "appointment": {
+                "served": 2,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 197,
+              "appointment": 143,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 280,
+            "appointments": [
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "goi_bong_sung",
+                "timing": "on_time"
+              },
+              {
+                "buyer": "bay",
+                "status": "served",
+                "dish": "ca_loc_nuong_trui",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "goi_bong_sung",
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc"
+            ],
+            "featured_served": 2
+          }
+        },
+        {
+          "day": 4,
+          "featured": "goi_bong_sung",
+          "river": {
+            "id": "ebb",
+            "name": "Nước ròng",
+            "hint": "Cá kèo lên cạn hơn. Năm Chèo rình sát bờ, bơi lên vùng an toàn nếu thấy nó đuổi.",
+            "species": "ca_keo",
+            "depths": [
+              16,
+              25
+            ],
+            "spawns": [
+              18,
+              22
+            ],
+            "detect_radius": 22,
+            "boat": {
+              "days": [
+                2,
+                4
+              ],
+              "kind": "ca_keo",
+              "count": 2,
+              "bonus_each": 27,
+              "hint": "Dì Sáu mua thêm 27 tiền mỗi cá kèo, tối đa 2 con bán dư trong giờ ghe ghé."
+            }
+          },
+          "gather_goal": {
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 2
+          },
+          "planned": {
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 2
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "bong_sung": 4,
+            "ca_loc": 4
+          },
+          "landing_tick": 4063,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 90,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 51,
+            "revenue": {
+              "market": 7,
+              "regular": 869,
+              "appointment": 398,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 1094,
+            "bank_money": 1094,
+            "investments": 0,
+            "rep_u": 462,
+            "outcomes": {
+              "regular": {
+                "served": 3,
+                "missed": 1,
+                "released": 0
+              },
+              "appointment": {
+                "served": 2,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 215,
+              "appointment": 144,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 269,
+            "appointments": [
+              {
+                "buyer": "bay",
+                "status": "served",
+                "dish": "ca_loc_nuong_trui",
+                "timing": "on_time"
+              },
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "goi_bong_sung",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "ca_loc_nuong_trui",
+              "goi_bong_sung",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc",
+              "canh_chua_ca_loc",
+              "goi_bong_sung"
+            ],
+            "featured_served": 2
+          }
+        },
+        {
+          "day": 5,
+          "featured": "canh_chua_ca_loc",
+          "river": {
+            "id": "ebb",
+            "name": "Nước ròng",
+            "hint": "Cá kèo lên cạn hơn. Năm Chèo rình sát bờ, bơi lên vùng an toàn nếu thấy nó đuổi.",
+            "species": "ca_keo",
+            "depths": [
+              16,
+              25
+            ],
+            "spawns": [
+              18,
+              22
+            ],
+            "detect_radius": 22,
+            "boat": null
+          },
+          "gather_goal": {
+            "ca_keo_nuong": 2,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 1
+          },
+          "planned": {
+            "ca_keo_nuong": 2,
+            "ca_loc_nuong_trui": 2,
+            "canh_chua_ca_loc": 2,
+            "goi_bong_sung": 1
+          },
+          "landed": {
+            "bong_dien_dien": 2,
+            "bong_sung": 2,
+            "ca_loc": 4,
+            "ca_keo": 4
+          },
+          "landing_tick": 6172,
+          "landing_reason": "docked",
+          "abandoned": [],
+          "purchases": [],
+          "summary": {
+            "daily_maintenance": 120,
+            "daily_shortfall": 0,
+            "daily_rep_delta": 38,
+            "revenue": {
+              "market": 7,
+              "regular": 1171,
+              "appointment": 583,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "fee_applied": 0,
+            "net_business": 1461,
+            "bank_money": 1461,
+            "investments": 0,
+            "rep_u": 500,
+            "outcomes": {
+              "regular": {
+                "served": 4,
+                "missed": 1,
+                "released": 0
+              },
+              "appointment": {
+                "served": 2,
+                "missed": 0,
+                "released": 0
+              },
+              "walkup": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              },
+              "fallback": {
+                "served": 0,
+                "missed": 0,
+                "released": 0
+              }
+            },
+            "daily_revenue": {
+              "market": 0,
+              "regular": 302,
+              "appointment": 185,
+              "walkup": 0,
+              "fallback": 0
+            },
+            "daily_fee_applied": 0,
+            "daily_net_business": 367,
+            "appointments": [
+              {
+                "buyer": "sau",
+                "status": "served",
+                "dish": "goi_bong_sung",
+                "timing": "on_time"
+              },
+              {
+                "buyer": "bay",
+                "status": "served",
+                "dish": "canh_chua_ca_loc",
+                "timing": "on_time"
+              }
+            ],
+            "cooked_dishes": [
+              "goi_bong_sung",
+              "canh_chua_ca_loc",
+              "ca_keo_nuong",
+              "ca_keo_nuong",
+              "ca_loc_nuong_trui",
+              "ca_loc_nuong_trui",
+              "canh_chua_ca_loc"
+            ],
+            "featured_served": 2
+          }
+        }
+      ],
+      "summary": {
+        "daily_maintenance": 120,
+        "daily_shortfall": 0,
+        "daily_rep_delta": 38,
+        "revenue": {
+          "market": 7,
+          "regular": 1171,
+          "appointment": 583,
+          "walkup": 0,
+          "fallback": 0
+        },
+        "fee_applied": 0,
+        "net_business": 1461,
+        "bank_money": 1461,
+        "investments": 0,
+        "rep_u": 500,
+        "outcomes": {
+          "regular": {
+            "served": 4,
+            "missed": 1,
+            "released": 0
+          },
+          "appointment": {
+            "served": 2,
+            "missed": 0,
+            "released": 0
+          },
+          "walkup": {
+            "served": 0,
+            "missed": 0,
+            "released": 0
+          },
+          "fallback": {
+            "served": 0,
+            "missed": 0,
+            "released": 0
+          }
+        },
+        "daily_revenue": {
+          "market": 0,
+          "regular": 302,
+          "appointment": 185,
+          "walkup": 0,
+          "fallback": 0
+        },
+        "daily_fee_applied": 0,
+        "daily_net_business": 367,
+        "appointments": [
+          {
+            "buyer": "sau",
+            "status": "served",
+            "dish": "goi_bong_sung",
+            "timing": "on_time"
+          },
+          {
+            "buyer": "bay",
+            "status": "served",
+            "dish": "canh_chua_ca_loc",
+            "timing": "on_time"
+          }
+        ],
+        "cooked_dishes": [
+          "goi_bong_sung",
+          "canh_chua_ca_loc",
+          "ca_keo_nuong",
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc"
+        ],
+        "featured_served": 2
+      },
+      "metrics": {
+        "morning_started": 5,
+        "fish_spawned": 39,
+        "gather": 10,
+        "dive": 17,
+        "fish_warn": 56,
+        "monster_warn": 2,
+        "fish_caught": 25,
+        "surface": 17,
+        "node_regrown": 10,
+        "fish_fled": 29,
+        "gather_end": 5,
+        "dock_recorded": 5,
+        "manifest_committed": 5,
+        "cook_started": 27,
+        "flip_window_opened": 11,
+        "fish_turned": 11,
+        "cook_ready": 27,
+        "dish_picked": 27,
+        "ticket_arrived": 27,
+        "ticket_settled": 27,
+        "customer_left": 20,
+        "service_closed": 5,
+        "maintenance": 5,
+        "day_closed": 5,
+        "day_opened": 4,
+        "walkup_skipped": 4,
+        "table_cleaned": 14,
+        "ticket_warning": 6
+      },
+      "errors": []
+    }
+  ]
+}

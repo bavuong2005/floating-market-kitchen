@@ -1,0 +1,350 @@
+[
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "river",
+    "mode": "active",
+    "trial": 0,
+    "frames": 456,
+    "workMedian": 5.5,
+    "workP95": 9,
+    "frameMedian": 6.900000000001455,
+    "frameP95": 13.700000000000728,
+    "pollMedian": 87,
+    "pollP95": 96,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 164,
+      "triangles": 326629,
+      "geometries": 136,
+      "textures": 34
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "river",
+    "mode": "inventory",
+    "trial": 0,
+    "frames": 50,
+    "workMedian": 5.300000000745058,
+    "workP95": 7.699999999254942,
+    "frameMedian": 69.49999999999818,
+    "frameP95": 69.59999999999854,
+    "pollMedian": 265,
+    "pollP95": 276,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 166,
+      "triangles": 326633,
+      "geometries": 136,
+      "textures": 34
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "river",
+    "mode": "active",
+    "trial": 1,
+    "frames": 481,
+    "workMedian": 5.5,
+    "workP95": 9.099999997764826,
+    "frameMedian": 7,
+    "frameP95": 13.800000000000182,
+    "pollMedian": 86,
+    "pollP95": 95,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 168,
+      "triangles": 327977,
+      "geometries": 138,
+      "textures": 34
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "river",
+    "mode": "inventory",
+    "trial": 1,
+    "frames": 51,
+    "workMedian": 4.900000002235174,
+    "workP95": 6.5,
+    "frameMedian": 69.40000000000146,
+    "frameP95": 69.59999999999854,
+    "pollMedian": 264,
+    "pollP95": 269,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 169,
+      "triangles": 327837,
+      "geometries": 138,
+      "textures": 34
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "river",
+    "mode": "active",
+    "trial": 2,
+    "frames": 482,
+    "workMedian": 5.5,
+    "workP95": 8.899999998509884,
+    "frameMedian": 6.900000000000546,
+    "frameP95": 7.199999999999818,
+    "pollMedian": 82,
+    "pollP95": 94,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 168,
+      "triangles": 327977,
+      "geometries": 138,
+      "textures": 34
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "river",
+    "mode": "inventory",
+    "trial": 2,
+    "frames": 50,
+    "workMedian": 5.800000000745058,
+    "workP95": 7.899999998509884,
+    "frameMedian": 69.40000000000146,
+    "frameP95": 69.60000000000036,
+    "pollMedian": 265,
+    "pollP95": 268,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 168,
+      "triangles": 327417,
+      "geometries": 138,
+      "textures": 34
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "hand",
+    "mode": "active",
+    "trial": 0,
+    "frames": 487,
+    "workMedian": 5.199999999254942,
+    "workP95": 6.699999999254942,
+    "frameMedian": 7,
+    "frameP95": 7.100000000000364,
+    "pollMedian": 83,
+    "pollP95": 90,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 174,
+      "triangles": 227395,
+      "geometries": 141,
+      "textures": 41
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "hand",
+    "mode": "inventory",
+    "trial": 0,
+    "frames": 51,
+    "workMedian": 5.100000001490116,
+    "workP95": 7.399999998509884,
+    "frameMedian": 69.40000000000146,
+    "frameP95": 69.60000000000036,
+    "pollMedian": 268,
+    "pollP95": 283,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 174,
+      "triangles": 227395,
+      "geometries": 141,
+      "textures": 41
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "hand",
+    "mode": "active",
+    "trial": 1,
+    "frames": 490,
+    "workMedian": 5.099999997764826,
+    "workP95": 6.900000002235174,
+    "frameMedian": 6.900000000000546,
+    "frameP95": 7.199999999999818,
+    "pollMedian": 82,
+    "pollP95": 95,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 174,
+      "triangles": 227395,
+      "geometries": 141,
+      "textures": 41
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "hand",
+    "mode": "inventory",
+    "trial": 1,
+    "frames": 50,
+    "workMedian": 2.099999997764826,
+    "workP95": 4.599999997764826,
+    "frameMedian": 69.39999999999964,
+    "frameP95": 69.60000000000036,
+    "pollMedian": 258,
+    "pollP95": 265,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 174,
+      "triangles": 227395,
+      "geometries": 141,
+      "textures": 41
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "hand",
+    "mode": "active",
+    "trial": 2,
+    "frames": 483,
+    "workMedian": 1.6000000014901161,
+    "workP95": 2.199999999254942,
+    "frameMedian": 6.900000000000546,
+    "frameP95": 7.099999999999454,
+    "pollMedian": 56,
+    "pollP95": 62,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 174,
+      "triangles": 227395,
+      "geometries": 141,
+      "textures": 41
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  },
+  {
+    "baseline": false,
+    "sourceRef": "704cefc",
+    "quality": "high",
+    "scene": "hand",
+    "mode": "inventory",
+    "trial": 2,
+    "frames": 50,
+    "workMedian": 1.5999999977648258,
+    "workP95": 2.600000001490116,
+    "frameMedian": 69.40000000000146,
+    "frameP95": 69.60000000000036,
+    "pollMedian": 257,
+    "pollP95": 264,
+    "maxPending": 1,
+    "metrics": {
+      "quality": "high",
+      "calls": 174,
+      "triangles": 227395,
+      "geometries": 141,
+      "textures": 41
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      1280,
+      720
+    ],
+    "errors": []
+  }
+]

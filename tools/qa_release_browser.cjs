@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
 (async()=>{
   const root=path.resolve(process.argv[2]||'dist/ChoNoi-Gameplay-v4.1.2');
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),'chonoi-browser-'));
-  const output=path.resolve('dist/qa/v412-release-browser.jpg');
+  const output=path.resolve(process.env.QA_OUTPUT||'dist/qa/v412-release-browser.jpg');
   const errors=[];let browser,server,page;
   try{
     const code="import webbrowser;webbrowser.open=lambda *a,**k:True;from chonoi.launcher import main;main(['--ruleset','v4.1'])";
