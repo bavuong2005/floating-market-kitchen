@@ -1,0 +1,1105 @@
+{
+  "human_results": null,
+  "method": "one upgrade type, earliest affordable purchase, next maintenance reserved",
+  "pairs": [
+    {
+      "achieved_level": 1,
+      "investment": 95,
+      "observed_delta": {
+        "cook_ticks": 0,
+        "cooks": 0,
+        "raw_bp_sum": 0,
+        "served": 0
+      },
+      "policy": "deep",
+      "profit_delta": -41,
+      "purchased": true,
+      "rep_delta_u": -3,
+      "seed": 1,
+      "stove": "B2",
+      "target_level": 1,
+      "upgrade": "oxygen",
+      "wallet_delta": -136
+    },
+    {
+      "achieved_level": 1,
+      "investment": 80,
+      "observed_delta": {
+        "cook_ticks": 0,
+        "cooks": 0,
+        "raw_bp_sum": 0,
+        "served": 0
+      },
+      "policy": "deep",
+      "profit_delta": 0,
+      "purchased": true,
+      "rep_delta_u": 0,
+      "seed": 1,
+      "stove": "B2",
+      "target_level": 1,
+      "upgrade": "hp",
+      "wallet_delta": -80
+    },
+    {
+      "achieved_level": 1,
+      "investment": 95,
+      "observed_delta": {
+        "cook_ticks": 0,
+        "cooks": 0,
+        "lost_items": 0,
+        "raw_bp_sum": 0,
+        "served": 0
+      },
+      "policy": "deep",
+      "profit_delta": 0,
+      "purchased": true,
+      "rep_delta_u": 0,
+      "seed": 7,
+      "stove": "B2",
+      "target_level": 1,
+      "upgrade": "oxygen",
+      "wallet_delta": -95
+    },
+    {
+      "achieved_level": 1,
+      "investment": 80,
+      "observed_delta": {
+        "cook_ticks": 0,
+        "cooks": 0,
+        "lost_items": -1,
+        "raw_bp_sum": 0,
+        "served": 0
+      },
+      "policy": "deep",
+      "profit_delta": 0,
+      "purchased": true,
+      "rep_delta_u": 0,
+      "seed": 7,
+      "stove": "B2",
+      "target_level": 1,
+      "upgrade": "hp",
+      "wallet_delta": -80
+    },
+    {
+      "achieved_level": 1,
+      "investment": 95,
+      "observed_delta": {
+        "cook_ticks": -1080,
+        "cooks": -2,
+        "raw_bp_sum": -9500,
+        "served": -2
+      },
+      "policy": "deep",
+      "profit_delta": -260,
+      "purchased": true,
+      "rep_delta_u": -15,
+      "seed": 42,
+      "stove": "B2",
+      "target_level": 1,
+      "upgrade": "oxygen",
+      "wallet_delta": -355
+    },
+    {
+      "achieved_level": 1,
+      "investment": 80,
+      "observed_delta": {
+        "cook_ticks": 0,
+        "cooks": 0,
+        "raw_bp_sum": 0,
+        "served": 0
+      },
+      "policy": "deep",
+      "profit_delta": 0,
+      "purchased": true,
+      "rep_delta_u": 0,
+      "seed": 42,
+      "stove": "B2",
+      "target_level": 1,
+      "upgrade": "hp",
+      "wallet_delta": -80
+    }
+  ],
+  "runs": [
+    {
+      "achieved_level": 0,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 15,
+        "cook_started": 15,
+        "customer_left": 10,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 15,
+        "dive": 33,
+        "dock_recorded": 5,
+        "fish_caught": 27,
+        "fish_fled": 60,
+        "fish_spawned": 37,
+        "fish_turned": 4,
+        "fish_warn": 88,
+        "flip_window_opened": 4,
+        "gather": 5,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_warn": 27,
+        "morning_started": 5,
+        "node_regrown": 5,
+        "policy_danger_retreat": 19,
+        "service_closed": 5,
+        "surface": 38,
+        "ticket_arrived": 15,
+        "ticket_settled": 15
+      },
+      "observed": {
+        "cook_ticks": 6840,
+        "cooks": 15,
+        "raw_bp_sum": 123000,
+        "served": 15
+      },
+      "policy": "deep",
+      "purchases": [],
+      "seed": 1,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1571,
+        "cooked_dishes": [
+          "lau_mam",
+          "lau_mam"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 480,
+        "daily_rep_delta": 18,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 600,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 2,
+        "fee_applied": 0,
+        "investments": 0,
+        "net_business": 1571,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 2
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 408,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 25,
+          "regular": 1846,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 50554,
+      "upgrade": null
+    },
+    {
+      "achieved_level": 1,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 15,
+        "cook_started": 15,
+        "customer_left": 10,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 15,
+        "dive": 28,
+        "dock_recorded": 5,
+        "fish_caught": 28,
+        "fish_fled": 47,
+        "fish_spawned": 38,
+        "fish_turned": 5,
+        "fish_warn": 78,
+        "flip_window_opened": 5,
+        "gather": 5,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_warn": 26,
+        "morning_started": 5,
+        "node_regrown": 5,
+        "policy_danger_retreat": 18,
+        "service_closed": 5,
+        "surface": 33,
+        "ticket_arrived": 15,
+        "ticket_settled": 15,
+        "upgrade_bought": 1
+      },
+      "observed": {
+        "cook_ticks": 6840,
+        "cooks": 15,
+        "raw_bp_sum": 123000,
+        "served": 15
+      },
+      "policy": "deep",
+      "purchases": [
+        {
+          "day": 1,
+          "level": 1,
+          "price": 95,
+          "upgrade": "oxygen"
+        }
+      ],
+      "seed": 1,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1435,
+        "cooked_dishes": [
+          "ca_loc_nuong_trui",
+          "lau_mam",
+          "lau_mam"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 516,
+        "daily_rep_delta": 24,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 23,
+          "regular": 613,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 2,
+        "fee_applied": 0,
+        "investments": 95,
+        "net_business": 1530,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 3
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 405,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 98,
+          "regular": 1732,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 48250,
+      "upgrade": "oxygen"
+    },
+    {
+      "achieved_level": 1,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 15,
+        "cook_started": 15,
+        "customer_left": 10,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 15,
+        "dive": 33,
+        "dock_recorded": 5,
+        "fish_caught": 27,
+        "fish_fled": 60,
+        "fish_spawned": 37,
+        "fish_turned": 4,
+        "fish_warn": 88,
+        "flip_window_opened": 4,
+        "gather": 5,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_warn": 27,
+        "morning_started": 5,
+        "node_regrown": 5,
+        "policy_danger_retreat": 19,
+        "service_closed": 5,
+        "surface": 38,
+        "ticket_arrived": 15,
+        "ticket_settled": 15,
+        "upgrade_bought": 1
+      },
+      "observed": {
+        "cook_ticks": 6840,
+        "cooks": 15,
+        "raw_bp_sum": 123000,
+        "served": 15
+      },
+      "policy": "deep",
+      "purchases": [
+        {
+          "day": 1,
+          "level": 1,
+          "price": 80,
+          "upgrade": "hp"
+        }
+      ],
+      "seed": 1,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1491,
+        "cooked_dishes": [
+          "lau_mam",
+          "lau_mam"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 480,
+        "daily_rep_delta": 18,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 600,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 2,
+        "fee_applied": 0,
+        "investments": 80,
+        "net_business": 1571,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 2
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 408,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 25,
+          "regular": 1846,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 50554,
+      "upgrade": "hp"
+    },
+    {
+      "achieved_level": 0,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 16,
+        "cook_started": 16,
+        "customer_left": 11,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 16,
+        "dive": 35,
+        "dock_recorded": 5,
+        "fish_caught": 27,
+        "fish_fled": 52,
+        "fish_spawned": 41,
+        "fish_turned": 7,
+        "fish_warn": 81,
+        "flip_window_opened": 7,
+        "gather": 6,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_hit": 2,
+        "monster_warn": 31,
+        "morning_started": 5,
+        "node_regrown": 6,
+        "policy_danger_retreat": 22,
+        "service_closed": 5,
+        "surface": 40,
+        "table_cleaned": 3,
+        "ticket_arrived": 16,
+        "ticket_settled": 16,
+        "walkup_skipped": 1
+      },
+      "observed": {
+        "cook_ticks": 6720,
+        "cooks": 16,
+        "lost_items": 5,
+        "raw_bp_sum": 120500,
+        "served": 16
+      },
+      "policy": "deep",
+      "purchases": [],
+      "seed": 7,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1121,
+        "cooked_dishes": [
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc",
+          "canh_chua_ca_loc",
+          "canh_chua_ca_loc"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 308,
+        "daily_rep_delta": 39,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 428,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 3,
+        "fee_applied": 0,
+        "investments": 0,
+        "net_business": 1121,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 5
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 417,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 7,
+          "regular": 1414,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 54560,
+      "upgrade": null
+    },
+    {
+      "achieved_level": 1,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 16,
+        "cook_started": 16,
+        "customer_left": 11,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 16,
+        "dive": 37,
+        "dock_recorded": 5,
+        "fish_caught": 27,
+        "fish_fled": 55,
+        "fish_spawned": 41,
+        "fish_turned": 7,
+        "fish_warn": 87,
+        "flip_window_opened": 7,
+        "gather": 6,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_hit": 2,
+        "monster_warn": 38,
+        "morning_started": 5,
+        "node_regrown": 6,
+        "policy_danger_retreat": 26,
+        "service_closed": 5,
+        "surface": 42,
+        "table_cleaned": 3,
+        "ticket_arrived": 16,
+        "ticket_settled": 16,
+        "upgrade_bought": 1,
+        "walkup_skipped": 1
+      },
+      "observed": {
+        "cook_ticks": 6720,
+        "cooks": 16,
+        "lost_items": 5,
+        "raw_bp_sum": 120500,
+        "served": 16
+      },
+      "policy": "deep",
+      "purchases": [
+        {
+          "day": 1,
+          "level": 1,
+          "price": 95,
+          "upgrade": "oxygen"
+        }
+      ],
+      "seed": 7,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1026,
+        "cooked_dishes": [
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc",
+          "canh_chua_ca_loc",
+          "canh_chua_ca_loc"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 308,
+        "daily_rep_delta": 39,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 428,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 3,
+        "fee_applied": 0,
+        "investments": 95,
+        "net_business": 1121,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 5
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 417,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 7,
+          "regular": 1414,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 54512,
+      "upgrade": "oxygen"
+    },
+    {
+      "achieved_level": 1,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 16,
+        "cook_started": 16,
+        "customer_left": 11,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 16,
+        "dive": 35,
+        "dock_recorded": 5,
+        "fish_caught": 27,
+        "fish_fled": 52,
+        "fish_spawned": 41,
+        "fish_turned": 7,
+        "fish_warn": 81,
+        "flip_window_opened": 7,
+        "gather": 6,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_hit": 2,
+        "monster_warn": 31,
+        "morning_started": 5,
+        "node_regrown": 6,
+        "policy_danger_retreat": 22,
+        "service_closed": 5,
+        "surface": 40,
+        "table_cleaned": 3,
+        "ticket_arrived": 16,
+        "ticket_settled": 16,
+        "upgrade_bought": 1,
+        "walkup_skipped": 1
+      },
+      "observed": {
+        "cook_ticks": 6720,
+        "cooks": 16,
+        "lost_items": 4,
+        "raw_bp_sum": 120500,
+        "served": 16
+      },
+      "policy": "deep",
+      "purchases": [
+        {
+          "day": 1,
+          "level": 1,
+          "price": 80,
+          "upgrade": "hp"
+        }
+      ],
+      "seed": 7,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1041,
+        "cooked_dishes": [
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc",
+          "canh_chua_ca_loc",
+          "canh_chua_ca_loc"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 308,
+        "daily_rep_delta": 39,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 428,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 3,
+        "fee_applied": 0,
+        "investments": 80,
+        "net_business": 1121,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 5
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 417,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 7,
+          "regular": 1414,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 54560,
+      "upgrade": "hp"
+    },
+    {
+      "achieved_level": 0,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 20,
+        "cook_started": 20,
+        "customer_left": 15,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 20,
+        "dive": 32,
+        "dock_recorded": 5,
+        "fish_caught": 35,
+        "fish_fled": 59,
+        "fish_spawned": 47,
+        "fish_turned": 8,
+        "fish_warn": 91,
+        "flip_window_opened": 8,
+        "gather": 5,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_warn": 18,
+        "morning_started": 5,
+        "node_regrown": 5,
+        "policy_danger_retreat": 14,
+        "service_closed": 5,
+        "strike_miss": 1,
+        "surface": 37,
+        "table_cleaned": 6,
+        "ticket_arrived": 20,
+        "ticket_settled": 20,
+        "walkup_skipped": 2
+      },
+      "observed": {
+        "cook_ticks": 8640,
+        "cooks": 20,
+        "raw_bp_sum": 152000,
+        "served": 20
+      },
+      "policy": "deep",
+      "purchases": [],
+      "seed": 42,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1780,
+        "cooked_dishes": [
+          "ca_keo_nuong",
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc",
+          "lau_ca_linh_dien_dien"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 415,
+        "daily_rep_delta": 39,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 535,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 1,
+        "fee_applied": 0,
+        "investments": 0,
+        "net_business": 1780,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 6
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 441,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 2080,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 59234,
+      "upgrade": null
+    },
+    {
+      "achieved_level": 1,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 18,
+        "cook_started": 18,
+        "customer_left": 13,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 18,
+        "dive": 32,
+        "dock_recorded": 5,
+        "fish_caught": 32,
+        "fish_fled": 39,
+        "fish_spawned": 44,
+        "fish_turned": 7,
+        "fish_warn": 74,
+        "flip_window_opened": 7,
+        "gather": 5,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_warn": 16,
+        "morning_started": 5,
+        "node_regrown": 5,
+        "policy_danger_retreat": 15,
+        "policy_fish_timeout": 1,
+        "service_closed": 5,
+        "surface": 37,
+        "table_cleaned": 6,
+        "ticket_arrived": 18,
+        "ticket_settled": 18,
+        "upgrade_bought": 1,
+        "walkup_skipped": 2
+      },
+      "observed": {
+        "cook_ticks": 7560,
+        "cooks": 18,
+        "raw_bp_sum": 142500,
+        "served": 18
+      },
+      "policy": "deep",
+      "purchases": [
+        {
+          "day": 1,
+          "level": 1,
+          "price": 95,
+          "upgrade": "oxygen"
+        }
+      ],
+      "seed": 42,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1425,
+        "cooked_dishes": [
+          "ca_keo_nuong",
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc",
+          "lau_ca_linh_dien_dien"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 357,
+        "daily_rep_delta": 33,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 9,
+          "regular": 468,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 1,
+        "fee_applied": 0,
+        "investments": 95,
+        "net_business": 1520,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 5
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 426,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 16,
+          "regular": 1804,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 54965,
+      "upgrade": "oxygen"
+    },
+    {
+      "achieved_level": 1,
+      "errors": [],
+      "metrics": {
+        "cook_ready": 20,
+        "cook_started": 20,
+        "customer_left": 15,
+        "day_closed": 5,
+        "day_opened": 4,
+        "dish_picked": 20,
+        "dive": 32,
+        "dock_recorded": 5,
+        "fish_caught": 35,
+        "fish_fled": 59,
+        "fish_spawned": 47,
+        "fish_turned": 8,
+        "fish_warn": 91,
+        "flip_window_opened": 8,
+        "gather": 5,
+        "gather_end": 5,
+        "maintenance": 5,
+        "manifest_committed": 5,
+        "monster_warn": 18,
+        "morning_started": 5,
+        "node_regrown": 5,
+        "policy_danger_retreat": 14,
+        "service_closed": 5,
+        "strike_miss": 1,
+        "surface": 37,
+        "table_cleaned": 6,
+        "ticket_arrived": 20,
+        "ticket_settled": 20,
+        "upgrade_bought": 1,
+        "walkup_skipped": 2
+      },
+      "observed": {
+        "cook_ticks": 8640,
+        "cooks": 20,
+        "raw_bp_sum": 152000,
+        "served": 20
+      },
+      "policy": "deep",
+      "purchases": [
+        {
+          "day": 1,
+          "level": 1,
+          "price": 80,
+          "upgrade": "hp"
+        }
+      ],
+      "seed": 42,
+      "stove": "B2",
+      "summary": {
+        "appointments": [],
+        "bank_money": 1700,
+        "cooked_dishes": [
+          "ca_keo_nuong",
+          "ca_keo_nuong",
+          "ca_loc_nuong_trui",
+          "ca_loc_nuong_trui",
+          "canh_chua_ca_loc",
+          "lau_ca_linh_dien_dien"
+        ],
+        "daily_fee_applied": 0,
+        "daily_maintenance": 120,
+        "daily_net_business": 415,
+        "daily_rep_delta": 39,
+        "daily_revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 535,
+          "walkup": 0
+        },
+        "daily_shortfall": 0,
+        "featured_served": 1,
+        "fee_applied": 0,
+        "investments": 80,
+        "net_business": 1780,
+        "outcomes": {
+          "appointment": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "fallback": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          },
+          "regular": {
+            "missed": 0,
+            "released": 0,
+            "served": 6
+          },
+          "walkup": {
+            "missed": 0,
+            "released": 0,
+            "served": 0
+          }
+        },
+        "rep_u": 441,
+        "revenue": {
+          "appointment": 0,
+          "fallback": 0,
+          "market": 0,
+          "regular": 2080,
+          "walkup": 0
+        }
+      },
+      "target_level": 1,
+      "ticks": 59234,
+      "upgrade": "hp"
+    }
+  ]
+}

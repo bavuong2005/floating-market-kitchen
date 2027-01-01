@@ -67,3 +67,5 @@ Các ảnh sông/quán xác nhận renderer và các ảnh chuẩn bị/cuối n
 ## Cập nhật sau kiểm kê
 
 [v4.1.2](v412-preparation-summary.md) đã sửa các lỗi phản hồi cuối ngày, tổng hợp hẹn, bố cục chuẩn bị và tổng nguyên liệu dùng chung nêu trên. Bảng đối chiếu trong tài liệu này giữ hiện trạng mốc v4.1.1 để truy nguyên. Báo cáo v4.1.2 ghi bằng chứng chạy lại và giới hạn còn lại.
+
+[Đánh giá từng nâng cấp](v41-upgrade-evaluation.md) bổ sung 69 chiến dịch, 54 cặp so sánh, tách sáu loại và hai bếp. Có kết quả riêng cấp 2 oxy/sức bền. Chưa chứng minh mọi món đồ hoàn vốn hoặc có giá trị cảm nhận tốt cho người chơi thật. Ghe Dì Sáu có thêm ba bài kiểm biên thưởng.

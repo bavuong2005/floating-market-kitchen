@@ -54,3 +54,5 @@ Bằng chứng nằm trong [proof/v412](proof/v412/). Công cụ chụp fixture 
 - Endless, mở khóa vĩnh viễn và chuỗi nhiệm vụ dài vẫn thuộc phần mở rộng đã ghi nhận.
 
 Nhánh sửa là `fix/v41-preparation-summary`, dựa trên nhánh kiểm kê. Chủ dự án mở và merge PR.
+
+Đợt [đánh giá nâng cấp sau đó](v41-upgrade-evaluation.md) đã bổ sung thí nghiệm tách từng loại mà không đổi gói chơi này. Kết quả có cả lợi ích vận hành và trường hợp chưa hoàn vốn.

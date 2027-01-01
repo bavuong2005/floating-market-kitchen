@@ -36,7 +36,10 @@ def recipes(menu, counts):
 
 
 class PhysicalPolicy:
-    def __init__(self, seed, policy, ruleset, purchases=False, record=False):
+    def __init__(self, seed, policy, ruleset, purchases=False, record=False, preferred_stove='B2'):
+        if preferred_stove not in ('B1','B2'):
+            raise ValueError('preferred_stove must be B1 or B2')
+        self.preferred_stove = preferred_stove
         self.tuning = apply_ruleset(load_contract()["tuning"], load_features(ruleset))
         self.session = Session("day", self.tuning, {}, seed, days=5, contract_version="1.2")
         self.seed, self.policy, self.ruleset = seed, policy, ruleset
@@ -358,7 +361,7 @@ class PhysicalPolicy:
             if service.hand:
                 ticket = next((t for t in pending if t["id"] == service.hand["ticket_id"]), ticket)
             if ticket["production"] == "raw":
-                stove = next((s for s in service.stoves if s["id"] == "B2"), service.stoves[0])
+                stove = next((s for s in service.stoves if s["id"] == self.preferred_stove), service.stoves[0])
                 if not self.walk((stove["pos"][0], stove["pos"][1] - 1)):
                     continue
                 cook_ticks = int(self.tuning["menu"][ticket["dish"]]["cook_s"] * 60)
