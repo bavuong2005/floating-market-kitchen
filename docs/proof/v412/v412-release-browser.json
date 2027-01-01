@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "runtime": "bundled CPython 3.11",
+  "ruleset": "cho-noi-v4.1",
+  "checks": [
+    "actual WebGL page",
+    "new result projection",
+    "morning to river",
+    "inventory pause",
+    "isolated save",
+    "no JS or HTTP errors"
+  ],
+  "screenshot": "D:\\study\\personal-things\\floating-market-kitchen\\.tmp-runtime\\gameplay-v41\\dist\\qa\\v412-release-browser.jpg"
+}

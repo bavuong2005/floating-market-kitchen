@@ -63,3 +63,7 @@ Luật chơi chính của v4.1 đã có triển khai và bằng chứng tự đ�
 Thư mục `proof/v41-completion-audit/` giữ kết quả chạy lại, bảng tóm tắt chiến dịch và ảnh hiện trạng trước khi sửa. Ảnh không được dùng làm bằng chứng FPS. Dữ liệu mô phỏng được đánh dấu `human_results` bằng null.
 
 Các ảnh sông/quán xác nhận renderer và các ảnh chuẩn bị/cuối ngày giúp tái hiện vấn đề bố cục, nội dung. Không sửa luật, asset hoặc gói v4.1.1 trong nhánh kiểm kê.
+
+## Cập nhật sau kiểm kê
+
+[v4.1.2](v412-preparation-summary.md) đã sửa các lỗi phản hồi cuối ngày, tổng hợp hẹn, bố cục chuẩn bị và tổng nguyên liệu dùng chung nêu trên. Bảng đối chiếu trong tài liệu này giữ hiện trạng mốc v4.1.1 để truy nguyên. Báo cáo v4.1.2 ghi bằng chứng chạy lại và giới hạn còn lại.

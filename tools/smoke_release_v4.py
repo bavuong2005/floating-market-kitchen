@@ -1,4 +1,4 @@
-"""Check an extracted v4 package using only its bundled interpreter."""
+"""Check a v4/v4.1 archive using only its bundled interpreter."""
 import argparse
 import json
 import os
@@ -12,16 +12,17 @@ import zipfile
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path)
+    parser.add_argument('--ruleset', choices=('v4','v4.1'), default='v4')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='chonoi-release-') as directory:
         root = Path(directory)
         with zipfile.ZipFile(args.archive) as archive:
             assert archive.testzip() is None
             archive.extractall(root)
-        assert '--ruleset v4' in (root / 'Choi Cho Noi.cmd').read_text()
+        assert ('--ruleset '+args.ruleset) in (root / 'Choi Cho Noi.cmd').read_text().splitlines()[3]
         env = dict(os.environ, LOCALAPPDATA=str(root / 'profile'), PYTHONUTF8='1')
         # Do not launch a browser during an automated smoke check.
-        code = "import webbrowser; webbrowser.open=lambda *a,**k: True; from chonoi.launcher import main; main(['--ruleset','v4'])"
+        code = "import webbrowser; webbrowser.open=lambda *a,**k: True; from chonoi.launcher import main; main(['--ruleset',"+repr(args.ruleset)+"])"
         process = subprocess.Popen([str(root / 'runtime/python.exe'), '-u', '-c', code],
                                    cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    text=True, encoding='utf-8')
@@ -34,7 +35,7 @@ def main():
                     assert response.status == 200
                     return response.read()
             state = json.loads(read('state'))
-            assert state['ruleset_version'] == 'cho-noi-v4'
+            assert state['ruleset_version'] == 'cho-noi-'+args.ruleset
             assert state['depth_v4']['gate'] == 'morning'
             for path in ('', 'v4.js', 'v4.css', 'v4-model.js', 'v4-panels.js',
                          'v4-session.js', 'v4-events.js', 'fonts/Nunito.ttf', 'render3d/index.js'):
@@ -42,7 +43,10 @@ def main():
             html = read('').decode('utf-8')
             assert 'world-labels' in html and 'modal-walkup' in html
             assert 'createCommandSender' in read('v4.js').decode('utf-8')
-            assert (root / 'profile/ChoNoi/campaign-v4.json').is_file()
+            if args.ruleset=='v4.1':
+                assert 'v41_results' in state
+            profile='campaign-v41.json' if args.ruleset=='v4.1' else 'campaign-v4.json'
+            assert (root / 'profile/ChoNoi' / profile).is_file()
             print(json.dumps({'result': 'PASS', 'ruleset': state['ruleset_version'],
                               'gate': state['depth_v4']['gate'], 'runtime': 'CPython 3.11',
                               'checks': ['zip integrity', 'launcher', 'full-screen UI', 'all UI modules/font',

@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "ruleset": "cho-noi-v4.1",
+  "gate": "morning",
+  "runtime": "CPython 3.11",
+  "checks": [
+    "zip integrity",
+    "launcher",
+    "full-screen UI",
+    "all UI modules/font",
+    "state",
+    "isolated save"
+  ]
+}

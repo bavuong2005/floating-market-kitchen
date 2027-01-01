@@ -39,6 +39,7 @@ from .scenario import load_scenario
 from .sim.day import missing_day_keys
 from .checkpoint import CheckpointError, CheckpointStore, fingerprint
 from .rulesets import VERSION, VERSION_V3, VERSION_V4, VERSION_V41, V4_RULESETS, apply_ruleset, load_features
+from .presentation_v41 import previous_result, result_view
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 FEATURES_PATH = os.path.join(os.path.dirname(WEB_DIR), "live-features.json")
@@ -95,6 +96,10 @@ class LiveGame:
         if self.features.get("vision"):
             story_path = Path(__file__).with_name(self.features["vision"]["dialogue"])
             self.story = json.loads(story_path.read_text(encoding="utf-8"))
+        # Presentation copy is versioned separately. The existing campaign story
+        # remains part of the save fingerprint, preserving v4.1.1 compatibility.
+        if tuning.get("ruleset_version") == VERSION_V41:
+            self.result_story = json.loads(Path(__file__).with_name("presentation-v41.json").read_text(encoding="utf-8"))
         self.inventory_out = inventory_out
         self._lock = threading.Lock()
         self._request_lock = threading.Lock()
@@ -252,12 +257,11 @@ class LiveGame:
                     snap["dialogue"] = copy.deepcopy(self.story["days"].get(str(sim.day),[]))
                     if getattr(sim,"history",None):
                         previous = sim.history[-1]
-                        snap["dialogue"].insert(0,{"speaker":"Út Vy","words":("Hôm qua còn thiếu tiền duy trì. Hôm nay mình chọn mẻ vừa sức, giao cho kịp giờ." if previous.get("daily_shortfall",0) else "Hôm qua lời "+str(previous["daily_net_business"])+" tiền sau chi phí. Hôm nay mình xem con nước rồi tính tiếp.")})
+                        snap["dialogue"].insert(0, previous_result(previous, self.result_story))
                     if hasattr(sim,"summary"):
                         ending_id = snap["depth_v4"]["finance"]["ending"]
                         snap["ending"] = dict(zip(("beloved","open","retry"),(e["title"] for e in self.story["endings"])))[ending_id]
-                        summary = sim.summary()
-                        snap["v41_review"] = [{"speaker":"Bà Tư","words":("Hôm nay có lãi, mình dành dụm cho ngày mai." if summary["daily_net_business"] > 0 else "Hôm nay chi nhiều hơn thu. Mai mình chọn mẻ vừa sức nghen.")}, {"speaker":"Chú Bảy","words":("Có lời hẹn chưa trọn. Mai con chừa thời gian giao món." if any(a["status"] != "served" for a in summary["appointments"]) else "Sổ hẹn hôm nay đã khép lại. Con xem thu chi rồi nghỉ tay.")}]
+                        snap["v41_results"], snap["v41_review"] = result_view(sim, self.result_story)
                 snap["seed"] = self.session.sim.streams._seed if hasattr(self.session.sim, "streams") else self.session.sim.rng._seed
                 return json.dumps(snap, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             snap["seed"] = (self.session.sim.streams if self.mode == "day" else self.session.sim.rng)._seed

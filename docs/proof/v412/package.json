@@ -1,0 +1,10 @@
+{
+  "package": "ChoNoi-Gameplay-v4.1.2.zip",
+  "bytes": 20913907,
+  "sha256": "ceb852a60b93981a09c21b2e68be3a3a8f58e19e1e417a337f46050b8d9344c3",
+  "source_files_verified": 163,
+  "ruleset": "cho-noi-v4.1",
+  "save_fingerprint": "62b99bb0dc00f3818b52a6e1f0eaab996f67c8ee5affc57597e52f4e2e492e77",
+  "v411_save_read_and_resume": "PASS",
+  "source_gameplay_base": "eedb532337ee0b470dc06d90630ef457cf88e433"
+}

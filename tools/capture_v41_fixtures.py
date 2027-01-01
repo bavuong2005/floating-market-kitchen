@@ -12,7 +12,9 @@ class CapturePolicy(PhysicalPolicy):
             path.write_text(json.dumps(pack(self.session)),encoding='utf-8')
     def command(self,command,data):
         if command=='morning.start':self.capture('morning-'+str(self.sim.day))
-        if command=='landing.commit':self.capture('landing')
+        if command=='landing.commit':
+            self.capture('landing')
+            self.capture('landing-'+str(self.sim.day))
         if command=='cook.start':self.capture('at-stove')
         if command=='shop.finish':self.capture('shop')
         result=super().command(command,data)

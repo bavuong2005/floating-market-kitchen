@@ -748,6 +748,12 @@ body:has(#modal[open]) #walkup {visibility:hidden}
 .v41-forecast {padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .v41-forecast .customer-note {margin:9px 0 0;max-width:65ch}
 .v41-forecast .section-title {font-size:1.2rem;margin-bottom:5px}
+.v41-forecast {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 28px}
+.v41-forecast .forecast-words>.customer-note {margin-top:0}
+.v41-forecast .forecast-words summary {padding-block:5px;font-size:.89rem}
+.v41-forecast .forecast-words details .customer-note {margin-top:6px}
+.plan-warnings {margin-block:8px;max-width:60ch}
+.appointment-results {margin-top:6px}
 .v41-economy {margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .v41-economy .section-title {font-size:1.2rem;margin-bottom:6px}
 .v41-economy p+p {margin-top:5px}
@@ -762,6 +768,7 @@ body:has(#modal[open]) #walkup {visibility:hidden}
 .settings-row input[type=range] {width:min(180px,35vw);accent-color:var(--green);min-width:65px}
 .settings-row output {min-width:3.5em;text-align:right;font-size:.9rem}
 @media(max-width:640px){
+  .v41-forecast {grid-template-columns:minmax(0,1fr);gap:9px}
   .v41-forecast .customer-note {font-size:.9rem}
   .v41-economy .section-title,.v41-forecast .section-title {font-size:1.14rem}
   .hint:has(.fishing-prompt) {max-width:calc(100vw - 24px);font-size:.85rem}

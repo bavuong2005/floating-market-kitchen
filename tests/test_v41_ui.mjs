@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fishPrompt,feedbackForEvent,tipView,deliveryTargets,isV41} from '../chonoi/web/v41-ui.js';
+import {fishPrompt,feedbackForEvent,tipView,deliveryTargets,isV41,landingStockView} from '../chonoi/web/v41-ui.js';
 import {createGameplayAudio} from '../chonoi/web/v41-audio.js';
 
 test('authoritative fishing hint takes precedence over inferred presentation',()=>{
@@ -35,4 +35,20 @@ test('effects respect unlock, mute, hidden page and per-cue throttling',async()=
   shown=false;assert.equal(audio.play('ready'),false);shown=true;
   assert.equal(audio.play('ready'),true);assert.equal(bells,2);
   assert.equal(audio.play('monster'),true);time=1000;assert.equal(audio.play('monster'),false);
+});
+
+test('landing estimate counts shared ingredients, sales and freshness without mutation',()=>{
+  const s={meta:{depth_v4:{market:{minimum_raw_u:5000},fresh_scale:100}},depth_v4:{
+    dock_receipt:{items:[{kind:'fish',u:9000},{kind:'fish',u:8000},{kind:'fish',u:4900},{kind:'leaf',u:6000}]},
+    demand:{menu:{grill:{recipe:{fish:1}},soup:{recipe:{fish:1,leaf:1}},absent:{recipe:{shrimp:2}}},caps:{grill:3,soup:2,absent:2}}}};
+  const counts={grill:2,soup:1,absent:0},sales={fish:1};
+  const before=structuredClone({s,counts,sales});
+  const view=landingStockView(s,counts,sales);
+  assert.deepEqual(view.stock.fish,{available:2,needed:3,sold:1,left:-2,shortage:2,fresh:[90,80]});
+  assert.equal(view.capacities.grill,0);assert.equal(view.capacities.soup,0);assert.equal(view.capacities.absent,0);
+  assert.equal(view.stock.leaf.shortage,0);
+  const adjusted=landingStockView(s,{grill:1,soup:1},{fish:0});
+  assert.equal(adjusted.capacities.grill,1);assert.equal(adjusted.capacities.soup,1);
+  assert.equal(adjusted.stock.fish.shortage,0);
+  assert.deepEqual({s,counts,sales},before);
 });

@@ -1,0 +1,27 @@
+{
+  "previous_result": {
+    "profit": "Hôm qua lời {amount} tiền sau chi phí. Hôm nay mình xem con nước rồi tính tiếp.",
+    "loss": "Hôm qua lỗ {amount} tiền sau chi phí. Hôm nay mình chọn mẻ vừa sức hơn.",
+    "even": "Hôm qua vừa đủ bù chi phí. Hôm nay mình xem con nước để kiếm thêm.",
+    "shortfall": "Hôm qua còn thiếu tiền duy trì. Hôm nay mình chọn mẻ vừa sức, giao cho kịp giờ."
+  },
+  "review": {
+    "daily": {
+      "profit": "Hôm nay lời {amount} tiền sau chi phí. Mình dành dụm cho ngày mai.",
+      "loss": "Hôm nay lỗ {amount} tiền sau chi phí. Mai mình tính lại mẻ vừa sức nghen.",
+      "even": "Hôm nay vừa đủ bù chi phí. Mình nghỉ tay rồi tính cho ngày mai."
+    },
+    "final": {
+      "profit": "Ngày cuối lời {amount} tiền sau chi phí. Con xem lại sổ cả đợt nghen.",
+      "loss": "Ngày cuối lỗ {amount} tiền sau chi phí. Sổ cả đợt vẫn ghi đủ công sức của con.",
+      "even": "Ngày cuối vừa đủ bù chi phí. Mình cùng nhìn lại năm ngày ở bến."
+    },
+    "appointments": {
+      "none": "Hôm nay không nhận lời hẹn. Con xem khách thường và thu chi trong sổ nghen.",
+      "on_time": "Những phần đã hẹn đều tới đúng giờ. Con giữ được lời với khách rồi.",
+      "late": "Có phần đã giao trễ giờ hẹn. Khách đã nhận món, nhưng phần trễ không được thưởng đúng hẹn.",
+      "missed": "Có lời hẹn bị lỡ hoặc đã hủy. Phí và kết quả đều được ghi trong sổ.",
+      "unknown": "Có phần đã giao từ mốc lưu cũ chưa ghi giờ giao. Mình giữ nguyên kết quả đã có trong sổ."
+    }
+  }
+}

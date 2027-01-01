@@ -1,5 +1,29 @@
 // Read-only views for the 4.1 interface. All decisions remain on the server.
 export const isV41=s=>s?.ruleset_version==='cho-noi-v4.1'||s?.meta?.depth_v4?.edition==='4.1';
+// An estimate for explaining edits. The server still allocates stock and validates
+// the complete plan through /v4/preview before a single-use commit is enabled.
+export function landingStockView(s,counts={},sales={}){
+  const d=s.depth_v4,cfg=s.meta.depth_v4,items=d.dock_receipt.items,menu=d.demand.menu;
+  const amount=value=>Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):0;
+  const kinds=new Set([...items.map(i=>i.kind),...Object.keys(sales)]);
+  for(const [dish,n] of Object.entries(counts))if(amount(n))for(const kind of Object.keys(menu[dish]?.recipe||{}))kinds.add(kind);
+  const stock=Object.fromEntries([...kinds].map(kind=>{
+    const usable=items.filter(i=>i.kind===kind&&i.u>=cfg.market.minimum_raw_u);
+    const needed=Object.entries(counts).reduce((sum,[dish,n])=>sum+amount(n)*(menu[dish]?.recipe[kind]||0),0);
+    const sold=amount(sales[kind]),left=usable.length-needed-sold;
+    return [kind,{available:usable.length,needed,sold,left,shortage:Math.max(0,-left),fresh:usable.map(i=>i.u/cfg.fresh_scale)}];
+  }));
+  const capacities={};
+  for(const dish of Object.keys(counts)){
+    const ingredients=Object.entries(menu[dish]?.recipe||{});
+    capacities[dish]=Math.max(0,Math.min(d.demand.caps[dish]||0,...ingredients.map(([kind,n])=>{
+      const row=stock[kind]||{available:0,needed:0,sold:0};
+      const others=row.needed-amount(counts[dish])*n;
+      return Math.floor((row.available-row.sold-others)/n);
+    })));
+  }
+  return {stock,capacities};
+}
 export function tipView(s){
   const d=s.depth_v4||{},f=d.finance||{},cfg=s.meta?.depth_v4||{},rep=d.rep_u||0;
   const steps=cfg.finance?.tip_steps||[];

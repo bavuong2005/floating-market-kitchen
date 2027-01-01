@@ -3,7 +3,7 @@ import {mark, keycap} from './ui-marks.js';
 import {DISH_NAME,KIND_NAME} from './hud.js';
 import {BUYER,UPGRADE,clock,seconds,ticketName,plannedTotals,cookChoiceView} from './v4-model.js';
 import {createPreviewDraft} from './v4-session.js';
-import {isV41,tipView} from './v41-ui.js';
+import {isV41,tipView,landingStockView} from './v41-ui.js';
 export const name=id=>DISH_NAME[id]||KIND_NAME[id]||UPGRADE[id]||id;
 export function el(tag,text,parent,cls){const node=document.createElement(tag);if(text!==null&&text!==undefined)node.textContent=text;if(cls)node.className=cls;parent?.append(node);return node;}
 export function createPanels(api){
@@ -23,21 +23,26 @@ export function createPanels(api){
       el('cite',speakers[line.speaker]||line.speaker||line.buyer||'Bà Tư',quote);
     }
   }
-  function economy(parent,{goals=false}={}){
+  function economy(parent,{goals=false,settled=false}={}){
     if(!isV41(snap()))return;
     const s=snap(),d=s.depth_v4,f=d.finance||{},v=tipView(s),box=el('section',null,parent,'v41-economy');
-    title(box,'Tiền quán và uy tín');
+    title(box,settled?'Kết quả chiến dịch':'Tiền quán và uy tín');
     const cost=f.maintenance_today??cfg().finance?.maintenance?.[s.day-1]??0;
-    el('p','Trong ví '+s.money+' tiền · chi duy trì hôm nay '+cost+' tiền',box,'economy-line');
-    el('p','Uy tín '+Number(s.reputation).toFixed(2)+' · thêm '+(v.bonus/v.precision*100)+' điểm % tiền boa cho khách thường và khách ghé khi giao sớm.',box,'section-note');
-    if(Array.isArray(v.next))el('p','Mốc tiếp '+(v.next[0]/v.scale).toFixed(2)+' uy tín · thêm '+(v.next[1]/v.precision*100)+' điểm % tiền boa.',box,'section-note');
-    el('p','Chi duy trì được kết vào cuối ngày. Thiếu tiền sẽ giảm uy tín, ngày mai vẫn mở quán được.',box,'section-note');
+    el('p',settled?'Uy tín cuối đợt '+Number(s.reputation).toFixed(2):'Trong ví '+s.money+' tiền · duy trì hôm nay '+cost+' tiền',box,'economy-line');
+    if(!settled){
+      el('p','Uy tín '+Number(s.reputation).toFixed(2)+' · boa uy tín thêm '+(v.bonus/v.precision*100)+' điểm % khi giao sớm.',box,'section-note');
+      if(Array.isArray(v.next))el('p','Mốc tiếp '+(v.next[0]/v.scale).toFixed(2)+' uy tín · thêm '+(v.next[1]/v.precision*100)+' điểm % tiền boa.',box,'section-note');
+      const rules=el('details',null,box);el('summary','Tiền boa và chi duy trì',rules);
+      el('p','Boa uy tín dành cho khách thường và khách ghé khi giao trong nửa đầu thời gian chờ.',rules,'section-note');
+      el('p','Chi duy trì được kết vào cuối ngày. Thiếu tiền sẽ giảm uy tín, bạn vẫn có thể tiếp tục chiến dịch.',rules,'section-note');
+    }
     if(goals){
-      const detail=el('details',null,box);el('summary','Mục tiêu năm ngày',detail);
+      const detail=el('details',null,box);detail.open=settled;el('summary','Mục tiêu năm ngày',detail);
       const labels={beloved:'Quán quen của chợ',open:'Bếp vẫn sáng',retry:'Mai mình thử lại'};
       for(const goal of f.ending_goals||cfg().finance?.endings||[]){
         if(goal.min_profit==null)continue;
-        el('p',(goal.title||labels[goal.id]||goal.id)+' cần '+(goal.min_rep_u/v.scale).toFixed(2)+' uy tín và '+goal.min_profit+' tiền lãi kinh doanh sau phí, chưa trừ sắm sửa.',detail,'section-note');
+        const met=v.rep>=goal.min_rep_u&&(f.net_business??d.summary?.net_business??0)>=goal.min_profit;
+        el('p',(settled?(met?'Đã đạt · ':'Chưa đạt · '):'')+(goal.title||labels[goal.id]||goal.id)+' cần '+(goal.min_rep_u/v.scale).toFixed(2)+' uy tín và '+goal.min_profit+' tiền lãi kinh doanh sau phí, chưa trừ sắm sửa.',detail,'section-note');
       }
       el('p','Đang có '+(f.net_business??d.summary?.net_business??0)+' tiền lãi kinh doanh.',detail,'section-note');
     }
@@ -46,9 +51,11 @@ export function createPanels(api){
     const s=snap(),d=s.depth_v4,river=d.demand.river;
     if(!isV41(s))return;
     const box=el('section',null,parent,'v41-forecast');
-    if(river){title(box,river.name||'Con nước hôm nay');el('p',river.hint||'',box,'section-note');
-      if(river.boat?.hint)el('p',river.boat.hint,box,'section-note');}
-    dialogue(box,s.dialogue);
+    const conditions=el('div',null,box,'forecast-conditions'),words=el('div',null,box,'forecast-words');
+    if(river){title(conditions,river.name||'Con nước hôm nay');el('p',river.hint||'',conditions,'section-note');
+      if(river.boat?.hint)el('p',river.boat.hint,conditions,'section-note');}
+    dialogue(words,(s.dialogue||[]).slice(0,1));
+    if(s.dialogue?.length>1){const more=el('details',null,words);el('summary','Thêm lời nhắn ở bến',more);dialogue(more,s.dialogue.slice(1));}
   }
   function stat(parent,value,label){const box=el('div',null,parent,'stat');el('strong',value,box);el('span',label,box);}
   function shell(root,titleText,subtitle,step){
@@ -166,17 +173,21 @@ export function createPanels(api){
       const rumor=d.demand.rumor||[];
       if(rumor.length){const box=el('section',null,body,'v41-rumor');title(box,'Tin đồn trên sông');el('p','Khách có thể ghé hỏi '+rumor.map(name).join(' hoặc ')+'. Giữ nguyên liệu dư nếu muốn đón thêm, lời đồn không bảo đảm có đơn.',box,'section-note');}
       const boat=d.demand.river?.boat;if(boat?.hint)note(body,boat.hint);
-      economy(body);
     }
     const grid=el('div',null,body,'grid-two'),left=el('section',null,grid,'column'),right=el('section',null,grid,'column');
     title(left,'Món sẽ nấu');const tally=el('p','',left,'section-note'),counts={},sales={},abandon={},draft=createPreviewDraft();let commit,previewButton,empty;
+    tally.setAttribute('role','status');
+    const planWarnings=el('p','',left,'notice warning plan-warnings');planWarnings.setAttribute('role','status');planWarnings.hidden=true;
+    economy(right);
     const previewStatus=el('p','',right,'section-note preview-status');previewStatus.setAttribute('role','status');
     const previewBox=el('section',null,right,'preview-result');previewBox.tabIndex=-1;
     const invalidate=()=>{
       draft.invalidate();api.clearErrors();
       if(commit)commit.disabled=true;
       if(previewButton)previewButton.disabled=false;
-      const total=plannedTotals(Object.fromEntries(Object.entries(counts).map(([k,v])=>[k,v.value])));
+      const portionsByDish=Object.fromEntries(Object.entries(counts).map(([k,v])=>[k,v.value]));
+      const total=plannedTotals(portionsByDish);
+      const view=isV41(s)?landingStockView(s,portionsByDish,Object.fromEntries(Object.entries(sales).map(([k,v])=>[k,v.value]))):null;
       if(empty&&total.portions>0)empty.value='';
       if(commit)commit.textContent=empty?.value==='close'?'Nghỉ bán':'Mở quán';
       previewStatus.textContent='';previewStatus.classList.remove('bad');
@@ -188,18 +199,27 @@ export function createPanels(api){
       for(const id of kinds){
         const usable=r.items.filter(i=>i.kind===id&&i.u>=cfg().market.minimum_raw_u).length;
         const requested=Object.entries(counts).reduce((sum,[dish,i])=>sum+(+i.value||0)*(d.demand.menu[dish]?.recipe[id]||0),0);
+        const row=view?.stock[id],missing=row?.shortage??Math.max(0,requested-usable);
         const item=el('li',null,stock);thumb(id,item);
         el('span',name(id),item);
         el('strong',usable+' có sẵn',item);
         if(isV41(s)){const fresh=r.items.filter(i=>i.kind===id&&i.u>=cfg().market.minimum_raw_u).map(i=>i.u/cfg().fresh_scale);if(fresh.length)el('small',Math.floor(Math.min(...fresh))+'–'+Math.floor(Math.max(...fresh))+'% tươi',item);}
-        el('span',usable<requested?'Thiếu '+(requested-usable):requested?'Cần '+requested:'Chưa dùng',item,usable<requested?'danger':'');
+        el('span',missing?'Thiếu '+missing:row?.sold?'Nấu '+requested+' · bán '+row.sold:requested?'Cần '+requested:'Chưa dùng',item,missing?'danger':'');
       }
       if(isV41(s))for(const [dish,input] of Object.entries(counts)){
         const row=input.closest('.menu-row'),copy=row.querySelector('.description');let feasible=copy.querySelector('.menu-feasible');if(!feasible)feasible=el('small','',copy,'menu-feasible');
-        const recipe=d.demand.menu[dish]?.recipe||{};
-        const available=Math.min(d.demand.caps[dish],...Object.entries(recipe).map(([kind,n])=>Math.floor(Math.max(0,r.items.filter(i=>i.kind===kind&&i.u>=cfg().market.minimum_raw_u).length-(Number(sales[kind]?.value)||0))/n)));
-        feasible.textContent='Giỏ đủ tối đa '+available+' phần trước khi chia cho món khác';feasible.classList.toggle('danger',Number(input.value)>available);
+        const available=view.capacities[dish];
+        feasible.textContent='Giữ các món khác, đủ tối đa '+available+' phần món này';feasible.classList.toggle('danger',Number(input.value)>available);
       }
+      const warnings=[];
+      if(view)for(const [kind,item] of Object.entries(view.stock))if(item.shortage)warnings.push('Thiếu '+item.shortage+' '+name(kind)+' cho tổng phần nấu và bán.');
+      if(total.portions>d.demand.budget)warnings.push('Vượt giới hạn '+d.demand.budget+' phần hôm nay.');
+      if(total.dishes>d.demand.max_dishes)warnings.push('Chỉ chọn tối đa '+d.demand.max_dishes+' món hôm nay.');
+      for(const a of d.appointments)if(!abandon[a.role]?.checked&&Number(counts[a.dish]?.value||0)<d.appointments.filter(b=>b.dish===a.dish&&!abandon[b.role]?.checked).length){
+        const message='Chưa đủ phần '+name(a.dish)+' cho lời hẹn đang giữ. Tăng số phần hoặc chọn hủy hẹn có phí.';
+        if(!warnings.includes(message))warnings.push(message);
+      }
+      planWarnings.textContent=warnings.join(' ');planWarnings.hidden=!warnings.length;
       if(!r.items.length)el('p','Giỏ trống. Bạn có thể bán cháo trắng hoặc nghỉ hôm nay.'+(d.appointments.length?' Hãy hủy hẹn trước nếu không đủ phần.':''),previewBox,'section-note');
       if(ordered.length){
         title(previewBox,'Dự định nấu');
@@ -265,6 +285,7 @@ export function createPanels(api){
       previewBox.replaceChildren();title(previewBox,p.ok?'Dự tính thu chi':'Thiếu nguyên liệu');
       const stats=el('div',null,previewBox,'stats');stat(stats,p.market_credit,'Tiền bán ở chợ');stat(stats,p.fee_applied,'Phí hủy hẹn');stat(stats,p.bank_after_commit,'Tiền còn lại');
       if(p.fee_requested>p.fee_applied)note(previewBox,'Phí yêu cầu '+p.fee_requested+' tiền, chỉ trừ tối đa số dư ví.');
+      if(p.boat_bonus)note(previewBox,'Tiền bán ở chợ đã gồm '+p.boat_bonus+' tiền Dì Sáu mua thêm.');
       for(const [ref,missing] of Object.entries(p.shortages)){
         // The planner only creates complete tickets. Resolve an incomplete
         // order from the appointment or menu reference returned with it.
@@ -370,6 +391,17 @@ export function createPanels(api){
       el('span',sources[kind],line);el('strong',o.served+' giao · '+o.missed+' lỡ · '+o.released+' hủy',line);
     }
     if(!outcomes.childElementCount)el('p','Hôm nay quán không có đơn.',report,'section-note');
+    if(isV41(s)&&s.v41_results){
+      const heading=title(report,finished?'Lời hẹn cả năm ngày':'Lời hẹn hôm nay');heading.classList.add('appointment-results-title');
+      const totals=s.v41_results[finished?'campaign':'daily'],list=el('ul',null,report,'preview-schedule appointment-results');
+      const labels={on_time:'Giao đúng giờ',late:'Giao trễ giờ hẹn',missed:'Lỡ hẹn',released:'Đã hủy',unknown:'Đã giao, thiếu giờ trong mốc lưu cũ'};
+      const count=Object.values(totals).reduce((sum,n)=>sum+n,0);
+      if(!count)el('p',finished?'Bạn không nhận lời hẹn trong đợt này.':'Hôm nay không nhận lời hẹn.',report,'section-note');
+      else for(const [key,label] of Object.entries(labels)){
+        if(key==='unknown'&&!totals[key])continue;
+        const row=el('li',null,list);el('span',label,row);el('strong',totals[key]||0,row);
+      }
+    }
     const manifest=d.manifest;
     if(manifest){
       const extra=manifest.unused_raw?.length||0,spoiled=manifest.spoiled_raw?.length||0;
@@ -382,7 +414,7 @@ export function createPanels(api){
     if(final){
       title(right,'Kết sổ');
       if(isV41(s)){
-        economy(right,{goals:true});
+        economy(right,{goals:true,settled:finished});
         const saveReport=el('a','Lưu nhật ký lượt chơi',right,'report-link');saveReport.href='/report';saveReport.download='cho-noi-seed-'+s.seed+'.json';
         if(finished){
           title(right,'Một con nước khác');

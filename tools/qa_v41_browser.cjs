@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHONOI_CHROME,args:['--enable-unsafe-swiftshader']});
   const results=[];
   try {
-    for(const scene of (process.env.QA_SCENES?.split(',')||['morning-1','morning-3','river','landing','at-stove','cooking','hand','shop','finished'])){
+    for(const scene of (process.env.QA_SCENES?.split(',')||['morning-1','morning-2','morning-3','morning-4','morning-5','river','landing','landing-4','at-stove','cooking','hand','shop','finished'])){
       const server=spawn('python3',['-u','-m','tools.qa_v41_fixture_server','dist/qa/v41-fixtures/'+scene+'.json'],{windowsHide:true,stdio:['ignore','pipe','pipe']});
       const errors=[];server.stderr.on('data',x=>errors.push(String(x)));
       let page;
@@ -22,6 +22,13 @@ const assert=require('node:assert/strict');
         page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
         await page.goto(url);await page.waitForSelector('.ready',{state:'attached',timeout:20000});await page.waitForTimeout(400);
         await page.screenshot({path:'dist/qa/v41-'+scene+'.jpg',quality:88});
+        if(scene.startsWith('morning-')){
+          const more=page.getByText('Thêm lời nhắn ở bến',{exact:true});
+          if(await more.count()){await more.click();assert.equal(await more.evaluate(n=>n.parentElement.open),true);await more.click();}
+          const rules=page.getByText('Tiền boa và chi duy trì',{exact:true});
+          await rules.click();assert.equal(await rules.evaluate(n=>n.parentElement.open),true);await rules.click();
+          assert.equal(await page.getByRole('combobox',{name:'Chọn lối đi'}).count(),1);
+        }
         if(scene==='river'){
           await page.keyboard.press('i');await page.waitForFunction(()=>document.querySelector('#modal').open);
           let a=await page.evaluate(()=>fetch('/state').then(r=>r.json()));await page.waitForTimeout(900);
@@ -30,6 +37,22 @@ const assert=require('node:assert/strict');
           await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#modal').open);await page.waitForTimeout(500);
           await page.locator('#world').click({position:{x:650,y:350}});await page.keyboard.press('Space');await page.waitForTimeout(350);
           b=await page.evaluate(()=>fetch('/state').then(r=>r.json()));assert(b.events.some(e=>e.name==='v4_strike_miss'&&e.data.reason==='surface'));
+        }
+        if(scene==='landing-4'){
+          const state=await page.evaluate(()=>fetch('/state').then(r=>r.json()));
+          const fish=state.depth_v4.dock_receipt.items.filter(i=>i.kind==='ca_loc'&&i.u>=state.meta.depth_v4.market.minimum_raw_u).length;
+          for(const input of await page.getByRole('spinbutton',{name:/Số phần/}).all())await input.fill('0');
+          const grill=page.getByRole('spinbutton',{name:/^Số phần cá lóc nướng trui$/i});
+          const soup=page.getByRole('spinbutton',{name:/^Số phần canh chua cá lóc$/i});
+          await grill.fill('2');await soup.fill('2');
+          const warning=page.locator('.plan-warnings');
+          const shortage=4-fish;assert(shortage>0,'Fixture must exercise a real shared-ingredient shortage');
+          assert.match(await warning.textContent(),new RegExp('Thiếu '+shortage+' cá lóc'));assert.equal(await warning.isVisible(),true);
+          await warning.scrollIntoViewIfNeeded();
+          await page.screenshot({path:'dist/qa/v41-landing-shared-stock.jpg',quality:90});
+          await soup.fill('0');await grill.fill('0');
+          assert(!/Thiếu.*cá lóc/.test(await warning.textContent()));
+          results.push({scene,shared_stock:{fish,shortage,status:'combined recipes update shortage before preview'}});
         }
         if(scene==='landing'){
           const inputs=page.getByRole('spinbutton',{name:/Số phần/});
@@ -72,7 +95,18 @@ const assert=require('node:assert/strict');
             assert(after.sim_tick>=before.sim_tick);results.push({scene,modal_command:'passed'});
           }else throw Error('Missing cooking choice');
         }
-        if(['morning-1','landing','hand','shop','finished'].includes(scene)){
+        if(['shop','finished'].includes(scene)){
+          const state=await page.evaluate(()=>fetch('/state').then(r=>r.json()));
+          const values=Object.values(state.v41_results[scene==='finished'?'campaign':'daily']);
+          const listed=await page.locator('.appointment-results strong').allTextContents();
+          assert.equal(listed.reduce((sum,n)=>sum+Number(n),0),values.reduce((sum,n)=>sum+n,0));
+          if(scene==='finished'){
+            assert.match(await page.locator('.v41-economy').innerText(),/Kết quả chiến dịch/);
+            assert(!/duy trì hôm nay|ngày mai/.test(await page.locator('.v41-economy').innerText()));
+          }
+          results.push({scene,appointment_summary:'UI totals match server, final context checked'});
+        }
+        if(scene.startsWith('morning-')||['landing','landing-4','hand','shop','finished'].includes(scene)){
           await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);
           await page.screenshot({path:'dist/qa/v41-'+scene+'-mobile.jpg',quality:88});
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
