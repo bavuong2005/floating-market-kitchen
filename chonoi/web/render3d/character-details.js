@@ -34,6 +34,7 @@ function flowerPin(head, marketRig) {
   blossom(b,0.053,-0.023,0.008,0.028,0xfff7d7,0xffb11b);
   b.addTo(pin);
   head.add(pin);
+  return pin;
 }
 
 function glasses(head) {
@@ -53,7 +54,7 @@ function glasses(head) {
 
 // One spoon per seated guest. Separate the bowl from the handle so the food
 // stays level as the wrist rotates. Dimensions match the normalized character.
-export function makeSpoon(body) {
+export function makeSpoon(body, fade = false) {
   const grip = new THREE.Group(), cup = new THREE.Group(), food = new THREE.Group();
   grip.name = 'Spoon';
   const stem = enamel(), wood = enamel(), rice = enamel();
@@ -72,10 +73,16 @@ export function makeSpoon(body) {
   food.position.y = .011;
   cup.add(food); grip.add(cup); body.add(grip);
   grip.visible = false;
-  return { grip, cup, food };
+  const materials = [];
+  if (fade) grip.traverse(o=>{
+    if (!o.isMesh) return;
+    o.material.transparent = true;
+    materials.push(o.material);
+  });
+  return { grip, cup, food, materials };
 }
 
-export function dressCharacter(model, assetId) {
+export function dressCharacter(model, assetId, rig = null) {
   const head = model.getObjectByName('Head');
   if (!head) return;
   if (assetId === 'ba_tu' && head.children.some(c => c.material?.name === 'mat_batu_face')) {
@@ -101,7 +108,10 @@ export function dressCharacter(model, assetId) {
   const mesh = model.getObjectByName('UtVy_SkinnedMesh');
   const marketVy = model.getObjectByName('MarketCharacter')?.material?.name === 'market_ut_vy';
   if (!marketVy && mesh?.material?.name !== 'mat_ut_vy_hunyuan') return;
-  flowerPin(head, marketVy);
+  const pin = flowerPin(head, marketVy);
+  if (rig) {
+    rig.sockets.ornament.add(pin);pin.position.set(0,0,0);
+  }
   if (assetId === 'ut_vy_river') {
     const tank = new THREE.Group();
     tank.name = 'OxyTank';
@@ -114,6 +124,7 @@ export function dressCharacter(model, assetId) {
     for (const y of [-0.092, 0.065]) b.place(0,y,-0.152,0.076,0.027,0.075,0xfebc3a);
     b.place(0,0.152,-0.152,0.032,0.026,0.032,0xffbd57);
     b.addTo(tank);
-    model.getObjectByName('Body')?.add(tank);
+    if (rig) { rig.sockets.tank.add(tank);tank.position.set(0,0,0); }
+    else model.getObjectByName('Body')?.add(tank);
   }
 }

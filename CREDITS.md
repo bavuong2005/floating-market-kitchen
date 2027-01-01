@@ -12,6 +12,7 @@ Quán Ăn Chợ Nổi được phát triển thành dự án game cá nhân từ
 
 - Nhạc nền mộc mạc miền Tây và hiệu ứng âm thanh được tổng hợp bằng Web Audio API trong mã nguồn (`chonoi/web/acoustic-audio.js`), chạy hoàn toàn offline.
 - Bảy model nhân vật có màu do chủ dự án cung cấp từ quy trình tạo model 3D. Bản dùng trong game được giảm lưới, chiếu texture và gắn khung xương bằng tools/build_characters.py. Chuyển động và biểu cảm được dựng trong mã nguồn của game.
+- Bản v4.1.3 tích hợp tay Vy 04 và hai học sinh từ các gói rig-008/student-008 của dự án. Hồ sơ nguồn và kiểm tra được ghi trong docs/v413-vy-rig.md và docs/v413-students.md. Atlas và GLB của các gói được giữ nguyên.
 - Đạo cụ, sinh vật và mô hình dự phòng được dựng bằng mã nguồn, nạp qua chonoi/web/assets3d/manifest.json.
 
 ## Thư viện và tài nguyên bên ngoài

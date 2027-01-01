@@ -3,17 +3,27 @@
   "notes": "Nhân vật có màu và khung xương trong characters/. Các mô hình còn lại được dựng bằng tools/generate_3d_assets.py.",
   "models": {
     "ut_vy_quan": {
-      "file": "characters/ut_vy.glb",
-      "external": true,
-      "preservePivot": true,
-      "targetHeight": 1.5
-    },
-    "ut_vy_river": {
-      "file": "characters/ut_vy.glb",
+      "file": "characters/ut_vy_hands_v2.glb",
       "external": true,
       "preservePivot": true,
       "targetHeight": 1.5,
-      "yOffset": -0.78
+      "rig": {
+        "contract": "cho-noi-character-rig",
+        "schema": 2,
+        "metadata": "characters/ut_vy_hands_v2.rig.json"
+      }
+    },
+    "ut_vy_river": {
+      "file": "characters/ut_vy_hands_v2.glb",
+      "external": true,
+      "preservePivot": true,
+      "targetHeight": 1.5,
+      "yOffset": -0.78,
+      "rig": {
+        "contract": "cho-noi-character-rig",
+        "schema": 2,
+        "metadata": "characters/ut_vy_hands_v2.rig.json"
+      }
     },
     "ba_tu": {
       "file": "characters/ba_tu.glb",

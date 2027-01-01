@@ -1,0 +1,124 @@
+✔ R01 reject ambiguous metadata, bad ranges, incomplete poses, wrong SOF and body profile (425.6068ms)
+L thumb 0.04186462332432585 0
+L index 0.050949519682123315 0
+L middle 0.05707738486723735 0
+L ring 0.05328861567240559 0
+L little 0.04555842437583214 0
+R thumb 0.04186464174471377 0
+R index 0.05094953328191877 0
+R middle 0.057077389958871794 0
+R ring 0.0532886146216105 0
+R little 0.04555849369543875 0
+✔ R01/R09 check parsed quaternions before normalization, validate dot-name associations for each clone (43.3584ms)
+✔ R02 actual surface pads and nonidentity rest, 10 isolated fingers and all poses (41.0752ms)
+✔ R03/R04/R05 both roles, clones, shader isolation, shared resources, R06 fixture and pause (122.7669ms)
+{
+  kind: 'hoc_sinh_nam',
+  sha256: '1bf0f8d88b572a3801e7020c4f5accdbaac47d334d5c6498797d9feb40d61dcd',
+  restError: 1.65368674398597e-8,
+  different: 360,
+  asyncEyes: 85,
+  maxStep: 0.19127079886127973,
+  worst: [ 81, 'KneeR' ]
+}
+✔ hoc_sinh_nam actors-v1 • forked skeleton, rest, motion, pause, materials (196.8803ms)
+{
+  kind: 'hoc_sinh_nu',
+  sha256: '0a944ef3f9c65eedb3afa458fed9a4d5463e0d5992a43f222299bc309606f2aa',
+  restError: 1.267430949339633e-8,
+  different: 360,
+  asyncEyes: 83,
+  maxStep: 0.20860614239559666,
+  worst: [ 262, 'WristL' ]
+}
+✔ hoc_sinh_nu actors-v1 • forked skeleton, rest, motion, pause, materials (113.8468ms)
+✔ F01/R09 vendored parser preserves dot names, sanitize collision and clone identities (45.4586ms)
+✔ R01/R02 header, ownership, parent, rest, axes, socket and mask fail closed (19.0138ms)
+✔ R02 all ten fingers: nonidentity rest, explicit quaternion order, isolation and no drift (16.7735ms)
+✔ R03/R05 consumer override: independent clones, rest capture, pose ownership and height (57.214ms)
+✔ R03 registry refuses a clip candidate before publishing any template (11.628ms)
+✔ R09 missing/duplicate source identifiers are rejected after real loader sanitization (0.6818ms)
+✔ R04 explicit skin shader and uniforms are distinct from legacy (16.1877ms)
+✔ W01/W02 real title/album camera methods, two full 60Hz cycles (446.8992ms)
+✔ W04/W05 transitions, replay, reduced toggles and pause retain displayed rotation (179.0567ms)
+✔ W03 album yaw is actor-owned; palm does not chase the camera (269.5832ms)
+✔ first-frame negative or invalid deltas never blend an uncaptured texture (2.0719ms)
+✔ a camera cut captures the previous frame then blends and finishes normally (0.9073ms)
+✔ reset and reduced motion skip old-frame blends, even with negative delta (0.4019ms)
+✔ a failed GPU capture restores the caller render target (0.6321ms)
+✔ a failed blend restores renderer autoClear (0.375ms)
+✔ v4.1 follows the authoritative same-dish recipient after a different ticket cooked the plate (2.1668ms)
+✔ guest identity is stable under permutations even when ordinary offsets collide (1.6197ms)
+✔ v4 buyer overrides an ordinary offset before from_day, named sprites and boat keep priority (0.4626ms)
+✔ the group waits for the visible Mai, never a queue, and acknowledges each visit once (1.7183ms)
+✔ v2 distinguishes identical dishes, redirects once and reacts only to the actual served order (1.0127ms)
+✔ v4 distinguishes identical dishes, redirects once and reacts only to the actual served order (0.3459ms)
+✔ never suggests a missing, unassigned, stale, queued or wrong ticket (0.306ms)
+✔ patience comes from the real denominator or v4 deadline, ends on departure (0.3069ms)
+✔ boat and staggered treads keep physical separation and a reversible path (10.1739ms)
+✔ paused and stale polls freeze time, end of shift and v4 early settlement leave once (0.7453ms)
+✔ independent same-kind clones share assets, bounded pool, no load for disabled or showcase (7.0363ms)
+✔ repeated rounds do not accumulate roots, leases, clocks or effects (5.0078ms)
+✔ async completion after dispose releases both sources without attaching a clone (0.5878ms)
+✔ v4 empty landing is a preload, not an early end of service (0.6993ms)
+✔ only the seated friend turns back, with a delay and a smooth release (0.2713ms)
+✔ movement near the boundary holds the retreat until Vy moves away (0.2157ms)
+✔ a v4 plate cannot redirect a queue, a replaced diner or a closed ticket (0.2142ms)
+✔ a real walk-up defers departure only until a decision and the new tickets settle (0.1293ms)
+✔ the conversation changes leaders and the glance at Vy ends while she stays (0.0697ms)
+✔ a voluntary stop gets one reply, nearest pupil first on lane 0 (4.0446ms)
+✔ a voluntary stop gets one reply, nearest pupil first on lane 1 (3.6316ms)
+✔ a stop cannot interrupt an order, a greeting to Mai or a critical table (0.5158ms)
+✔ the stationary reduced-motion pose does not resubmit bones, and resume updates once (1.4578ms)
+✔ authoritative fishing hint takes precedence over inferred presentation (1.5325ms)
+✔ timely and late appointments produce distinct settlement feedback (0.4056ms)
+✔ server delivery targets and finance are used without mutating state (1.2557ms)
+✔ effects respect unlock, mute, hidden page and per-cue throttling (0.9618ms)
+✔ landing estimate counts shared ingredients, sales and freshness without mutation (2.1729ms)
+✔ raw stock follows freshness decay and exact replacement reservations (4.7345ms)
+✔ table assignment, deadlines, appointment timing and live status use each snapshot (3.0465ms)
+✔ recovered blocked ticket clears shortage and enables the current raw reservation (1.5001ms)
+✔ terminal or missing tickets cannot retain raw stock, shortage or schedule (2.0521ms)
+✔ started production clears raw stock and explains its current location (2.0387ms)
+✔ fallback needs no stock and requested stove upgrades change displayed duration (1.7305ms)
+✔ requested stove stays available exactly at its radius despite another interaction hint (1.7139ms)
+✔ paused and busy stove guards refresh without changing their inputs (1.5473ms)
+✔ renderer events map stove identity using current snapshot or recent cook source (2.9468ms)
+✔ only authoritative served settlement generates delivery gesture, never payment or customer spawn (0.5615ms)
+✔ counter, cleanup and spoil feedback keep only required renderer targets (0.319ms)
+✔ gather feedback handles v4 campaign and standalone names while excluding old phase effects (0.3309ms)
+✔ mapping is pure and never aliases event data (0.3747ms)
+✔ feed starts at current cursor, emits each new v4 row once and skips epoch history (1.6371ms)
+✔ standalone gather feed deduplicates whole simulation ticks without sequence metadata (0.208ms)
+✔ clocks round up remaining time and use the supplied simulation tick rate (1.4327ms)
+✔ each appointment requests exactly one recipe; quantities and recipe inputs stay unchanged (1.5188ms)
+✔ cook time applies B1 upgrade to real recipes and the fallback porridge (0.4178ms)
+✔ ready-age labels switch precisely at configured cooling thresholds (0.3483ms)
+✔ ticket labels distinguish future, waiting, production, shortage and terminal results (0.3668ms)
+✔ replaced reservation with empty shortage map is cookable; blocked remains explicit (0.3941ms)
+✔ ticket sorting prioritizes pending arrival schedule without mutating snapshot order (0.3299ms)
+✔ known transport and guard errors explain the next player action (1.2403ms)
+✔ checkpoint labels include saved day/phase, finished, legacy string and no checkpoint (1.3367ms)
+✔ same gate/revision poll updates failure and label without replacing focused button (1.6816ms)
+✔ no checkpoint disables recovery; profile protection and recovered stay distinct (0.5513ms)
+✔ runtime commands that retain save_status cannot dismiss warning; standalone has no fake save (0.2747ms)
+✔ input down/up and focus release keep their order across slow requests (1.5231ms)
+✔ background input cannot reclaim control after blur, and a rejected post does not block the queue (0.5697ms)
+✔ command retry preserves captured ID, run, revision and mutable draft payload (0.3527ms)
+✔ validation failures are not retried and standalone commands use day one (1.1894ms)
+✔ an edited landing draft cannot accept an old successful preview (0.4551ms)
+✔ a failed preview revokes any prior successful approval (0.2697ms)
+✔ concurrent polls share a request while a post-action read waits for a fresh one (0.368ms)
+✔ a failed poll releases the request slot for reconnect (0.3172ms)
+✔ a post-action fresh read recovers even when the preceding poll fails (0.408ms)
+✔ queued pause/resume reads authoritative state before toggling (0.4818ms)
+✔ pause does not toggle at gates and detects a rejected toggle (0.2795ms)
+✔ state polling stays responsive in play and backs off while idle or hidden (0.1711ms)
+ℹ tests 88
+ℹ suites 0
+ℹ pass 88
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1434.0069

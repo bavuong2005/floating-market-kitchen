@@ -15,23 +15,25 @@ const FEATURES = {
 // Rest coordinates keep the eyelids and mouth attached through head turns,
 // the dive and UV seams. Each skeleton has independent expression channels.
 export function bindFace(mesh, parts) {
-  const data = FEATURES[mesh.material.name];
+  const explicit = !!parts.rig;
+  const data = explicit ? parts.rig.faceFeatures : FEATURES[mesh.material.name];
   if (!data || !mesh.material.map) return null;
   const neck = parts.hips.position.y + parts.bodyPivot.position.y + parts.head.position.y;
-  parts.lips = new THREE.Vector3(0, data[4]-neck, data[7]);
+  parts.lips = explicit ? parts.rig.sockets.lips.position.clone() : new THREE.Vector3(0, data[4]-neck, data[7]);
   const material = mesh.material = mesh.material.clone();
   const expression = new THREE.Vector4(0, 0, 0, 0);
   parts.recovery = { value: 0 };
   material.map.anisotropy = 4;
+  material.customProgramCacheKey = () => 'chonoi-character-face/007-r2/' + (explicit ? 'explicit-mask' : 'legacy-mask');
   material.onBeforeCompile = shader => {
     shader.uniforms.uEyes = { value: new THREE.Vector4(...data.slice(0, 4)) };
     shader.uniforms.uLips = { value: new THREE.Vector2(data[4], data[5]) };
     shader.uniforms.uLid = { value: new THREE.Color(data[6]) };
     shader.uniforms.uExpression = { value: expression };
     shader.uniforms.uRecovery = parts.recovery;
-    const common = '#include <common>\nvarying vec3 vRest;';
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', common)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    const common = '#include <common>\nvarying vec3 vRest;' + (explicit ? '\nvarying float vHandSkin;' : '');
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', common + (explicit ? '\nattribute float _chonoi_skin;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;' + (explicit ? '\nvHandSkin = _chonoi_skin;' : ''));
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', common + `
         uniform vec4 uEyes;
         uniform vec2 uLips;
@@ -79,7 +81,7 @@ export function bindFace(mesh, parts) {
       `)
       .replace('#include <opaque_fragment>', `
         float face = smoothstep(.54,.61,vRest.y) * smoothstep(.03,.11,vRest.z);
-        float hands = smoothstep(.195,.26,abs(vRest.x)) * (1.0-smoothstep(.37,.46,vRest.y));
+        float hands = ${explicit ? 'clamp(vHandSkin,0.0,1.0)' : 'smoothstep(.195,.26,abs(vRest.x)) * (1.0-smoothstep(.37,.46,vRest.y))'};
         float skin = max(face,hands);
         float fill = .75 + .30 * dot(normal, normalize(vec3(-.42,.65,.8)));
         vec3 bounce = diffuseColor.rgb * mix(vec3(.99,.92,.98),vec3(1.07,1.0,.98),skin);

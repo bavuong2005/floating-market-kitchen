@@ -1,5 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { reachTray, reachSpoon, followSpoon } from './character-contact.js';
 import { makeSpoon } from './character-details.js';
+import { beginRigPose, finishRigPose, socketInBody } from './character-rig.js';
 
 // Animation runs on the scene clock. A visit or a scene can be paused without
 // advancing a gesture, and a snapshot never changes a gameplay position.
@@ -24,6 +26,7 @@ function face(p, time, reduced, { talk = 0, smile = 0, worry = 0, close = 0 } = 
 // Broad, connected fingers are grouped into two flexion joints. Preserve
 // the open thumb for a readable silhouette on the wave and sculling stroke.
 function curl(p, left, right) {
+  if (p.rig) return; // All thirty joints belong to the anatomical hand controller.
   if (!p.fingersL) return;
   p.fingersL.rotation.z = 1.19*left;
   p.tipsL.rotation.z = .96*left;
@@ -54,15 +57,41 @@ function greet(p, lift, handSwing, alsoLeft) {
   p.rightArm.rotation.set(-.08-.38*lift, -.18*lift, -.52+1.19*lift);
   p.forearmR.rotation.set(-.18-.20*lift, -.18*lift, -.04 + lift*(1.23 + .125*handSwing));
   p.handR.rotation.set(.20*lift, -.34*lift, lift*(.31 + .38*handSwing));
+  if (p.assetId === 'ut_vy_quan' || p.assetId === 'ut_vy_river') {
+    // Anatomical left (legacy R): roll along the rest forearm, keeping the
+    // wrist joint in place. Compose rotations in their own local frames.
+    // This presents the palm in character space; it never follows the camera.
+    p.forearmR.quaternion.multiply(waveRoll.setFromAxisAngle(
+      waveForearmAxis.copy(p.handR.position).normalize(), -1.4*lift));
+    waveParent.copy(p.rightArm.quaternion).multiply(p.forearmR.quaternion).invert();
+    waveTarget.setFromAxisAngle(waveForward, .18*handSwing).multiply(p.rig
+      ? waveSocketRest.copy(p.rig.sockets['palm.L'].quaternion).invert() : waveRestInverse);
+    waveParent.multiply(waveTarget);
+    p.handR.quaternion.slerp(waveParent, lift);
+  }
   if (alsoLeft) {
     p.leftArm.rotation.set(-.08-.36*alsoLeft, .18*alsoLeft, .52-1.15*alsoLeft);
     p.forearmL.rotation.set(-.18-.27*alsoLeft, .18*alsoLeft, .04-alsoLeft*(1.21-.1*handSwing));
     p.handL.rotation.set(.20*alsoLeft, .34*alsoLeft, -alsoLeft*(.32-.34*handSwing));
   }
 }
+const waveForearmAxis = new THREE.Vector3();
+const waveRoll = new THREE.Quaternion();
+const waveParent = new THREE.Quaternion(), waveTarget = new THREE.Quaternion();
+const waveSocketRest = new THREE.Quaternion();
+const waveForward = new THREE.Vector3(0, 0, 1);
+// Two signed palm patches (25716/25822) in ut_vy.glb; not a wrist PCA.
+// Calibration, raw triangle and palm/back views accompany the 007 handoff.
+const wavePalm = new THREE.Vector3(-.1125446830368933, -.9936445873936793, -.0020318128285815307)
+  .add(new THREE.Vector3(-.61647474788706, -.7852265378997426, -.05812202160601012)).normalize();
+const waveDigits = new THREE.Vector3(.041, -.048, 0).normalize();
+waveDigits.addScaledVector(wavePalm, -waveDigits.dot(wavePalm)).normalize();
+const waveAcross = new THREE.Vector3().crossVectors(waveDigits, wavePalm).normalize();
+const waveRestInverse = new THREE.Quaternion().setFromRotationMatrix(
+  new THREE.Matrix4().makeBasis(waveAcross, waveDigits, wavePalm)).invert();
 
 // The portrait and the full body use the same clock, including during a blink.
-export function poseDock(p, time, reduced, { elder = false, greeting = false, speaking = false,
+function evaluateDock(p, time, reduced, { elder = false, greeting = false, speaking = false,
     listening = false, expression = 'neutral', look = 0, pitch = 0, offset = 0, child = false, transition = true } = {}) {
   if (transition) changeGesture(p, greeting ? 'wave' : speaking ? 'talk' : listening ? 'listen' : 'idle', time, reduced);
   const t = reduced ? 0 : time + offset + (elder ? 1.42 : 0);
@@ -123,6 +152,12 @@ function palm(v, hand, forearm, arm, sign) {
 }
 
 function supportTray(p) {
+  if (p.rig) {
+    socketInBody(p, 'support.R', leftPalm);socketInBody(p, 'support.L', rightPalm);
+    p.handAnchor.position.lerpVectors(leftPalm,rightPalm,.5);
+    p.handAnchor.parent.getWorldQuaternion(p.handAnchor.quaternion).invert();
+    return;
+  }
   palm(leftPalm, p.handL, p.forearmL, p.leftArm, -1);
   palm(rightPalm, p.handR, p.forearmR, p.rightArm, 1);
   p.handAnchor.position.lerpVectors(leftPalm, rightPalm, .5);
@@ -159,7 +194,7 @@ function plantFoot(thigh, shin, foot, target, hips, roll) {
   foot.rotation.x = target.pitch-angle-bend;
 }
 
-export function poseService(p, time, dt, speed, carrying, action, reduced) {
+function evaluateService(p, time, dt, speed, carrying, action, reduced) {
   const m = p.motion ??= { speed: 0, carry: Number(carrying), stride: 0 };
   m.speed = damp(m.speed, clamp(speed, 0, 6), 15, dt);
   m.carry = reduced ? Number(carrying) : damp(m.carry, Number(carrying), carrying ? 17 : 12, dt);
@@ -207,14 +242,26 @@ export function poseService(p, time, dt, speed, carrying, action, reduced) {
   p.handL.rotation.set(.11*serve, .15*serve, .13*serve);
   p.handR.rotation.set(.11*serve-.44*flip, -.15*serve, -.13*serve+.29*ladle+.56*flip);
   curl(p,.24+.15*run-.09*serve,.24+.15*run-.09*serve);
-  if (carrying || extend > 0) {
-    supportTray(p);
+  if (p.rig) {
+    const loose = 1 - smooth(serve,.72,1);
+    p.leftArm.rotation.z -= .305*loose;
+    p.rightArm.rotation.z += .305*loose;
+  }
+  if (carrying || extend > 0 || (p.rig && serve > .001 && action?.releasing)) {
+    if (p.rig) {
+      p.head.rotation.x -= .17*serve;
+      const drop = action?.releasing ? .032*smooth(elapsed,.09,.195)
+        : action?.receiving ? .022*(1-smooth(elapsed,.20,.37)) : 0;
+      reachTray(p,action?.receiving && elapsed < .28 ? smooth(elapsed,0,.245) : smooth(serve,.0,.95),extend,Math.max(reach,.34),drop);
+      p.rig.afterPose = () => supportTray(p);
+    } else supportTray(p);
     // Start the dish outside the apron and reveal it while the arms come up.
-    p.handAnchor.position.z = Math.max(.20, p.handAnchor.position.z);
+    if (!p.rig) p.handAnchor.position.z = Math.max(.20, p.handAnchor.position.z);
     // A plate coming directly from a counter or stove keeps its full size.
     const receiving = action?.receiving && elapsed < .38;
     p.handAnchor.visible = receiving || m.carry > .34;
-    p.handAnchor.scale.setScalar(receiving ? 1 : .05+.95*smooth(m.carry,.32,.85));
+    const size = receiving ? 1 : .05+.95*smooth(m.carry,.32,.85);
+    p.handAnchor.scale.setScalar(size*(p.rig?.schema===2 ? .73 : 1));
   }
   face(p, t, reduced, { smile: .25 + .7*Math.max(reach,offer), talk: .37*reach+.35*offer });
 }
@@ -234,7 +281,8 @@ function reachPalm(p, target, amount, side = 1) {
   const forearm = side === 1 ? p.forearmR : p.forearmL;
   const hand = side === 1 ? p.handR : p.handL;
   startArm.copy(arm.quaternion); startElbow.copy(forearm.quaternion);
-  lower.set(side*gripPoint.x,gripPoint.y,gripPoint.z).applyQuaternion(hand.quaternion).add(hand.position);
+  lower.set(side*gripPoint.x,gripPoint.y,gripPoint.z);
+  lower.applyQuaternion(hand.quaternion).add(hand.position);
   const a = forearm.position.length(), b = lower.length();
   axis.subVectors(target,arm.position);
   const d = clamp(axis.length(), Math.abs(a-b)+.001, a+b-.001);
@@ -256,36 +304,45 @@ function feed(p, amount, bite, beat, child) {
     if (p.spoon) p.spoon.grip.visible = false;
     return;
   }
-  const { grip, cup, food } = p.spoon ??= makeSpoon(p.bodyPivot);
+  const { grip, cup, food } = p.spoon ??= makeSpoon(p.bodyPivot,!!p.rig);
   const arch = 4*bite*(1-bite);
   // Sample the mouth after the head nod. At the other end of the trajectory,
   // the table height and the rim of the dish determine where to scoop.
   tip.copy(p.lips); tip.y -= .018; tip.z += .023;
   tip.applyQuaternion(p.head.quaternion).add(p.head.position);
   reachTo.set(.042+.022*cos(beat*2), (p.foodY ?? .058)+.009*cos(beat*2), child ? .353 : .339);
+  if (p.rig) {
+    reachTo.x += .034;
+    reachTo.z = .312;
+  }
   reachTo.applyQuaternion(inverse.copy(p.bodyPivot.quaternion).invert());
   tip.lerpVectors(reachTo,tip,bite);
   tip.y += .039*arch;
   tip.z += .016*arch;
-  axis.set(-.52-.31*bite,-.29+.79*bite,.8-1.01*bite).normalize();
-  handle.copy(tip).addScaledVector(axis,-cup.position.z);
-  p.handR.rotation.set(-.13*amount,.09*amount,.37*bite);
-  reachPalm(p,handle,amount);
-  // The handle stays inside the palm even at the limit of the arm's reach.
-  grip.position.copy(gripPoint).applyQuaternion(p.handR.quaternion).add(p.handR.position)
-    .applyQuaternion(p.forearmR.quaternion).add(p.forearmR.position)
-    .applyQuaternion(p.rightArm.quaternion).add(p.rightArm.position);
-  axis.subVectors(tip,grip.position).normalize();
-  grip.rotation.set(-Math.asin(clamp(axis.y,-1,1)),Math.atan2(axis.x,axis.z),0,'YXZ');
-  cup.rotation.x = -grip.rotation.x + .14*bite;
+  if (p.rig) {
+    reachSpoon(p,tip,bite,cup.position.z,smooth(amount,0,.91));
+    p.rig.afterPose = () => followSpoon(p);
+  } else {
+    axis.set(-.52-.31*bite,-.29+.79*bite,.8-1.01*bite).normalize();
+    handle.copy(tip).addScaledVector(axis,-cup.position.z);
+    p.handR.rotation.set(-.13*amount,.09*amount,.37*bite);
+    reachPalm(p,handle,amount);
+    // Keep the shaft inside the palm even at the limit of the arm's reach.
+    grip.position.copy(gripPoint).applyQuaternion(p.handR.quaternion).add(p.handR.position)
+      .applyQuaternion(p.forearmR.quaternion).add(p.forearmR.position)
+      .applyQuaternion(p.rightArm.quaternion).add(p.rightArm.position);
+    axis.subVectors(tip,grip.position).normalize();
+    grip.rotation.set(-Math.asin(clamp(axis.y,-1,1)),Math.atan2(axis.x,axis.z),0,'YXZ');
+    cup.rotation.x = -grip.rotation.x + .14*bite;
+  }
   grip.visible = amount > .22;
-  grip.scale.setScalar(smooth(amount,.22,.82));
+  grip.scale.setScalar(p.rig ? 1 : smooth(amount,.22,.82));
   const portion = 1-smooth(beat,1.08,1.27) + smooth(beat,2.83,3.12);
   food.visible = portion > .01;
   food.scale.setScalar(portion);
 }
 
-export function poseDining(p, time, dt, child, eating, impatient, reduced, offset, gaze = 0, thanks = Infinity) {
+function evaluateDining(p, time, dt, child, eating, impatient, reduced, offset, gaze = 0, thanks = Infinity) {
   const m = p.motion ??= { eat: Number(eating), worry: Number(impatient), gaze: 0 };
   m.gaze = reduced ? 0 : damp(m.gaze, gaze, 5, dt);
   m.eat = reduced ? Number(eating) : damp(m.eat, Number(eating), 8, dt);
@@ -325,7 +382,7 @@ export function poseDining(p, time, dt, child, eating, impatient, reduced, offse
     worry: m.worry, close: reduced ? 0 : Math.max(pulse(thanks,.07,.17,.26,.36),m.eat*pulse(beat,1.23,1.39,1.54,1.74)) });
 }
 
-export function poseSwim(actor, state, time, dt, speed, underwater, reduced) {
+function evaluateSwim(actor, state, time, dt, speed, underwater, reduced) {
   const p = actor.userData.parts;
   const m = p.motion ??= { dive: Number(underwater), speed: 0, phase: 0, turn: state.facingX };
   m.speed = damp(m.speed, clamp(speed,0,6), 9, dt);
@@ -376,23 +433,30 @@ export function poseSwim(actor, state, time, dt, speed, underwater, reduced) {
 // Capture once when a gesture starts or the speaker changes. Interpolate in
 // joint space, including hair and cloth, without blending unrelated actors.
 function changeGesture(p, key, time, reduced) {
-  if (reduced || time < p.blend?.start) p.blend = null;
-  if (key === p.gesture) return;
-  if (p.gesture !== undefined && !reduced) {
+  if (time < p.blend?.start) p.blend = null;
+  const modeChanged = p.reducedMotion !== undefined && p.reducedMotion !== reduced;
+  if (key === p.gesture && !modeChanged) return;
+  if (p.gesture !== undefined) {
     const bones = p.blendBones ??= [p.hips, p.bodyPivot, p.head, p.leftArm, p.rightArm, p.forearmL,
       p.forearmR, p.handL, p.handR, p.leftLeg, p.rightLeg, p.shinL, p.shinR, p.footL, p.footR,
       p.apronFront, p.apronBack, p.hairL, p.hairR, p.fingersL, p.fingersR, p.tipsL, p.tipsR].filter(Boolean);
     p.blend = { start: time, rotations: bones.map(b => b.quaternion.clone()),
       height: p.hips.position.y, expression: p.expression?.clone() };
+    if (p.rig) p.blend.rotations = bones.map(b => (p.rig.frame?.displayed.get(b) ?? b.quaternion).clone());
   }
   p.gesture = key;
+  p.reducedMotion = reduced;
 }
 
-function blendGesture(p, time, duration) {
+function blendGesture(p, time, duration, commit = false) {
+  if (p.rig && !commit) { p.rig.deferredBlend = duration; return; }
   const from = p.blend;
   if (!from) return;
   const fade = smooth(time-from.start, 0, duration);
-  p.blendBones.forEach((bone,i) => bone.quaternion.slerp(from.rotations[i], 1-fade));
+  p.blendBones.forEach((bone,i) => {
+    // Finger transitions have their own displayed-pose capture and final writer.
+    if (!p.rig?.fingerBones.includes(bone)) bone.quaternion.slerp(from.rotations[i], 1-fade);
+  });
   p.hips.position.y = mix(from.height,p.hips.position.y,fade);
   if (from.expression) {
     // Never freeze the eyelids midway through an automatic blink.
@@ -405,7 +469,7 @@ function blendGesture(p, time, duration) {
 
 // A spring from bent knees for Vy, a bigger hop for Mai, and a short
 // applause for the rest of the cast. Reuse the dining IK for both hands.
-export function celebrate(p, elapsed, reduced) {
+function evaluateCelebrate(p, elapsed, reduced) {
   const child = p.assetId === 'guest_girl_mai';
   const jumps = p.assetId === 'ut_vy_quan' || child;
   const lan = p.assetId === 'guest_young_woman';
@@ -486,7 +550,7 @@ export function celebrate(p, elapsed, reduced) {
     close: reduced ? 0 : pulse(t,.62,.75,.98,1.13) });
 }
 
-export function poseAlbum(p, album, time, dt, reduced) {
+function evaluateAlbum(p, album, time, dt, reduced) {
   // A repeated tap replays the greeting. Start at the current pose even
   // when the same gesture is restarted midway through a wave.
   const key = album.pose + '/' + album.since;
@@ -504,4 +568,38 @@ export function poseAlbum(p, album, time, dt, reduced) {
     if (album.pose === 3) celebrate(p, t%4.18, reduced);
   }
   blendGesture(p, time, .31);
+}
+
+function rigPose(p,time,reduced,handPose,evaluate) {
+  const outer=beginRigPose(p,time,reduced,handPose);
+  try { return evaluate(); } finally { finishRigPose(p,outer,blendGesture); }
+}
+export function poseDock(p,time,reduced,options={}) {
+  return rigPose(p,time,reduced,options.greeting?'open_wave':'relaxed',()=>evaluateDock(p,time,reduced,options));
+}
+export function poseService(p,time,dt,speed,carrying,action,reduced) {
+  rigMotion(p,'service');
+  return rigPose(p,time,reduced,carrying||action?.releasing?'tray_support':'relaxed',()=>evaluateService(p,time,dt,speed,carrying,action,reduced));
+}
+export function poseDining(p,time,dt,child,eating,impatient,reduced,offset,gaze=0,thanks=Infinity) {
+  rigMotion(p,'dining');
+  return rigPose(p,time,reduced,eating?'spoon_grip':'relaxed',()=>evaluateDining(p,time,dt,child,eating,impatient,reduced,offset,gaze,thanks));
+}
+export function poseSwim(actor,state,time,dt,speed,underwater,reduced) {
+  rigMotion(actor.userData.parts,'swim');
+  return rigPose(actor.userData.parts,time,reduced,'swim_open',()=>evaluateSwim(actor,state,time,dt,speed,underwater,reduced));
+}
+export function celebrate(p,elapsed,reduced) {
+  return rigPose(p,elapsed,reduced,'open_wave',()=>evaluateCelebrate(p,elapsed,reduced));
+}
+export function poseAlbum(p,album,time,dt,reduced) {
+  const pose=album.pose===1||album.pose===3?'open_wave':'relaxed';
+  return rigPose(p,time,reduced,pose,()=>evaluateAlbum(p,album,time,dt,reduced));
+}
+function rigMotion(p,owner) {
+  if (!p.rig || p.rig.motionOwner === owner) return;
+  // The scene can seed a stride before its first call. Only discard state
+  // when switching between controllers with incompatible motion channels.
+  if (p.rig.motionOwner != null) p.motion = null;
+  p.rig.motionOwner = owner;
 }

@@ -1,0 +1,82 @@
+{
+  "contract": "007-r2",
+  "asset": "chonoi/web/assets3d/characters/ut_vy.glb",
+  "sha256": "ddb4d908e02078b918afaf335c1b18a90d9bf13cde6542bc655d12dda860c164",
+  "anatomicalSide": "L",
+  "legacySide": "R",
+  "method": "Two mesh triangle winding normals on visually identified palmar surface; no PCA. Deform all three vertices with current skin matrices before cross product. Average normalized normals of these two patches. Exact indices tied to asset SHA.",
+  "confirmation": "Palm views show thenar pad at thumb web and flexor creases; opposite view shows extensor ridges. Thumb projects toward rest +Z, middle digits along rest (+X,-Y). Image evidence in handoff; project-owner human acceptance pending.",
+  "triangles": [
+    {
+      "triangle": 25716,
+      "vertices": [
+        3027,
+        3005,
+        3006
+      ],
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "positions": [
+        [
+          0.2618497312068939,
+          0.3150465190410614,
+          -0.0025695767253637314
+        ],
+        [
+          0.2551819086074829,
+          0.3157951533794403,
+          0.0006548948585987091
+        ],
+        [
+          0.25376054644584656,
+          0.31598979234695435,
+          -0.015800952911376953
+        ]
+      ],
+      "outwardNormal": [
+        -0.11254468303689238,
+        -0.9936445873936791,
+        -0.0020318128285816087
+      ]
+    },
+    {
+      "triangle": 25822,
+      "vertices": [
+        3017,
+        3020,
+        3019
+      ],
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "positions": [
+        [
+          0.27341732382774353,
+          0.31019771099090576,
+          -0.004288922995328903
+        ],
+        [
+          0.2691343128681183,
+          0.3140729069709778,
+          -0.011214673519134521
+        ],
+        [
+          0.28071093559265137,
+          0.3047266900539398,
+          -0.007735751569271088
+        ]
+      ],
+      "outwardNormal": [
+        -0.61647474788706,
+        -0.7852265378997426,
+        -0.05812202160601012
+      ]
+    }
+  ],
+  "limitations": "Legacy merged finger mesh remains; surface patches sample palm plate, not every hand vertex. Full cycle video and internal visual review remain necessary even when dot passes."
+}

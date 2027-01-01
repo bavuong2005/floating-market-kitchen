@@ -1,0 +1,164 @@
+[
+  {
+    "quality": "high",
+    "rig": {
+      "errors": [],
+      "joints": 47,
+      "hash": "acdc0d6b0a1617ac091a2dff26bca7337b657e1480b14ccc654b09c1f965bc74",
+      "sockets": 22,
+      "fingers": 30,
+      "hand": true
+    },
+    "pause": "PASS",
+    "contacts": [
+      {
+        "action": "counter",
+        "recipe": "ca_keo_nuong",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "counter",
+        "recipe": "lau_mam",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "stove",
+        "recipe": "ca_keo_nuong",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "stove",
+        "recipe": "lau_mam",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "dining",
+        "recipe": "ca_keo_nuong",
+        "frames": 284,
+        "maxJointStep": 0.19775475867726164,
+        "peakFrame": 32,
+        "peakPhase": "grasp",
+        "peakBone": "ArmR",
+        "carryTiltMax": null,
+        "minBiteLipGap": 0.029209278348026443
+      },
+      {
+        "action": "dining",
+        "recipe": "lau_mam",
+        "frames": 284,
+        "maxJointStep": 0.2205227225290718,
+        "peakFrame": 32,
+        "peakPhase": "grasp",
+        "peakBone": "ArmR",
+        "carryTiltMax": null,
+        "minBiteLipGap": 0.029208296361699918
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "quality": "low",
+    "rig": {
+      "errors": [],
+      "joints": 47,
+      "hash": "acdc0d6b0a1617ac091a2dff26bca7337b657e1480b14ccc654b09c1f965bc74",
+      "sockets": 22,
+      "fingers": 30,
+      "hand": true
+    },
+    "pause": "PASS",
+    "contacts": [
+      {
+        "action": "counter",
+        "recipe": "ca_keo_nuong",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "counter",
+        "recipe": "lau_mam",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "stove",
+        "recipe": "ca_keo_nuong",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "stove",
+        "recipe": "lau_mam",
+        "frames": 216,
+        "maxJointStep": 0.4564747286085676,
+        "peakFrame": 67,
+        "peakPhase": "lift",
+        "peakBone": "ShinR",
+        "carryTiltMax": 0,
+        "minBiteLipGap": null
+      },
+      {
+        "action": "dining",
+        "recipe": "ca_keo_nuong",
+        "frames": 284,
+        "maxJointStep": 0.19775475867726164,
+        "peakFrame": 32,
+        "peakPhase": "grasp",
+        "peakBone": "ArmR",
+        "carryTiltMax": null,
+        "minBiteLipGap": 0.029209278348026443
+      },
+      {
+        "action": "dining",
+        "recipe": "lau_mam",
+        "frames": 284,
+        "maxJointStep": 0.2205227225290718,
+        "peakFrame": 32,
+        "peakPhase": "grasp",
+        "peakBone": "ArmR",
+        "carryTiltMax": null,
+        "minBiteLipGap": 0.029208296361699918
+      }
+    ],
+    "status": "PASS"
+  }
+]

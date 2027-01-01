@@ -6,6 +6,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/GLTFLoader.js";
 import { PROCEDURAL_BUILDERS, PALETTE } from "./procedural-models.js";
 import { enhanceGlbMaterials } from "./painted-textures.js";
+import { captureSourceNodes, buildRig, validateRigHeader, validateRigDocument, sha256, RIG_CONTRACT } from './character-rig.js';
 
 /**
  * Hệ thống nạp mô hình 3D chuyên nghiệp (Hướng 1 — Commercial GLB Pipeline):
@@ -88,7 +89,9 @@ function createAnimController(root, clips) {
   };
 }
 
-function bindRigParts(assetId, root, clips) {
+function bindRigParts(assetId, root, clips, descriptor) {
+  // Must precede the initial arm pose and face/accessory binding.
+  const rig = descriptor ? buildRig(root, descriptor.metadata, descriptor.source) : null;
   const byName = {};
   let faceMesh = null;
   let hasSkinnedMesh = false;
@@ -102,8 +105,14 @@ function bindRigParts(assetId, root, clips) {
       faceMesh = obj;
     }
   });
+  if (rig) for (const name of ['MarketCharacter', ...Object.keys(rig.metadata.joints)]) byName[name] = rig.resolve(name);
+  if (rig) {
+    byName.HandAnchor = descriptor.source.some(n=>n.name==='HandAnchor') ? rig.resolve('HandAnchor') : null;
+    if (byName.HandAnchor && byName.HandAnchor.parent !== byName.Body) throw new Error('Character rig: HandAnchor parent');
+  }
 
   const parts = {
+    rig,
     assetId,
     hips: byName.Hips || null,
     bodyPivot: byName.Body || null,
@@ -149,6 +158,13 @@ function bindRigParts(assetId, root, clips) {
   };
 
   if (parts.marketRig) {
+    if (rig) {
+      parts.blendBones = [...rig.mesh.skeleton.bones];
+      // Keep exported bytes/template intact. Three.slerp and angleTo require
+      // unit quaternions even on a freshly created, still unposed clone.
+      for (const [bone, rest] of rig.rest) bone.quaternion.copy(rest.rotation);
+      for (const socket of Object.values(rig.sockets)) socket.quaternion.normalize();
+    }
     parts.expression = bindFace(byName.MarketCharacter, parts);
     parts.heightAtRest = parts.hips.position.y;
     parts.leftArm.rotation.z = 0.56;
@@ -169,7 +185,7 @@ function bindRigParts(assetId, root, clips) {
   if (!parts.handAnchor && (assetId === "ut_vy_quan" || assetId === "ut_vy_river")) {
     const anchor = new THREE.Group();
     anchor.position.set(0, 0.69, 0.43);
-    root.add(anchor);
+    (rig ? parts.bodyPivot : root).add(anchor);
     parts.handAnchor = anchor;
   }
 
@@ -187,15 +203,18 @@ function bindRigParts(assetId, root, clips) {
   }
 
   root.userData.parts = parts;
-  root.userData.anim = createAnimController(root, clips);
+  root.userData.anim = rig ? null : createAnimController(root, clips);
   return root;
 }
 
 export class AssetRegistry {
-  constructor(onProgress) {
+  constructor(onProgress, options = {}) {
+    this.options = options;
     this.loader = new GLTFLoader();
     this.glbTemplates = new Map();
     this.glbClips = new Map();
+    this.glbRigs = new Map();
+    this.errors = new Map();
     this.manifest = { version: 3, models: {} };
     this.listeners = new Set();
     this.ready = false;
@@ -219,8 +238,8 @@ export class AssetRegistry {
       if (!response.ok) return;
       const data = await response.json();
       if (!data || typeof data.models !== "object") return;
-      this.manifest = data;
-      const entries = Object.entries(data.models).filter(([, spec]) => spec && typeof spec.file === "string" && spec.file.trim());
+      this.manifest = { ...data, models: {...data.models, ...this.options.overrides} };
+      const entries = Object.entries(this.manifest.models).filter(([, spec]) => spec && typeof spec.file === "string" && spec.file.trim());
       // Publish the batch once. A per-file notification re-created the entire
       // market and baked thumbnails again before the next model had arrived.
       // Vy shares one geometry and atlas on land and in the river. Each use
@@ -228,6 +247,7 @@ export class AssetRegistry {
       const sources = new Map();
       let done = 0;
       await Promise.allSettled(entries.map(([id, spec]) => this._loadGlb(id, spec, sources)
+        .catch(error => { this.errors.set(id, error); })
         .finally(() => onProgress?.(++done, entries.length))));
     } catch (_) {
       // Fallback êm về Procedural
@@ -239,10 +259,32 @@ export class AssetRegistry {
 
   async _loadGlb(assetId, spec, sources) {
     const url = "assets3d/" + spec.file.replace(/^\/+/, "");
-    if (!sources.has(url)) sources.set(url, this.loader.loadAsync(url));
+    let descriptor = null;
+    if (spec.rig) {
+      if (spec.rig.contract !== RIG_CONTRACT || spec.rig.schema !== 2 || !spec.rig.metadata) throw new Error('Character rig: unsupported manifest rig');
+      if (!['ut_vy_quan','ut_vy_river'].includes(assetId)) throw new Error('Character rig: schema2 is limited to Vy');
+      const readBytes = this.options.readBytes ?? (async path => {
+        const response=await fetch(path);if(!response.ok)throw new Error('Character rig: fetch '+path+' '+response.status);return response.arrayBuffer();
+      });
+      const bytes = await readBytes(url);
+      const metadataBytes = await readBytes('assets3d/'+spec.rig.metadata);
+      const metadata = JSON.parse(new TextDecoder().decode(metadataBytes));
+      validateRigHeader(metadata, await sha256(bytes), spec.file);
+      if (metadata.budgets?.bytes !== bytes.byteLength) throw new Error('Character rig: actual byte count');
+      if (!spec.preservePivot || spec.targetHeight !== 1.5 || (assetId === 'ut_vy_river' && spec.yOffset !== -.78)) throw new Error('Character rig: Vy manifest scale/pivot');
+      if (bytes.byteLength > 2*1024*1024) throw new Error('Character rig: GLB exceeds 2 MiB');
+      if (!sources.has(url)) sources.set(url,this.loader.parseAsync(bytes,url.slice(0,url.lastIndexOf('/')+1)));
+      const parsed=await sources.get(url);
+      validateRigDocument(parsed.parser.json);
+      validateRigHeader(metadata,await sha256(bytes),spec.file,parsed.animations);
+      descriptor={metadata,source:captureSourceNodes(parsed)};
+      // Validate the unmodified parsed template, including exact rest/bind.
+      buildRig(parsed.scene,metadata,descriptor.source);
+    } else if (!sources.has(url)) sources.set(url, this.loader.loadAsync(url));
     const gltf = await sources.get(url);
     const wrapper = new THREE.Group();
     const model = cloneWithSkeleton(gltf.scene);
+    const modelRig = descriptor ? buildRig(model, descriptor.metadata, descriptor.source) : null;
     let hasEmbeddedTex = false;
     model.traverse((node) => {
       if (node.isMesh) {
@@ -267,6 +309,8 @@ export class AssetRegistry {
       model.scale.setScalar(scale);
       const yOffset = typeof spec.yOffset === "number" ? spec.yOffset : 0;
       model.position.set(-center.x * scale, -box.min.y * scale + yOffset, -center.z * scale);
+    } else if (descriptor) {
+      model.scale.setScalar(spec.targetHeight / modelRig.measuredHeight);
     } else if (spec.targetHeight) {
       const box = new THREE.Box3().setFromObject(model);
       const h = box.max.y - box.min.y;
@@ -277,7 +321,7 @@ export class AssetRegistry {
     }
     if (spec.preservePivot && typeof spec.yOffset === "number") model.position.y += spec.yOffset;
     if (typeof spec.rotationY === "number") model.rotation.y += spec.rotationY;
-    dressCharacter(model, assetId);
+    dressCharacter(model, assetId, modelRig);
     if (!isExternal) {
       dressRiverCreature(model, assetId);
       dressDiningProp(model, assetId);
@@ -287,6 +331,7 @@ export class AssetRegistry {
     wrapper.userData.isExternal = isExternal;
     this.glbTemplates.set(assetId, wrapper);
     this.glbClips.set(assetId, gltf.animations || []);
+    if (descriptor) this.glbRigs.set(assetId, descriptor);
   }
 
   hasGlb(assetId) {
@@ -294,12 +339,13 @@ export class AssetRegistry {
   }
 
   create(assetId) {
+    if (this.errors.has(assetId) && this.manifest.models[assetId]?.rig) throw this.errors.get(assetId);
     if (this.glbTemplates.has(assetId)) {
       const tpl = this.glbTemplates.get(assetId);
       const clone = cloneWithSkeleton(tpl);
       clone.userData.isGlb = true;
       clone.userData.isExternal = !!tpl.userData.isExternal;
-      return bindRigParts(assetId, clone, this.glbClips.get(assetId));
+      return bindRigParts(assetId, clone, this.glbClips.get(assetId), this.glbRigs.get(assetId));
     }
     const builder = PROCEDURAL_BUILDERS[assetId];
     if (builder) return builder();

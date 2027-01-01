@@ -1,0 +1,2 @@
+Skinned floor range -0.0032932111309365557 0.002911370798101452 maximum joint step 0.11848258184814205 spoon to lip 0.02935082977972833
+Checked 7 actors, independent skeletons, walk, gestures, meal, serving and swimming.

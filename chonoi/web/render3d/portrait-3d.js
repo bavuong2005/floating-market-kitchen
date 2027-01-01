@@ -1,6 +1,7 @@
 import { poseDock } from "./character-motion.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { getFaceTexture } from "./painted-textures.js";
+import { actorHeight } from './character-rig.js';
 
 /**
  * 3D Live Portrait Bust cho khung hội thoại Bà Tư & Út Vy:
@@ -113,8 +114,10 @@ export class PortraitRenderer3D {
     this.actors.elder.visible = this.actors.vy.visible = false;
     this.scene.add(actor);
     this.scene.background = null;
-    const y = actor.children[0].scale.y * .746;
-    this.camera.fov = actor.children[0].scale.y * 9.8;
+    const rig=actor.userData.parts?.rig;
+    const height=rig ? actorHeight(actor) : actor.children[0].scale.y;
+    const y = rig ? rig.sockets.portrait.getWorldPosition(new THREE.Vector3()).y : height * .746;
+    this.camera.fov = height * 9.8;
     this.camera.position.set(0, y+.035, 3.56);
     this.camera.lookAt(0, y, 0);
     this.camera.updateProjectionMatrix();
@@ -148,7 +151,9 @@ export class PortraitRenderer3D {
     // A long lens keeps the eyes in proportion. Allow extra room for the scarf.
     const paintedVy = !isElder && active.userData.isExternal;
     const marketRig = active.userData.parts?.marketRig;
-    const focusY = marketRig ? 1.125 : paintedVy ? 1.11 : 1.147;
+    const rig=active.userData.parts?.rig;
+    active.updateMatrixWorld(true);
+    const focusY = rig ? rig.sockets.portrait.getWorldPosition(new THREE.Vector3()).y : marketRig ? 1.125 : paintedVy ? 1.11 : 1.147;
     this.camera.fov = marketRig ? (isElder ? 12.2 : 13.6) : paintedVy ? 13.8 : 15;
     this.camera.position.set(0.14, focusY + 0.04, paintedVy ? 3.54 : 3.44);
     this.camera.lookAt(0, focusY, 0);

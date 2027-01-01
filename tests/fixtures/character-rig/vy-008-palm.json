@@ -1,0 +1,91 @@
+{
+  "contract": "007-r2",
+  "asset": "candidate/ut_vy_hands_v2.glb",
+  "sha256": "acdc0d6b0a1617ac091a2dff26bca7337b657e1480b14ccc654b09c1f965bc74",
+  "anatomicalSide": "L",
+  "legacySide": "R",
+  "method": "Central pair of mesh triangles across the middle of the palm in the authored HandR frame (centres U −8 mm, D 14 and 19 mm). Preserve winding and skin all three vertices before cross, normalize each and average. No camera-dependent landmark or PCA.",
+  "confirmation": "Opposing thumb and distal digit pads fold toward the surface on the negative N side. See the 008 DCC views of both sides, sections, camera overlays and the signed per-frame samples.",
+  "triangles": [
+    {
+      "triangle": 25048,
+      "vertices": [
+        16400,
+        16406,
+        16407
+      ],
+      "sourceVertexIds": [
+        12566,
+        12572,
+        12573
+      ],
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "positions": [
+        [
+          0.23201386630535126,
+          0.3273668587207794,
+          -0.015574784949421883
+        ],
+        [
+          0.23916225135326385,
+          0.3234786093235016,
+          -0.02420799620449543
+        ],
+        [
+          0.23831231892108917,
+          0.3236056864261627,
+          -0.0072155422531068325
+        ]
+      ],
+      "outwardNormal": [
+        -0.4946560864195324,
+        -0.8688973006863516,
+        -0.018243821641425084
+      ]
+    },
+    {
+      "triangle": 25062,
+      "vertices": [
+        16406,
+        16414,
+        16407
+      ],
+      "sourceVertexIds": [
+        12572,
+        12580,
+        12573
+      ],
+      "barycentric": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "positions": [
+        [
+          0.23916225135326385,
+          0.3234786093235016,
+          -0.02420799620449543
+        ],
+        [
+          0.24559713900089264,
+          0.3186291754245758,
+          -0.01745661161839962
+        ],
+        [
+          0.23831231892108917,
+          0.3236056864261627,
+          -0.0072155422531068325
+        ]
+      ],
+      "outwardNormal": [
+        -0.5860092328818226,
+        -0.8099706406131937,
+        -0.02325382381266191
+      ]
+    }
+  ]
+}

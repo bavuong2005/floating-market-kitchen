@@ -1,3 +1,4 @@
+import { actorHeight } from './character-rig.js';
 import { DishTransfer } from "./dish-transfer.js";
 import { StudentGroup } from "./student-group.js";
 import { celebrate, poseDining, poseDock, poseService } from "./character-motion.js";
@@ -84,7 +85,7 @@ export function seatGuest(actor, isChild, cushion) {
   if (!p?.marketRig) return;
   // SeatAnchor is 8 cm above the floor. Align the back of each thigh with
   // the stool, letting Mai's feet swing freely at the same tabletop.
-  const height = actor.children[0].scale.y * actor.scale.y;
+  const height = p.rig ? actorHeight(actor) : actor.children[0].scale.y * actor.scale.y;
   actor.position.y = .38 - height*.22 + (cushion ? .06 : 0) + (isChild ? .16 : 0);
   actor.position.z = -.045;
   p.motion = null;
@@ -558,7 +559,7 @@ export class QuanScene3D {
     if (!actor) return;
     const center = actor.getWorldPosition(this.focusPoint);
     const child = id === 'guest_girl_mai';
-    const height = (this.registry.manifest.models[id]?.targetHeight || 1.5) * actor.scale.y;
+    const height = actor.userData.parts?.rig ? actorHeight(actor) : (this.registry.manifest.models[id]?.targetHeight || 1.5) * actor.scale.y;
     center.y += height * (host || boat ? .55 : child ? .63 : .61);
     if (!host && !boat) center.z += .11;
     const narrow = Math.max(1, .7 / this.camera.aspect);

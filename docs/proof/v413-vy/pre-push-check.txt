@@ -1,0 +1,31 @@
+== pre-push-check ==
+Thời điểm: 2027-01-01 13:01:38
+Git: feat/v41-vy-hand-rig @ 42f07a9
+SEED=1 TICKS=600
+
+-- Bước 1: unit test --
+one 3 files backed up
+two 3 files backed up
+PASS verified all 3 unique objects
+................................................................................s...........................................................................................................................................................................................................................................................................s..s.s............................................................................................................................
+----------------------------------------------------------------------
+Ran 478 tests in 93.470s
+
+OK (skipped=4)
+
+headless_cmd: python3 -m chonoi.headless
+-- Bước 2: tất định (cùng seed => cùng byte) --
+  gather: giống hệt nhau (111279 byte)
+  quan: giống hệt nhau (39402 byte)
+  day: giống hệt nhau (121639 byte)
+
+-- Bước 3: đầu vào sai => exit 2 --
+  --ticks -1 => exit 2 (đầu vào sai: --ticks phải >= 0)
+
+== Tổng kết ==
+  [PASS] Bước 1: unit test
+  [PASS] Bước 2: tất định mode=gather
+  [PASS] Bước 2: tất định mode=quan
+  [PASS] Bước 2: tất định mode=day
+  [PASS] Bước 3: --ticks -1 trả exit 2
+KẾT QUẢ: PASS — có thể push.

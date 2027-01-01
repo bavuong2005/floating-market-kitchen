@@ -1,3 +1,4 @@
+import { actorHeight } from './character-rig.js';
 import { CAST, albumLayout } from "../cast.js";
 import { poseDock, poseSwim, poseAlbum } from "./character-motion.js";
 import { actorShadows, jettyDetails, riverbank, veranda } from "./riverbank.js";
@@ -818,7 +819,7 @@ export class RiverScene3D {
 
     if (actor.userData.parts?.marketRig) poseAlbum(actor.userData.parts, album, time, dt, reduced);
     const layout = albumLayout(width, height);
-    const modelH = this.registry.manifest.models[member.id]?.targetHeight || 1.5;
+    const modelH = actor.userData.parts?.rig ? actorHeight(actor) : this.registry.manifest.models[member.id]?.targetHeight || 1.5;
     const fit = Math.max(1.92, modelH*1.13) / Math.max(.15, layout.space / height);
     const extent = Math.max(fit, (layout.wide ? 3.45 : 1.45) * height / width);
     const distance = extent / (2*Math.tan(THREE.MathUtils.degToRad(this.camera.fov)*.5));

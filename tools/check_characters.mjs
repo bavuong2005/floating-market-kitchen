@@ -2,6 +2,8 @@
 // Run with a current Node release. No browser, GPU, network or npm packages needed.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { installNodeImageHeader } from '../tests/fixtures/character-rig/load-candidate.mjs';
 import * as T from '../chonoi/web/vendor/three.module.min.js';
 import { AssetRegistry } from '../chonoi/web/render3d/asset-registry.js';
 import { poseAlbum, poseDining, poseDock, poseService, poseSwim } from '../chonoi/web/render3d/character-motion.js';
@@ -10,14 +12,22 @@ import { CAST, POSES, albumLayout } from '../chonoi/web/cast.js';
 
 const web = new URL('../chonoi/web/',import.meta.url);
 const config = JSON.parse(await readFile(new URL('assets3d/manifest.json',web),'utf8'));
+// Private test workspace only: exact candidate entries, no production manifest edit.
+if (process.env.CHARACTER_OVERRIDE) Object.assign(config.models,JSON.parse(await readFile(process.env.CHARACTER_OVERRIDE,'utf8')));
+const stage=process.env.CHARACTER_STAGE;
+if(stage)for(const id of ['ut_vy_quan','ut_vy_river'])Object.assign(config.models[id],{
+  file:'characters/ut_vy_hands_v2.glb',rig:{contract:'cho-noi-character-rig',schema:2,metadata:'characters/ut_vy_hands_v2.rig.json'},
+});
+installNodeImageHeader();
 class LocalRegistry extends AssetRegistry {
   async _loadManifest() {
     this.manifest = config;
+    this.options.readBytes = async path => Uint8Array.from(await readFile(stage ? join(stage,'candidate',path.split('/').at(-1)) : new URL(path,web))).buffer;
     const sources = new Map();
     for (const [id,spec] of Object.entries(config.models)) {
       if (!spec.file.startsWith('characters/')) continue;
       const path = 'assets3d/'+spec.file;
-      if (!sources.has(path)) {
+      if (!spec.rig && !sources.has(path)) {
         // Preserve the binary buffer, skipping only JPEG decoding in Node.
         const bytes = await readFile(new URL(path,web));
         const end = bytes.readUInt32LE(12)+20;
@@ -66,7 +76,7 @@ let minFloor = Infinity, maxFloor = -Infinity, maxRotation = 0, maxLipError = 0;
 for (const [index,person] of CAST.entries()) {
   const actor = create(person.id), p = actor.userData.parts;
   const mesh = actor.getObjectByName('MarketCharacter');
-  assert.ok(p.marketRig && mesh.isSkinnedMesh && p.lips && p.fingersR && p.tipsL,person.id);
+  assert.ok(p.marketRig && mesh.isSkinnedMesh && p.lips && (p.rig ? p.rig.fingerBones.length===30 : p.fingersR && p.tipsL),person.id);
   const second = create(person.id), other = second.getObjectByName('MarketCharacter');
   assert.notEqual(other.skeleton,mesh.skeleton);
   assert.notEqual(other.material,mesh.material);
@@ -129,7 +139,9 @@ for (const [index,person] of CAST.entries()) {
       if (person.id==='guest_girl_mai') assert.ok(p.leftArm.rotation.z<-.4,'Mai should wave both hands');
     }
   }
-  poseDock(p,6,true,{greeting:true}); previous=angles(mesh);
+  poseDock(p,6,true,{greeting:true});
+  assert.ok(maxChange(mesh,previous)<1e-5,'reduced toggle snapped');
+  poseDock(p,7,true,{greeting:true}); previous=angles(mesh);
   poseDock(p,8,true,{greeting:true}); assert.ok(maxChange(mesh,previous)<1e-5);
   assert.ok(maxChange(other,original)<1e-5,'pose leaked to another actor');
   if (person.table || person.id==='guest_woman') {
